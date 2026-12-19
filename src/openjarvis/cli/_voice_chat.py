@@ -198,12 +198,25 @@ class VoiceSession:
         self._tts_backend = None
 
 
-def read_voice_input(console: Any, session: VoiceSession) -> Optional[str] | object:
-    """Accept a typed command/message, or record after an empty submission."""
+VOICE_PROMPT = "You> [type, or press Enter to speak] "
+
+
+def read_voice_input(
+    console: Any,
+    session: VoiceSession,
+    on_submit: Optional[Any] = None,
+) -> Optional[str] | object:
+    """Accept a typed command/message, or record after an empty submission.
+
+    ``on_submit`` runs as soon as the prompt returns, before any recording, so
+    background speech (break reminders) can stay out of the microphone.
+    """
     try:
-        typed = input("You> [type, or press Enter to speak] ")
+        typed = input(VOICE_PROMPT)
     except (EOFError, KeyboardInterrupt):
         return VOICE_EXIT
+    if on_submit is not None:
+        on_submit()
     typed = typed.strip()
     return typed if typed else record_voice(console, session)
 

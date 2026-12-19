@@ -1620,6 +1620,18 @@ class OperatorsConfig:
 
 
 @dataclass(slots=True)
+class RemindersConfig:
+    """Break reminders spoken during ``jarvis chat`` (games, long videos)."""
+
+    enabled: bool = True
+    game_minutes: int = 120  # remind after this much continuous gaming
+    video_minutes: int = 150  # ... or watching videos/films
+    repeat_minutes: int = 30  # then remind again this often
+    break_minutes: int = 10  # a pause this long resets the timer
+    check_seconds: int = 60  # how often running apps are sampled
+
+
+@dataclass(slots=True)
 class SpeechConfig:
     """Speech-to-text settings."""
 
@@ -1798,6 +1810,7 @@ class JarvisConfig:
     a2a: A2AConfig = field(default_factory=A2AConfig)
     operators: OperatorsConfig = field(default_factory=OperatorsConfig)
     speech: SpeechConfig = field(default_factory=SpeechConfig)
+    reminders: RemindersConfig = field(default_factory=RemindersConfig)
     optimize: OptimizeConfig = field(default_factory=OptimizeConfig)
     agent_manager: AgentManagerConfig = field(default_factory=AgentManagerConfig)
     memory_files: MemoryFilesConfig = field(default_factory=MemoryFilesConfig)
@@ -2128,6 +2141,7 @@ def load_config(path: Optional[Path] = None) -> JarvisConfig:
             "a2a",
             "operators",
             "speech",
+            "reminders",
             "optimize",
             "agent_manager",
             "digest",

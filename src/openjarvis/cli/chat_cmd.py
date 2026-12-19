@@ -416,14 +416,41 @@ def chat(
     if system_prompt:
         history.append(Message(role=Role.SYSTEM, content=system_prompt))
 
+    # Break reminders (long gaming / video sessions), spoken between turns.
+    reminders = None
+    try:
+        from openjarvis.cli._activity_reminders import ActivityReminders
+        from openjarvis.cli._voice_chat import VOICE_PROMPT
+
+        def _deliver_reminder(text: str) -> None:
+            console.print(f"\n[bold yellow]{escape(text)}[/bold yellow]")
+            if voice_mode and voice_session is not None:
+                speak(text, console, voice_session)
+            console.print(VOICE_PROMPT if voice_mode else "You> ", end="")
+
+        reminders = ActivityReminders.from_config(config, _deliver_reminder)
+        if reminders is not None:
+            context.call_on_close(reminders.stop)
+            reminders.start()
+            console.print("[dim]  Break reminders: on[/dim]")
+    except Exception as exc:
+        console.print(f"[yellow]Break reminders unavailable: {exc}[/yellow]")
+        reminders = None
+
+    def _turn_started() -> None:
+        if reminders is not None:
+            reminders.begin_turn()
+
     # REPL loop
     while True:
+        if reminders is not None:
+            reminders.end_turn()
         for note in _notifications.diff(get_status()):
             console.print(f"[dim cyan]{note}[/dim cyan]")
 
         if voice_mode:
             assert voice_session is not None
-            result = read_voice_input(console, voice_session)
+            result = read_voice_input(console, voice_session, on_submit=_turn_started)
             if result is VOICE_EXIT:
                 console.print("\n[dim]Goodbye![/dim]")
                 break
@@ -432,6 +459,7 @@ def chat(
             user_input = result
         else:
             user_input = _read_input()
+            _turn_started()
             if user_input is None:
                 console.print("\n[dim]Goodbye![/dim]")
                 break

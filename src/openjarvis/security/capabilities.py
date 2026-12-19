@@ -252,6 +252,7 @@ DEFAULT_TOOL_CAPABILITIES: Dict[str, List[str]] = {
     "channel_list": [Capability.SYSTEM_ADMIN],
     "channel_send": [Capability.CHANNEL_SEND],
     "channel_status": [Capability.SYSTEM_ADMIN],
+    "app_launcher": [Capability.TOOL_INVOKE, Capability.NETWORK_FETCH],
     "check_permission": [Capability.MEMORY_READ],
     "code_interpreter": [Capability.CODE_EXECUTE],
     "code_interpreter_docker": [Capability.CODE_EXECUTE],
