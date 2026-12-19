@@ -199,6 +199,7 @@ class VoiceSession:
 
 
 VOICE_PROMPT = "You> [type, or press Enter to speak] "
+VOICE_HOTWORDS = "Джарвис, Jarvis"
 
 
 def read_voice_input(
@@ -254,8 +255,16 @@ def record_voice(
 
     console.print("[dim]Transcribing…[/dim]")
     try:
+        kwargs: dict[str, Any] = {}
+        if getattr(backend, "supports_hotwords", False) is True:
+            # Bias recognition towards the assistant's name ("Джарвис", not
+            # "Лярвись"), so spoken commands addressed to it are understood.
+            kwargs["hotwords"] = VOICE_HOTWORDS
         result = backend.transcribe(
-            audio_bytes, format="wav", language=active_session.get_stt_language()
+            audio_bytes,
+            format="wav",
+            language=active_session.get_stt_language(),
+            **kwargs,
         )
         text = result.text.strip()
         if text:

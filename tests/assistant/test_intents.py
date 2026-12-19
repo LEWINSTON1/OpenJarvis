@@ -29,6 +29,9 @@ from openjarvis.assistant.intents import (
         ),
         ("установи игру Rust", Intent("install_game", {"name": "rust"})),
         ("громкость 30", Intent("volume_set", {"percent": 30})),
+        ("Лярвись громкость на максимум 100%", Intent("volume_set", {"percent": 100})),
+        ("Джервис, громкость 20", Intent("volume_set", {"percent": 20})),
+        ("громкость на 100%", Intent("volume_set", {"percent": 100})),
         ("громкость на пятьдесят процентов", Intent("volume_set", {"percent": 50})),
         ("сделай громче", Intent("volume_change", {"delta": 10})),
         ("сделай звук тише на 20", Intent("volume_change", {"delta": -20})),
@@ -80,6 +83,7 @@ def test_commands(text: str, expected: Intent) -> None:
         "расскажи анекдот",
         "почему небо голубое",
         "что такое стим",
+        "Лярвись, как дела?",
         "run tool",
         "start the server please",
         "",
@@ -99,3 +103,6 @@ def test_parse_number() -> None:
     assert parse_number("70 %") == 70
     assert parse_number("максимум") == 100
     assert parse_number("чуть-чуть") is None
+    assert parse_number("максимум 100") == 100
+    assert parse_number("тише на 20") is None
+    assert parse_number("10 20") is None

@@ -8,6 +8,7 @@ as "как открыть файл?" return ``None`` and go to the language mode
 
 from __future__ import annotations
 
+import difflib
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Pattern, Tuple
@@ -75,8 +76,11 @@ def normalize_utterance(text: str) -> str:
     return t
 
 
+_NUMBER_FILLERS = {"на", "уровень", "до"}
+
+
 def parse_number(text: str) -> Optional[int]:
-    """Parse "30", "30 %", "тридцать процентов", "двадцать пять". Any other
+    """Parse "30", "30 %", "тридцать процентов", "на максимум 100". Any other
     word makes it not a number, so "тише на 20" is not read as 20."""
     tokens = [
         t
@@ -85,11 +89,16 @@ def parse_number(text: str) -> Optional[int]:
     ]
     if not tokens:
         return None
-    if len(tokens) == 1 and tokens[0].isdigit():
-        return int(tokens[0])
-    if not all(t in _NUM_WORDS for t in tokens):
+    digits = [t for t in tokens if t.isdigit()]
+    others = [t for t in tokens if not t.isdigit()]
+    if any(t not in _NUM_WORDS and t not in _NUMBER_FILLERS for t in others):
         return None
-    return sum(_NUM_WORDS[t] for t in tokens)
+    if len(digits) == 1:
+        return int(digits[0])  # "максимум 100": the spoken digits win
+    if digits:
+        return None
+    words = [t for t in others if t in _NUM_WORDS]
+    return sum(_NUM_WORDS[t] for t in words) if words else None
 
 
 # ---------------------------------------------------------------------------
@@ -367,11 +376,35 @@ def _open(m):
     return Intent("open", {"name": m.group("name"), "strict": strict})
 
 
+_WAKE_FORMS = ("джарвис", "jarvis")
+
+
+def _misheard_wake_word(word: str) -> bool:
+    """Speech recognition often mangles the name: "лярвись", "джервис"."""
+    word = word.strip(".,!?")
+    if len(word) < 4:
+        return False
+    return any(
+        difflib.SequenceMatcher(None, word, form).ratio() >= 0.5
+        or word.endswith(("рвис", "рвись", "rvis"))
+        for form in _WAKE_FORMS
+    )
+
+
 def parse(text: str) -> Optional[Intent]:
     """Return the command in *text*, or ``None`` if it is not a command."""
     t = normalize_utterance(text)
     if not t:
         return None
+    intent = _match(t)
+    if intent is None:
+        first, _, rest = t.partition(" ")
+        if rest and _misheard_wake_word(first):
+            intent = _match(normalize_utterance(rest))
+    return intent
+
+
+def _match(t: str) -> Optional[Intent]:
     for pattern, build in _RULES:
         match = pattern.match(t)
         if match:
