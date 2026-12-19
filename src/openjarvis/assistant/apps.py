@@ -156,11 +156,14 @@ def build_records(
             target=game.launch_uri,
             install_dir=game.install_dir,
         )
+    game_targets = {g.launch_uri for g in games}
     for entry in start_apps:
         name, app_id = entry["name"], entry["app_id"]
         key = wa.normalize(name)
         if not key or key in records or _NOISE.search(name):
             continue
+        if app_id in game_targets:
+            continue  # same game as a Steam/Epic manifest, under another name
         if _NOISE_TARGET.search(app_id):
             continue
         is_game = app_id.startswith(("steam://", "com.epicgames.launcher://"))

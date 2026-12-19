@@ -32,6 +32,7 @@ RECORDS = build_records(
         {"name": "Steam Support Center", "app_id": "http://support.steampowered.com/"},
         {"name": "Uninstall Foo", "app_id": r"C:\foo\uninstall.exe"},
         {"name": "Counter-Strike 2", "app_id": "steam://rungameid/730"},
+        {"name": "ГТА 5 ярлык", "app_id": "steam://rungameid/271590"},
     ],
     {
         "Discord": r"C:\Users\A\AppData\Local\Discord\Update.exe",
@@ -132,6 +133,7 @@ def test_build_records_filters_noise_and_resolves_exes() -> None:
     assert names["Discord"].exe.endswith(r"Discord\Discord.exe")
     assert names["Counter-Strike 2"].kind == "game"
     assert names["Grand Theft Auto V"].install_dir == r"D:\GTAV"
+    assert "ГТА 5 ярлык" not in names  # duplicate of the Steam manifest game
 
 
 def test_open_app_game_store_app_and_site(tmp_path: Path) -> None:
