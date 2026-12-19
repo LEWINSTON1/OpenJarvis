@@ -109,6 +109,11 @@ server = [
     "pdfplumber>=0.10",
     "python-docx>=1.1",
 ]
+assistant = [
+    "pycaw>=20240316; sys_platform == 'win32'",
+    "comtypes>=1.4; sys_platform == 'win32'",
+    "send2trash>=1.8",
+]
 desktop = [
     "setuptools>=84.1.0",
     "fastapi>=0.110",

@@ -1620,6 +1620,15 @@ class OperatorsConfig:
 
 
 @dataclass(slots=True)
+class AssistantConfig:
+    """Personal assistant layer: spoken commands, app registry, local memory."""
+
+    enabled: bool = True  # route commands ("открой стим") before the model
+    db_path: str = ""  # empty = ~/.openjarvis/assistant.db
+    timezone: str = "Asia/Yerevan"
+
+
+@dataclass(slots=True)
 class RemindersConfig:
     """Break reminders spoken during ``jarvis chat`` (games, long videos)."""
 
@@ -1811,6 +1820,7 @@ class JarvisConfig:
     operators: OperatorsConfig = field(default_factory=OperatorsConfig)
     speech: SpeechConfig = field(default_factory=SpeechConfig)
     reminders: RemindersConfig = field(default_factory=RemindersConfig)
+    assistant: AssistantConfig = field(default_factory=AssistantConfig)
     optimize: OptimizeConfig = field(default_factory=OptimizeConfig)
     agent_manager: AgentManagerConfig = field(default_factory=AgentManagerConfig)
     memory_files: MemoryFilesConfig = field(default_factory=MemoryFilesConfig)
@@ -2142,6 +2152,7 @@ def load_config(path: Optional[Path] = None) -> JarvisConfig:
             "operators",
             "speech",
             "reminders",
+            "assistant",
             "optimize",
             "agent_manager",
             "digest",

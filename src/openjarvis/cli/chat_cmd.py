@@ -13,7 +13,13 @@ from rich.markup import escape
 
 from openjarvis.cli._runtime_panel import runtime_cli_options
 from openjarvis.cli._tool_names import resolve_tool_names
-from openjarvis.cli._voice_chat import VOICE_EXIT, VoiceSession, read_voice_input, speak
+from openjarvis.cli._voice_chat import (
+    VOICE_EXIT,
+    VoiceSession,
+    read_voice_input,
+    record_voice,
+    speak,
+)
 from openjarvis.core.config import load_config
 from openjarvis.core.events import EventBus
 from openjarvis.core.types import Message, Role
@@ -437,6 +443,38 @@ def chat(
         console.print(f"[yellow]Break reminders unavailable: {exc}[/yellow]")
         reminders = None
 
+    # Spoken commands ("открой стим", "громкость 30") run before the model.
+    router = None
+    if getattr(getattr(config, "assistant", None), "enabled", False):
+        try:
+            import threading as _threading
+
+            from openjarvis.assistant.db import AssistantDB
+            from openjarvis.assistant.router import CommandRouter
+
+            def _ask_user(question: str) -> Optional[str]:
+                console.print(f"[bold yellow]{escape(question)}[/bold yellow]")
+                if voice_mode and voice_session is not None:
+                    speak(question, console, voice_session)
+                    answer = record_voice(console, voice_session)
+                    return answer if isinstance(answer, str) else None
+                return _read_input("Ответ> ")
+
+            router = CommandRouter(
+                AssistantDB(config.assistant.db_path or None),
+                confirm=_ask_user,
+                source="voice" if voice_mode else "chat",
+            )
+            context.call_on_close(router.db.close)
+            # Discover programs in the background so the first command is fast.
+            _threading.Thread(
+                target=router.registry.ensure_fresh, name="jarvis-apps", daemon=True
+            ).start()
+            console.print("[dim]  Commands: on[/dim]")
+        except Exception as exc:
+            console.print(f"[yellow]Commands unavailable: {escape(str(exc))}[/yellow]")
+            router = None
+
     def _turn_started() -> None:
         if reminders is not None:
             reminders.begin_turn()
@@ -511,6 +549,23 @@ def chat(
                     role = role_str.upper()
                     console.print(f"[bold]{role}:[/bold] {msg.content[:200]}")
             continue
+
+        if router is not None:
+            try:
+                reply = router.handle(user_input)
+            except Exception as exc:
+                logger.debug("Command routing failed", exc_info=True)
+                reply = f"Не получилось выполнить команду: {exc}"
+            if reply is not None:
+                history.append(Message(role=Role.USER, content=user_input))
+                history.append(Message(role=Role.ASSISTANT, content=reply))
+                console.print()
+                console.print(escape(reply))
+                console.print()
+                if voice_mode:
+                    assert voice_session is not None
+                    speak(reply, console, voice_session)
+                continue
 
         # Add user message
         history.append(Message(role=Role.USER, content=user_input))

@@ -1,0 +1,494 @@
+"""Route parsed commands to actions, with permissions and logging.
+
+``CommandRouter.handle(text)`` returns the reply to show and speak, or
+``None`` when *text* is not a command (the chat then asks the model).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Callable, Dict, List, Optional
+
+from openjarvis.assistant import intents as it
+from openjarvis.assistant.actions import ActionExecutor, ActionResult, ConfirmFn, Level
+from openjarvis.assistant.apps import AppRecord, AppRegistry
+from openjarvis.assistant.db import AssistantDB, utc_now
+from openjarvis.assistant.system import (
+    KNOWN_FOLDERS,
+    SystemControl,
+    find_files,
+    is_executable_file,
+    known_folder,
+    normalize_url,
+    search_url,
+)
+from openjarvis.tools import _windows_apps as wa
+
+logger = logging.getLogger(__name__)
+
+BUILTIN_SITES: Dict[str, str] = {
+    "ютуб": "https://www.youtube.com",
+    "youtube": "https://www.youtube.com",
+    "вк": "https://vk.com",
+    "вконтакте": "https://vk.com",
+    "vk": "https://vk.com",
+    "гугл": "https://www.google.com",
+    "google": "https://www.google.com",
+    "яндекс": "https://ya.ru",
+    "почта": "https://mail.google.com",
+    "почту": "https://mail.google.com",
+    "gmail": "https://mail.google.com",
+    "джимейл": "https://mail.google.com",
+    "кинопоиск": "https://www.kinopoisk.ru",
+    "твич": "https://www.twitch.tv",
+    "twitch": "https://www.twitch.tv",
+    "гитхаб": "https://github.com",
+    "github": "https://github.com",
+    "переводчик": "https://translate.google.com",
+    "карты": "https://yandex.ru/maps",
+    "погода": "https://yandex.ru/pogoda",
+    "погоду": "https://yandex.ru/pogoda",
+    "чат гпт": "https://chatgpt.com",
+    "чатгпт": "https://chatgpt.com",
+    "chatgpt": "https://chatgpt.com",
+    "википедия": "https://ru.wikipedia.org",
+    "википедию": "https://ru.wikipedia.org",
+}
+
+FOLDER_NAMES = {
+    "desktop": "рабочий стол",
+    "documents": "документы",
+    "downloads": "загрузки",
+    "music": "музыку",
+    "pictures": "изображения",
+    "videos": "видео",
+}
+
+_MONTHS = [
+    "января", "февраля", "марта", "апреля", "мая", "июня", "июля",
+    "августа", "сентября", "октября", "ноября", "декабря",
+]  # fmt: skip
+_WEEKDAYS = [
+    "понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"
+]  # fmt: skip
+
+_BAD_FOLDER_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+class CommandRouter:
+    def __init__(
+        self,
+        db: Optional[AssistantDB] = None,
+        *,
+        registry: Optional[AppRegistry] = None,
+        system: Optional[SystemControl] = None,
+        confirm: Optional[ConfirmFn] = None,
+        source: str = "chat",
+        now: Callable[[], datetime] = datetime.now,
+        file_roots: Optional[List[Path]] = None,
+    ) -> None:
+        self.db = db or AssistantDB()
+        self.registry = registry or AppRegistry(self.db)
+        self.system = system or SystemControl()
+        self.executor = ActionExecutor(self.db, confirm, source=source)
+        self._now = now
+        self._file_roots = file_roots
+        self._last_files: List[Path] = []
+
+    @property
+    def confirm(self) -> Optional[ConfirmFn]:
+        return self.executor._confirm
+
+    @confirm.setter
+    def confirm(self, fn: Optional[ConfirmFn]) -> None:
+        self.executor._confirm = fn
+
+    # ------------------------------------------------------------------
+
+    def handle(self, text: str) -> Optional[str]:
+        intent = it.parse(text)
+        if intent is None:
+            return None
+        handler = getattr(self, "_do_" + intent.name, None)
+        if handler is None:
+            return None
+        try:
+            result = handler(text, **intent.args)
+        except Exception as exc:
+            logger.exception("Command %s failed", intent.name)
+            return f"Не получилось выполнить команду: {exc}"
+        return result.message if isinstance(result, ActionResult) else result
+
+    def _run(self, text: str, action: str, level: Level, params: dict, fn, **kw):
+        return self.executor.run(
+            action=action, level=level, params=params, fn=fn, utterance=text, **kw
+        )
+
+    def _roots(self) -> List[Path]:
+        if self._file_roots is not None:
+            return self._file_roots
+        return [known_folder(key) for key in KNOWN_FOLDERS]
+
+    # -- apps ------------------------------------------------------------
+
+    def _site_url(self, name: str) -> Optional[str]:
+        norm = wa.normalize(name)
+        rows = self.db.query("SELECT url FROM site_aliases WHERE alias = ?", (norm,))
+        if rows:
+            return rows[0]["url"]
+        if norm in BUILTIN_SITES:
+            return BUILTIN_SITES[norm]
+        stem = wa._stem_phrase(norm)
+        for alias, url in BUILTIN_SITES.items():
+            if wa._stem_phrase(alias) == stem:
+                return url
+        return None
+
+    def _launch(self, text: str, record: AppRecord) -> ActionResult:
+        def go() -> ActionResult:
+            self.system.launch(record)
+            verb = "Запускаю" if record.kind == "game" else "Открываю"
+            return ActionResult(True, f"{verb} {record.name}.")
+
+        return self._run(
+            text,
+            "launch_app",
+            Level.SAFE,
+            {"app": record.name, "target": record.target},
+            go,
+        )
+
+    def _open_url(self, text: str, url: str, label: str = "") -> ActionResult:
+        def go() -> ActionResult:
+            self.system.open(url)
+            return ActionResult(True, f"Открываю {label or url}.")
+
+        return self._run(text, "open_url", Level.SAFE, {"url": url}, go)
+
+    def _do_open(
+        self, text: str, name: str, strict: bool = False
+    ) -> Optional[ActionResult]:
+        url = normalize_url(name)
+        if url:
+            return self._open_url(text, url)
+        site = self._site_url(name)
+        if site:
+            return self._open_url(text, site, name)
+        record = self.registry.find(name)
+        if record is not None:
+            return self._launch(text, record)
+        if strict:
+            return None  # not ours: let the model answer
+        return ActionResult(
+            False,
+            f"Не нашёл программу «{name}». Скажите «обнови список программ», если "
+            "её недавно установили, или «запомни что … это …», чтобы задать имя.",
+        )
+
+    def _do_close_app(self, text: str, name: str, force: bool = False) -> ActionResult:
+        record = self.registry.find(name)
+        if record is None:
+            return ActionResult(False, f"Не нашёл программу «{name}».")
+        if not self.system.processes.find(record):
+            return ActionResult(True, f"{record.name} сейчас не запущен.")
+
+        def go() -> ActionResult:
+            report = self.system.processes.close(record, force=force)
+            if report.remaining:
+                return ActionResult(
+                    False,
+                    f"{record.name} не закрылся полностью. Если он завис, скажите "
+                    f"«закрой принудительно {name}».",
+                )
+            return ActionResult(True, f"Закрыл {record.name}.")
+
+        if force:
+            question = (
+                f"Принудительно завершить {record.name}? Несохранённые данные "
+                "пропадут. Да или нет?"
+            )
+            level = Level.DANGEROUS
+        else:
+            question = f"Закрыть {record.name}? Да, нет или всегда?"
+            level = Level.CONFIRM
+        return self._run(
+            text,
+            "force_close_app" if force else "close_app",
+            level,
+            {"app": record.name},
+            go,
+            question=question,
+            target=record.key,
+        )
+
+    def _do_install_game(self, text: str, name: str) -> ActionResult:
+        from openjarvis.tools.app_launcher import AppLauncherTool
+
+        def go() -> ActionResult:
+            tool = AppLauncherTool(opener=self.system.open)
+            result = tool.execute(action="install_game", name=name)
+            return ActionResult(result.success, _install_reply(result.content, name))
+
+        return self._run(text, "install_game", Level.SAFE, {"name": name}, go)
+
+    def _do_list_games(self, text: str) -> str:
+        games = self.registry.all("game")
+        if not games:
+            return "Не нашёл установленных игр."
+        names = ", ".join(g.name for g in games[:15])
+        more = f" и ещё {len(games) - 15}" if len(games) > 15 else ""
+        return f"Установлено игр: {len(games)}. {names}{more}."
+
+    def _do_refresh_apps(self, text: str) -> str:
+        count = self.registry.refresh()
+        if not count:
+            return "Не удалось обновить список программ."
+        return f"Готово, нашёл {count} программ и игр."
+
+    def _do_add_alias(self, text: str, alias: str, target: str) -> str:
+        url = normalize_url(target)
+        if url:
+            self.db.execute(
+                "INSERT OR REPLACE INTO site_aliases (alias, url, created_at)"
+                " VALUES (?, ?, ?)",
+                (wa.normalize(alias), url, utc_now()),
+            )
+            return f"Запомнил: «{alias}» — это сайт {url}."
+        record = self.registry.add_alias(alias, target)
+        if record is None:
+            return f"Не нашёл программу «{target}», поэтому не запомнил."
+        return f"Запомнил: «{alias}» — это {record.name}."
+
+    def _do_history(self, text: str) -> str:
+        rows = self.db.recent_actions(5)
+        if not rows:
+            return "Пока ничего не выполнял."
+        parts = [f"{r['action']}: {r['result']}" for r in reversed(rows)]
+        return "Последние действия. " + " ".join(parts)
+
+    # -- volume and media ------------------------------------------------
+
+    def _do_volume_set(self, text: str, percent: int) -> ActionResult:
+        def go() -> ActionResult:
+            value = self.system.volume.set(percent)
+            return ActionResult(True, f"Громкость {value}%.")
+
+        return self._run(text, "volume_set", Level.SAFE, {"percent": percent}, go)
+
+    def _do_volume_change(self, text: str, delta: int) -> ActionResult:
+        def go() -> ActionResult:
+            value = self.system.volume.change(delta)
+            if value is None:
+                return ActionResult(
+                    True, "Сделал громче." if delta > 0 else "Сделал тише."
+                )
+            return ActionResult(True, f"Громкость {value}%.")
+
+        return self._run(text, "volume_change", Level.SAFE, {"delta": delta}, go)
+
+    def _do_volume_get(self, text: str) -> str:
+        value = self.system.volume.get()
+        return "Не могу узнать громкость." if value is None else f"Громкость {value}%."
+
+    def _do_mute(self, text: str, mute: bool) -> ActionResult:
+        def go() -> ActionResult:
+            self.system.volume.set_mute(mute)
+            return ActionResult(True, "Звук выключен." if mute else "Звук включён.")
+
+        return self._run(text, "mute", Level.SAFE, {"mute": mute}, go)
+
+    def _do_media(self, text: str, command: str) -> ActionResult:
+        replies = {
+            "play_pause": "Готово.",
+            "next": "Следующий трек.",
+            "previous": "Предыдущий трек.",
+            "stop": "Остановил.",
+        }
+
+        def go() -> ActionResult:
+            self.system.media(command)
+            return ActionResult(True, replies[command])
+
+        return self._run(text, "media", Level.SAFE, {"command": command}, go)
+
+    # -- power -----------------------------------------------------------
+
+    def _do_lock(self, text: str) -> ActionResult:
+        def go() -> ActionResult:
+            self.system.lock()
+            return ActionResult(True, "Блокирую компьютер.")
+
+        return self._run(text, "lock", Level.SAFE, {}, go)
+
+    def _do_sleep(self, text: str) -> ActionResult:
+        def go() -> ActionResult:
+            self.system.sleep()
+            return ActionResult(True, "Перевожу в спящий режим.")
+
+        return self._run(
+            text,
+            "sleep",
+            Level.CONFIRM,
+            {},
+            go,
+            question="Перевести компьютер в спящий режим? Да, нет или всегда?",
+        )
+
+    def _do_shutdown(self, text: str, restart: bool) -> ActionResult:
+        what = "перезагрузится" if restart else "выключится"
+
+        def go() -> ActionResult:
+            self.system.shutdown(restart=restart, delay_seconds=60)
+            return ActionResult(
+                True,
+                f"Компьютер {what} через минуту. Чтобы отменить, скажите "
+                "«отмени выключение».",
+            )
+
+        verb = "Перезагрузить" if restart else "Выключить"
+        return self._run(
+            text,
+            "restart" if restart else "shutdown",
+            Level.DANGEROUS,
+            {},
+            go,
+            question=f"{verb} компьютер? Да или нет?",
+        )
+
+    def _do_cancel_shutdown(self, text: str) -> ActionResult:
+        def go() -> ActionResult:
+            self.system.cancel_shutdown()
+            return ActionResult(True, "Выключение отменено.")
+
+        return self._run(text, "cancel_shutdown", Level.SAFE, {}, go)
+
+    # -- time ------------------------------------------------------------
+
+    def _do_time(self, text: str) -> str:
+        now = self._now()
+        return f"Сейчас {now.hour}:{now.minute:02d}."
+
+    def _do_date(self, text: str) -> str:
+        now = self._now()
+        return (
+            f"Сегодня {_WEEKDAYS[now.weekday()]}, {now.day} {_MONTHS[now.month - 1]} "
+            f"{now.year} года."
+        )
+
+    # -- web -------------------------------------------------------------
+
+    def _do_web_search(self, text: str, engine: str, query: str) -> ActionResult:
+        url = search_url(engine, query)
+        label = {"youtube": "YouTube", "yandex": "Яндексе"}.get(engine, "Google")
+        result = self._open_url(text, url)
+        if result.success:
+            where = "на YouTube" if engine == "youtube" else f"в {label}"
+            return ActionResult(True, f"Ищу {where}: {query}.")
+        return result
+
+    # -- folders and files -------------------------------------------------
+
+    def _do_open_folder(self, text: str, folder: str) -> ActionResult:
+        path = known_folder(folder)
+
+        def go() -> ActionResult:
+            self.system.open(str(path))
+            return ActionResult(True, f"Открываю {FOLDER_NAMES[folder]}.")
+
+        return self._run(text, "open_folder", Level.SAFE, {"path": str(path)}, go)
+
+    def _do_create_folder(self, text: str, name: str, folder: str) -> ActionResult:
+        clean = _BAD_FOLDER_CHARS.sub("", name).strip().strip(".")
+        if not clean or clean in (".", ".."):
+            return ActionResult(False, "Такое имя папки не подходит.")
+        path = known_folder(folder) / clean
+
+        def go() -> ActionResult:
+            if path.exists():
+                return ActionResult(False, f"Папка «{clean}» уже есть.")
+            path.mkdir(parents=False)
+            return ActionResult(True, f"Создал папку «{clean}».")
+
+        return self._run(text, "create_folder", Level.SAFE, {"path": str(path)}, go)
+
+    def _search(self, query: str) -> List[Path]:
+        self._last_files = find_files(query, self._roots())
+        return self._last_files
+
+    def _do_find_file(self, text: str, query: str) -> str:
+        files = self._search(query)
+        if not files:
+            return f"Не нашёл файлов с «{query}» в названии."
+        lines = [f"{i}. {p.name} ({p.parent.name})" for i, p in enumerate(files[:5], 1)]
+        tail = " Скажите «открой первый», «открой второй» и так далее."
+        return f"Нашёл {len(files)}: " + "; ".join(lines) + "." + tail
+
+    def _open_path(self, text: str, path: Path) -> ActionResult:
+        def go() -> ActionResult:
+            self.system.open(str(path))
+            return ActionResult(True, f"Открываю {path.name}.")
+
+        risky = is_executable_file(path)
+        question = (
+            f"{path.name} — это программа или скрипт. Запустить? Да или нет?"
+            if risky
+            else f"Открыть {path.name} из папки {path.parent.name}? Да, нет или всегда?"
+        )
+        return self._run(
+            text,
+            "open_file",
+            Level.DANGEROUS if risky else Level.CONFIRM,
+            {"path": str(path)},
+            go,
+            question=question,
+            target=str(path).lower(),
+        )
+
+    def _do_open_result(self, text: str, index: int) -> ActionResult:
+        if not 1 <= index <= len(self._last_files):
+            return ActionResult(False, "Сначала найдите файл: скажите «найди файл …».")
+        return self._open_path(text, self._last_files[index - 1])
+
+    def _do_open_file(self, text: str, query: str) -> ActionResult:
+        files = self._search(query)
+        if not files:
+            return ActionResult(False, f"Не нашёл файлов с «{query}» в названии.")
+        return self._open_path(text, files[0])
+
+    def _do_delete_file(self, text: str, query: str) -> ActionResult:
+        files = self._search(query)
+        if not files:
+            return ActionResult(False, f"Не нашёл файлов с «{query}» в названии.")
+        path = files[0]
+
+        def go() -> ActionResult:
+            self.system.recycle(path)
+            return ActionResult(True, f"Переместил {path.name} в Корзину.")
+
+        return self._run(
+            text,
+            "delete_file",
+            Level.DANGEROUS,
+            {"path": str(path)},
+            go,
+            question=(
+                f"Переместить в Корзину файл {path.name} из папки {path.parent}? "
+                "Да или нет?"
+            ),
+        )
+
+
+def _install_reply(content: str, name: str) -> str:
+    if "already installed" in content:
+        return f"{name} уже установлена."
+    if "Steam install dialog" in content:
+        return "Открыл окно установки в Steam, подтвердите установку там."
+    if "Epic Games Launcher" in content and "Opened" in content:
+        return "В Steam не нашёл, открыл Epic Games: установите игру из библиотеки."
+    return f"Не получилось начать установку {name}."
+
+
+__all__ = ["BUILTIN_SITES", "CommandRouter"]

@@ -105,6 +105,32 @@ ALIASES: Dict[str, str] = {
     "рдр": "red dead redemption 2",
     "киберпанк": "cyberpunk 2077",
     "ведьмак": "the witcher 3",
+    "яндекс музыка": "яндекс музыка",
+    "яндекс музыку": "яндекс музыка",
+    "музыка": "яндекс музыка",
+    "музыку": "яндекс музыка",
+    "yandex music": "яндекс музыка",
+    "юбисофт": "ubisoft connect",
+    "убисофт": "ubisoft connect",
+    "ubisoft": "ubisoft connect",
+    "юплей": "ubisoft connect",
+    "еа": "ea",
+    "ea app": "ea",
+    "ориджин": "ea",
+    "рокстар": "rockstar games launcher",
+    "rockstar": "rockstar games launcher",
+    "аризона": "arizona games launcher",
+    "вс код": "visual studio code",
+    "вскод": "visual studio code",
+    "vs code": "visual studio code",
+    "ворд": "word",
+    "эксель": "excel",
+    "ексель": "excel",
+    "тимс": "microsoft teams",
+    "капкат": "capcut",
+    "анидеск": "anydesk",
+    "энидеск": "anydesk",
+    "нвидиа": "nvidia app",
 }
 
 
@@ -119,12 +145,33 @@ def transliterate(text: str) -> str:
     return "".join(_TRANSLIT.get(ch, ch) for ch in text)
 
 
+_ENDING = re.compile(r"(?:ами|ями|ом|ем|ой|ей|ою|ею|ах|ях|а|я|у|ю|ы|и|е|о)$")
+
+
+def _stem_phrase(phrase: str) -> str:
+    """Strip one Russian case ending from each word of 3+ letters."""
+    words = []
+    for word in phrase.split():
+        if len(word) >= 3 and re.search(r"[а-я]", word):
+            stripped = _ENDING.sub("", word)
+            word = stripped if len(stripped) >= 2 else word
+        words.append(word)
+    return " ".join(words)
+
+
 def search_terms(query: str) -> List[str]:
     """Candidate names for *query*: alias target, the query, its translit."""
     norm = normalize(query)
     terms: List[str] = []
     if norm in ALIASES:
         terms.append(normalize(ALIASES[norm]))
+    else:
+        # Russian case endings: "стима", "дискорда", "контру", "гту 5"
+        stemmed = _stem_phrase(norm)
+        for alias, target in ALIASES.items():
+            if _stem_phrase(alias) == stemmed:
+                terms.append(normalize(target))
+                break
     terms.append(norm)
     latin = transliterate(norm)
     if latin != norm:
