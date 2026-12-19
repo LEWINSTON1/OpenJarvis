@@ -42,7 +42,8 @@ class TextToSpeechTool(BaseTool):
                     "backend": {
                         "type": "string",
                         "description": (
-                            "TTS backend (cartesia, elevenlabs, kokoro, openai_tts)."
+                            "TTS backend (cartesia, elevenlabs, fish_audio, "
+                            "kokoro, openai_tts)."
                         ),
                     },
                     "output_dir": {
@@ -79,7 +80,7 @@ class TextToSpeechTool(BaseTool):
             except Exception:
                 pass
         backend_key = backend_key or "cartesia"
-        _ALIASES = {"openai": "openai_tts"}
+        _ALIASES = {"openai": "openai_tts", "fish": "fish_audio"}
         backend_key = _ALIASES.get(backend_key, backend_key)
         output_dir = params.get("output_dir", "")
         # Read speed without a falsy default so "the caller did not set speed"

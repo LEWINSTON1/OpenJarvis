@@ -1194,6 +1194,23 @@ fallback if the preferred and other earlier backends are unavailable. That
 fallback uses the built-in voice. Synthesis sends the text being spoken to
 ElevenLabs. Leave the API key unset if you do not want this provider used.
 
+### Fish Audio speech output
+
+To speak with a voice from the [Fish Audio](https://fish.audio) voice library,
+set `tts_backend = "fish_audio"` in `[speech]` and provide `FISH_AUDIO_API_KEY`
+in the process environment. Set `voice_id` to the voice's model ID, the
+32-character ID in its URL (`https://fish.audio/m/<voice-id>/`):
+
+```toml
+[speech]
+tts_backend = "fish_audio"
+voice_id = "4c3eaacc1a0545cdb0295bfddf3e3785"
+```
+
+`FISH_AUDIO_MODEL` selects the synthesis model (default `s3-pro`), and
+`FISH_AUDIO_LANGUAGE` sets a BCP-47 language tag, for example `ru`. Synthesis
+sends the text being spoken to Fish Audio.
+
 ## Next Steps
 
 - [Quick Start](quickstart.md) — Run your first query
