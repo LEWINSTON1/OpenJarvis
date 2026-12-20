@@ -106,3 +106,22 @@ def test_parse_number() -> None:
     assert parse_number("максимум 100") == 100
     assert parse_number("тише на 20") is None
     assert parse_number("10 20") is None
+
+
+@pytest.mark.parametrize(
+    "text,query",
+    [
+        ("включи что-нибудь на ютубе про космос", "космос"),
+        ("включи котиков на ютубе", "котиков"),
+        ("поставь мне на ютубе лофи", "лофи"),
+    ],
+)
+def test_youtube_free_phrasing(text, query):
+    intent = parse(text)
+    assert intent.name == "web_search"
+    assert intent.args == {"engine": "youtube", "query": query}
+
+
+def test_open_skips_filler_pronoun():
+    assert parse("открой мне браузер").args["name"] == "браузер"
+    assert parse("поставь музыку").args["name"] == "музыку"
