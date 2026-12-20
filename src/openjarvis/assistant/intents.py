@@ -219,8 +219,34 @@ _MUSIC_WORDS = (
     rf"{_MUSIC_WORDS}(?:\s+в\s+(?:яндекс\s+)?музыке)?$"
 )
 @rule(r"^(?:хочу\s+)?(?:послушать|послушаем)\s+музыку$")
+@rule(r"^(?:включи|запусти|вруби|врубай|поставь)\s+" + r"яндекс\s*музыку$")
 def _play_music(m):
     return Intent("play_music")
+
+
+_YM = r"(?:яндекс\s*музык[еуиа]|яндекс\s*music|yandex\s*music|яндексе)"
+_PLAY_VERB = (
+    r"(?:включи|включить|поставь|запусти|вруби|врубай|играй|сыграй|найди|давай|play)"
+)
+
+
+@rule(
+    r"^" + _PLAY_VERB + r"\s+(?:мне\s+)?(?:через|в|на|из)\s+" + _YM
+    + r"\s+(?:песню\s+|песни\s+|трек\s+|треки\s+|альбом\s+|музыку\s+|"
+    r"исполнителя\s+|артиста\s+|группу\s+)?(?P<q>.+)$"
+)
+@rule(
+    r"^" + _PLAY_VERB + r"\s+(?:мне\s+)?(?P<q>.+?)\s+(?:через|в|на|из)\s+" + _YM + "$"
+)
+@rule(
+    r"^" + _PLAY_VERB + r"\s+(?:мне\s+)?(?:песню|песни|трек|треки|альбом|"
+    r"музыку|исполнителя|артиста|группу)\s+(?P<q>.+)$"
+)
+def _yandex_play(m):
+    query = m.group("q").strip()
+    if not query or re.fullmatch(_MUSIC_WORDS, query):
+        return None
+    return Intent("yandex_play", {"query": query})
 
 
 @rule(

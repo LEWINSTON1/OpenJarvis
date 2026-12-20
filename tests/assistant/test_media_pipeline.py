@@ -52,8 +52,14 @@ def _router(tmp_path: Path, media: MediaSessions, youtube=lambda q: None):
 
 @pytest.mark.parametrize(
     "text",
-    ["включи музыку", "запусти музыку", "врубай музон", "включи какую-нибудь музыку",
-     "хочу послушать музыку", "поставь мою музыку"],
+    [
+        "включи музыку",
+        "запусти музыку",
+        "врубай музон",
+        "включи какую-нибудь музыку",
+        "хочу послушать музыку",
+        "поставь мою музыку",
+    ],
 )
 def test_play_music_phrases(text: str) -> None:
     assert intents.parse(text).name == "play_music"
@@ -92,17 +98,17 @@ def test_now_playing_phrases(text: str) -> None:
     [
         ("открой гугл и перейди в ютуб", ["открой гугл", "перейди в ютуб"]),
         ("открой стим, потом запусти контру", ["открой стим", "запусти контру"]),
-        ("сделай погромче и включи следующий трек",
-         ["сделай погромче", "включи следующий трек"]),
+        (
+            "сделай погромче и включи следующий трек",
+            ["сделай погромче", "включи следующий трек"],
+        ),
     ],
 )
 def test_split_commands(text: str, parts: List[str]) -> None:
     assert intents.split_commands(text) == parts
 
 
-@pytest.mark.parametrize(
-    "text", ["найди файл отчет и счета", "как дела и что нового"]
-)
+@pytest.mark.parametrize("text", ["найди файл отчет и счета", "как дела и что нового"])
 def test_split_keeps_non_commands_whole(text: str) -> None:
     assert intents.split_commands(text) == [text]
 
@@ -216,3 +222,116 @@ def test_interpreter_multiple_lines() -> None:
         "открой стим",
         "тише на 10",
     ]
+
+
+# -- Яндекс Музыка: artist / song ---------------------------------------------
+
+from openjarvis.assistant.yandex_music import YandexMusicSearch, YandexTrack  # noqa: E402
+
+ASPHALT = YandexTrack("112632320", "25361122", "ASPHALT 8", "MACAN")
+
+
+class FakeYandex(YandexMusicSearch):
+    def __init__(self, track=ASPHALT):
+        self.track = track
+        self.queries: List[str] = []
+
+    def find(self, query):
+        self.queries.append(query)
+        return self.track
+
+
+@pytest.mark.parametrize(
+    "text,query",
+    [
+        ("включи через яндекс музыку макана", "макана"),
+        ("включи макана в яндекс музыке", "макана"),
+        ("поставь песню asphalt 8", "asphalt 8"),
+        ("включи музыку макана", "макана"),
+        ("найди в яндекс музыке мияги", "мияги"),
+    ],
+)
+def test_yandex_play_phrases(text: str, query: str) -> None:
+    intent = intents.parse(text)
+    assert intent.name == "yandex_play" and intent.args["query"] == query
+
+
+def test_yandex_music_without_artist_is_plain_music() -> None:
+    assert intents.parse("включи музыку").name == "play_music"
+    assert intents.parse("включи яндекс музыку").name == "play_music"
+
+
+def test_yandex_play_opens_track_in_app_not_youtube(tmp_path: Path) -> None:
+    media = FakeMedia([MediaSession(YM, "paused", "ASPHALT 8", "MACAN")])
+    env = _router(tmp_path, media, youtube=lambda q: pytest.fail("not YouTube"))
+    env.router.yandex = FakeYandex()
+    reply = env.router.handle("включи через яндекс музыку макана")
+    assert reply == "Включаю в Яндекс Музыке: MACAN — ASPHALT 8."
+    assert env.opened == ["yandexmusic://album/25361122/track/112632320"]
+    env.background[0]()  # the app loaded the track paused -> play
+    assert media.commands == [("play", "yandex.music")]
+
+
+def test_yandex_play_does_not_resume_a_different_track(tmp_path: Path) -> None:
+    import openjarvis.assistant.router as router_mod
+
+    media = FakeMedia([MediaSession(YM, "paused", "Terminal C", "MACAN")])
+    env = _router(tmp_path, media)
+    env.router.yandex = FakeYandex()
+    env.router.handle("включи макана в яндекс музыке")
+    sleeps: List[float] = []
+    real_sleep = __import__("time").sleep
+    __import__("time").sleep = sleeps.append
+    try:
+        env.background[0]()
+    finally:
+        __import__("time").sleep = real_sleep
+    assert media.commands == []
+    assert router_mod is not None
+
+
+def test_yandex_play_not_found(tmp_path: Path) -> None:
+    env = _router(tmp_path, FakeMedia())
+    env.router.yandex = FakeYandex(track=None)
+    reply = env.router.handle("включи песню абракадабра")
+    assert reply.startswith("Не нашёл «абракадабра» в Яндекс Музыке")
+    assert env.opened == []
+
+
+def test_yandex_search_parsing() -> None:
+    responses = {
+        "search": {"result": {"best": {"type": "artist", "result": {"id": 7}}}},
+        "artists/7/tracks": {
+            "result": {
+                "tracks": [
+                    {
+                        "id": 1,
+                        "title": "Gone",
+                        "available": False,
+                        "albums": [{"id": 2}],
+                    },
+                    {
+                        "id": 3,
+                        "title": "Hit",
+                        "artists": [{"name": "A"}],
+                        "albums": [{"id": 4}],
+                    },
+                ]
+            }
+        },
+    }
+
+    def fetch(url: str):
+        for key, value in responses.items():
+            if key in url:
+                return value
+        raise AssertionError(url)
+
+    track = YandexMusicSearch(fetch).find("a")
+    assert track.link == "yandexmusic://album/4/track/3"
+    assert track.describe() == "A — Hit"
+
+    def offline(url: str):
+        raise OSError("offline")
+
+    assert YandexMusicSearch(offline).find("a") is None

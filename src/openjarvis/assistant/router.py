@@ -29,6 +29,7 @@ from openjarvis.assistant.system import (
     normalize_url,
     search_url,
 )
+from openjarvis.assistant.yandex_music import YandexMusicSearch, YandexTrack
 from openjarvis.assistant.youtube import first_video_url
 from openjarvis.tools import _windows_apps as wa
 
@@ -98,6 +99,7 @@ class CommandRouter(PersonalCommands):
         youtube: Callable[[str], Optional[str]] = first_video_url,
         background: Optional[Callable[[Callable[[], None]], None]] = None,
         tz: str = DEFAULT_TZ,
+        yandex: Optional[YandexMusicSearch] = None,
     ) -> None:
         self.db = db or AssistantDB()
         self.registry = registry or AppRegistry(self.db)
@@ -108,6 +110,7 @@ class CommandRouter(PersonalCommands):
         self._last_files: List[Path] = []
         self.media = media or MediaSessions()
         self.personal = PersonalMemory(self.db, tz)
+        self.yandex = yandex or YandexMusicSearch()
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,
@@ -376,6 +379,55 @@ class CommandRouter(PersonalCommands):
 
         time.sleep(8)
         self.system.media("play_pause")
+
+    def _do_yandex_play(self, text: str, query: str) -> ActionResult:
+        """Play an artist or a song in Яндекс Музыка (not on YouTube)."""
+        record = self.registry.find("яндекс музыка")
+        track = self.yandex.find(query)
+        if track is None:
+            return ActionResult(
+                False,
+                f"Не нашёл «{query}» в Яндекс Музыке. Скажите имя артиста или "
+                "название песни иначе.",
+            )
+
+        def go() -> ActionResult:
+            if record is None:
+                # No desktop app: the web player in the browser.
+                self.system.open(track.web_link)
+                return ActionResult(
+                    True, f"Открываю в Яндекс Музыке в браузере: {track.describe()}."
+                )
+            self.system.open(track.link)
+            self._background(lambda: self._ensure_playing(track))
+            return ActionResult(True, f"Включаю в Яндекс Музыке: {track.describe()}.")
+
+        return self._run(
+            text,
+            "yandex_play",
+            Level.SAFE,
+            {"query": query, "track": track.describe()},
+            go,
+        )
+
+    def _ensure_playing(self, track: YandexTrack) -> None:
+        """Press play if the app loaded the requested track but did not start it.
+
+        Only when the loaded track is the one asked for: pressing play on a
+        different, older queue would be wrong.
+        """
+        if not self.media.available:
+            return
+        import time
+
+        wanted = track.title.casefold()
+        for _ in range(20):
+            session = self.media.find(YANDEX_MUSIC_HINT)
+            if session is not None and session.title.casefold() == wanted:
+                if not session.playing:
+                    self.media.control("play", YANDEX_MUSIC_HINT)
+                return
+            time.sleep(1)
 
     def _do_youtube_play(self, text: str, query: str) -> ActionResult:
         url = self._youtube(query)

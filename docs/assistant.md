@@ -198,3 +198,16 @@ jarvis assistant memory delete 3
 jarvis assistant memory search мама
 jarvis assistant memory prefs [--set KEY VALUE] [--delete KEY]
 ```
+
+### Artists and songs in Яндекс Музыка
+
+"включи через яндекс музыку макана", "включи макана в яндекс музыке",
+"поставь песню asphalt 8", "включи трек numb linkin park".
+
+Jarvis looks the phrase up with Yandex Music's public search
+(`api.music.yandex.net`, no sign-in needed). For an artist, it takes the
+artist's most popular track. It then opens
+`yandexmusic://album/<id>/track/<id>` in the desktop app. If the app loads
+that track on pause, Jarvis presses play, but only when the loaded track is
+the requested one. Without the desktop app, the track opens in the browser on
+music.yandex.ru. Music never falls back to YouTube.
