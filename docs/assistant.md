@@ -245,8 +245,12 @@ Manager (`assistant.secrets`, via `keyring`), never in files.
 1. https://console.cloud.google.com/ → create a project.
 2. APIs & Services → Library → **Google Calendar API** → Enable.
 3. OAuth consent screen: type External; add your Gmail under Test users.
-4. Credentials → Create credentials → OAuth client ID → type **Desktop app**.
-5. Run:
+4. Clients → Create client → type **Desktop app** → **Download JSON**. The
+   `client_secret_….json` file lands in Downloads.
+5. Run the commands below. `connect` finds the newest `client_secret_*.json` in
+   Downloads (or takes `--client-file PATH`), stores the keys in the
+   Credential Manager and offers to delete the file. `--manual` asks for the
+   keys instead.
 
 ```bash
 jarvis assistant calendar connect     # asks for Client ID and secret, opens the browser

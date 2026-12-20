@@ -292,19 +292,61 @@ def _calendar():
 
 
 @calendar.command("connect")
-def calendar_connect() -> None:
+@click.option(
+    "--client-file",
+    type=click.Path(exists=True, dir_okay=False),
+    default=None,
+    help="client_secret_*.json downloaded from Google (default: newest in Downloads).",
+)
+@click.option(
+    "--manual", is_flag=True, help="Type Client ID and secret instead of a file."
+)
+def calendar_connect(client_file: Optional[str], manual: bool) -> None:
     """Sign in to Google and allow Jarvis to read your calendar."""
-    from openjarvis.assistant.google_calendar import SETUP_HELP, CalendarError
+    from pathlib import Path
 
-    click.echo(SETUP_HELP)
-    client_id = click.prompt("Client ID").strip()
-    client_secret = click.prompt("Client secret", hide_input=True).strip()
+    from openjarvis.assistant.google_calendar import (
+        SETUP_HELP,
+        CalendarError,
+        find_client_file,
+        read_client_file,
+    )
+
+    path: Optional[Path] = Path(client_file) if client_file else None
+    if path is None and not manual:
+        home = Path.home()
+        path = find_client_file([home / "Downloads", home / "Загрузки", Path.cwd()])
+    if path is not None:
+        click.echo(f"Беру ключи из файла: {path}")
+        try:
+            client_id, client_secret = read_client_file(path)
+        except (CalendarError, ValueError, OSError) as exc:
+            raise click.ClickException(f"Не удалось прочитать файл: {exc}") from exc
+    else:
+        click.echo(SETUP_HELP)
+        if not manual:
+            click.echo(
+                "Файл client_secret_….json в «Загрузках» не найден. Скачайте его "
+                "(шаг 4) и запустите команду снова, или введите ключи вручную."
+            )
+        client_id = click.prompt("Client ID").strip()
+        # Visible on purpose: a hidden prompt confused users when pasting.
+        client_secret = click.prompt("Client secret").strip()
     click.echo("Открываю браузер для входа в Google…")
     try:
         _calendar().connect(client_id, client_secret)
     except CalendarError as exc:
         raise click.ClickException(str(exc)) from exc
     click.echo("Готово: Google Календарь подключён (только чтение).")
+    click.echo("Ключи сохранены в «Диспетчере учётных данных Windows».")
+    if path is not None and click.confirm(
+        f"Удалить файл {path.name}? Ключи из него больше не нужны", default=True
+    ):
+        try:
+            path.unlink()
+            click.echo("Файл удалён.")
+        except OSError as exc:
+            click.echo(f"Не удалось удалить файл: {exc}")
 
 
 @calendar.command("status")

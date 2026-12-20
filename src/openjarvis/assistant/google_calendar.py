@@ -26,6 +26,7 @@ import urllib.parse
 import webbrowser
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
@@ -48,11 +49,12 @@ SETUP_HELP = """\
 3. «APIs & Services» → «OAuth consent screen»:
    тип «External», название «Jarvis», ваша почта; в «Test users» добавьте
    свой Gmail. Публиковать приложение не нужно.
-4. «APIs & Services» → «Credentials» → «Create credentials» → «OAuth client ID»
-   → тип «Desktop app» → «Create». Скопируйте Client ID и Client secret.
+4. «Clients» → «Create client» → тип «Desktop app» → «Create».
+   В окне с ключами нажмите «Download JSON» (скачать JSON): файл
+   client_secret_….json попадёт в «Загрузки».
 5. Выполните: uv run jarvis assistant calendar connect
-   Введите Client ID и Client secret (secret при вводе не отображается),
-   в открывшемся браузере войдите в Google и разрешите «просмотр календаря».
+   Jarvis сам найдёт файл в «Загрузках», в браузере войдите в Google и
+   разрешите «просмотр календаря». Потом Jarvis предложит удалить файл.
 
 Jarvis получает только чтение календаря. Ключи хранятся в «Диспетчере учётных
 данных Windows», а не в файлах. Отключить: uv run jarvis assistant calendar disconnect
@@ -372,6 +374,30 @@ class GoogleCalendar:
         return None
 
 
+def read_client_file(path: str | Path) -> Tuple[str, str]:
+    """Client ID and secret from the JSON file Google lets you download."""
+    import json
+
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    section = data.get("installed") or data.get("web") or data
+    client_id = section.get("client_id", "")
+    client_secret = section.get("client_secret", "")
+    if not client_id or not client_secret:
+        raise CalendarError(f"В файле {path} нет client_id / client_secret.")
+    return client_id, client_secret
+
+
+def find_client_file(folders: List[Path]) -> Optional[Path]:
+    """The newest ``client_secret_*.json`` in *folders* (e.g. Downloads)."""
+    found: List[Path] = []
+    for folder in folders:
+        try:
+            found += [p for p in folder.glob("client_secret*.json") if p.is_file()]
+        except OSError:
+            continue
+    return max(found, key=lambda p: p.stat().st_mtime) if found else None
+
+
 def _result_of(waiter: Dict[str, Any]) -> str:
     server_result = waiter.get("result") or {}
     if "code" in server_result:
@@ -379,4 +405,12 @@ def _result_of(waiter: Dict[str, Any]) -> str:
     raise CalendarError(f"Вход не завершён: {server_result.get('error', 'нет ответа')}")
 
 
-__all__ = ["CalendarEvent", "CalendarError", "GoogleCalendar", "SCOPES", "SETUP_HELP"]
+__all__ = [
+    "CalendarEvent",
+    "CalendarError",
+    "GoogleCalendar",
+    "SCOPES",
+    "SETUP_HELP",
+    "find_client_file",
+    "read_client_file",
+]

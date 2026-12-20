@@ -311,3 +311,55 @@ def _no_network(monkeypatch):
 
     monkeypatch.setattr(httpx, "get", blocked)
     monkeypatch.setattr(httpx, "post", blocked)
+
+
+def test_client_file_is_found_and_read(tmp_path: Path):
+    import json
+    import os
+
+    from openjarvis.assistant.google_calendar import find_client_file, read_client_file
+
+    downloads = tmp_path / "Downloads"
+    downloads.mkdir()
+    old = downloads / "client_secret_old.apps.googleusercontent.com.json"
+    new = downloads / "client_secret_new.apps.googleusercontent.com.json"
+    old.write_text(
+        json.dumps({"installed": {"client_id": "OLD", "client_secret": "x"}})
+    )
+    new.write_text(
+        json.dumps({"installed": {"client_id": "ID", "client_secret": "GOCSPX-1"}})
+    )
+    os.utime(old, (1, 1))
+    assert find_client_file([downloads, tmp_path / "missing"]) == new
+    assert read_client_file(new) == ("ID", "GOCSPX-1")
+    assert find_client_file([tmp_path / "missing"]) is None
+
+
+def test_calendar_connect_cli_uses_downloaded_file(tmp_path: Path, monkeypatch):
+    import json
+
+    from click.testing import CliRunner
+
+    from openjarvis.cli import assistant_cmd
+
+    downloads = tmp_path / "Downloads"
+    downloads.mkdir()
+    secret_file = downloads / "client_secret_1.json"
+    secret_file.write_text(
+        json.dumps({"installed": {"client_id": "ID", "client_secret": "S"}})
+    )
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    calls = []
+
+    class FakeCal:
+        def connect(self, client_id, client_secret):
+            calls.append((client_id, client_secret))
+
+    monkeypatch.setattr(assistant_cmd, "_calendar", lambda: FakeCal())
+    result = CliRunner().invoke(
+        assistant_cmd.assistant, ["calendar", "connect"], input="y\n"
+    )
+    assert result.exit_code == 0, result.output
+    assert calls == [("ID", "S")]
+    assert "Google Календарь подключён" in result.output
+    assert not secret_file.exists()  # removed after confirmation
