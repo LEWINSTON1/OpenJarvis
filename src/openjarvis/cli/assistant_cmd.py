@@ -565,17 +565,26 @@ def telegram_connect() -> None:
     api_id = click.prompt("App api_id", type=int)
     # Visible on purpose: hidden prompts confused users when pasting.
     api_hash = click.prompt("App api_hash").strip()
-    phone = click.prompt("Номер телефона (в формате +374…)").strip()
+    phone = click.prompt("Номер телефона с кодом страны (например +374…)").strip()
+    phone = phone.replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
+    if not phone.startswith("+"):
+        raise click.ClickException(
+            "Номер нужен с кодом страны и знаком +, например +37477123456. "
+            "Запустите команду ещё раз."
+        )
 
     def code() -> str:
         return click.prompt("Код из Telegram").strip()
 
     def password() -> str:
+        # Visible on purpose: in a Windows console a hidden prompt turns
+        # Ctrl+V into a control character, so a pasted password fails.
+        # The screen is cleared after the login.
         click.echo(
             "Включена двухэтапная проверка. Введите облачный пароль Telegram "
-            "(символы не отображаются — это нормально, просто наберите и Enter)."
+            "(его можно вставить; после входа экран очистится)."
         )
-        return click.prompt("Пароль", hide_input=True)
+        return click.prompt("Облачный пароль").strip()
 
     try:
         name = _telegram().connect(
@@ -587,6 +596,7 @@ def telegram_connect() -> None:
         ) from exc
     except Exception as exc:  # noqa: BLE001 - wrong code, flood wait
         raise click.ClickException(f"Не удалось войти: {exc}") from exc
+    click.clear()  # do not leave the cloud password on the screen
     click.echo(f"Готово: Telegram подключён ({name}).")
     click.echo("Сеанс сохранён в «Диспетчере учётных данных Windows».")
     click.echo("Проверка: uv run jarvis assistant telegram check")
