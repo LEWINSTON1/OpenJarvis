@@ -35,7 +35,9 @@ def do_cmd(text: tuple[str, ...]) -> None:
     """Run a spoken-style command, e.g.: jarvis assistant do открой стим"""
     router = _router()
     try:
-        reply = router.handle(" ".join(text))
+        from openjarvis.assistant.pipeline import handle_utterance
+
+        reply = handle_utterance(router, " ".join(text))
     finally:
         router.db.close()
     if reply is None:

@@ -206,6 +206,30 @@ def _volume_get(m):
 
 _MEDIA_OBJ = r"(?:\s+(?:музыку|музыка|трек|песню|видео|воспроизведение))?"
 
+_MUSIC_WORDS = (
+    r"(?:музыку|музыка|музон|музончик|песни|песню|песенку|трек|треки|плейлист)"
+)
+
+
+@rule(
+    r"^(?:включи|включить|запусти|запустить|поставь|вруби|врубай|давай|играй|"
+    r"сыграй|хочу|play)\s+(?:мне\s+|нам\s+)?(?:послушать\s+)?"
+    r"(?:какую-нибудь\s+|какую-то\s+|какую то\s+|мою\s+|любимую\s+|"
+    r"немного\s+|что-нибудь\s+|что-то\s+)?(?:из\s+)?"
+    rf"{_MUSIC_WORDS}(?:\s+в\s+(?:яндекс\s+)?музыке)?$"
+)
+@rule(r"^(?:хочу\s+)?(?:послушать|послушаем)\s+музыку$")
+def _play_music(m):
+    return Intent("play_music")
+
+
+@rule(
+    r"^(?:что|какая|какой|какую)\s+(?:сейчас\s+)?(?:играет|за\s+песня|"
+    r"за\s+трек|песня\s+играет|трек\s+играет|песня|трек)(?:\s+сейчас)?$"
+)
+def _now_playing(m):
+    return Intent("now_playing")
+
 
 @rule(rf"^(?:пауза|на паузу|поставь на паузу|останови|стоп|pause){_MEDIA_OBJ}$")
 @rule(rf"^(?:продолжи|продолжай|сними с паузы|играй|resume|play){_MEDIA_OBJ}$")
@@ -214,7 +238,8 @@ def _play_pause(m):
 
 
 @rule(
-    r"^(?:следующий|следующая|следующую|дальше|переключи|скипни|пропусти|next)"
+    r"^(?:(?:включи|поставь|давай|играй)\s+)?"
+    r"(?:следующий|следующая|следующую|дальше|переключи|скипни|пропусти|next)"
     r"(?:\s+(?:трек|песня|песню|композиция|композицию|видео|track|song))?$"
 )
 def _next(m):
@@ -222,7 +247,8 @@ def _next(m):
 
 
 @rule(
-    r"^(?:предыдущий|предыдущая|предыдущую|прошлый|прошлую|верни|previous)"
+    r"^(?:(?:включи|поставь|давай)\s+)?"
+    r"(?:предыдущий|предыдущая|предыдущую|прошлый|прошлую|верни|previous)"
     r"(?:\s+(?:трек|песня|песню|композиция|композицию|видео|track|song))$"
 )
 def _previous(m):
@@ -270,21 +296,34 @@ def _history(m):
 # -- web --------------------------------------------------------------------------
 
 
+_YT = r"(?:ютубе|ютуб|youtube|ютьюбе|ютюбе)"
+_YT_FILLER = (
+    r"(?:что-нибудь\s+|что-то\s+|что то\s+|какую-нибудь\s+|какую-то\s+|"
+    r"какую то\s+|какое-нибудь\s+|видео\s+|ролик\s+|видос\s+)?"
+)
+
+
 @rule(
-    r"^(?:найди|поищи|ищи|покажи|включи|поставь|запусти|открой)\s+(?:мне\s+)?"
-    r"(?:что-нибудь\s+|что-то\s+|видео\s+|ролик\s+)?(?:на|в)\s+"
-    r"(?:ютубе|ютуб|youtube)\s+(?:про\s+|о\s+|об\s+)?(?P<q>.+)$"
+    r"^(?:найди|поищи|ищи|покажи)\s+(?:мне\s+)?" + _YT_FILLER + r"(?:на|в)\s+"
+    + _YT + r"\s+(?:про\s+|о\s+|об\s+)?(?P<q>.+)$"
+)
+@rule(
+    r"^(?:найди|поищи|покажи)\s+(?:мне\s+)?(?P<q>.+?)\s+(?:на|в)\s+" + _YT + "$"
 )
 def _youtube_search(m):
     return Intent("web_search", {"engine": "youtube", "query": m.group("q")})
 
 
 @rule(
-    r"^(?:найди|поищи|покажи|включи|поставь)\s+(?:мне\s+)?(?P<q>.+?)\s+"
-    r"(?:на|в)\s+(?:ютубе|youtube)$"
+    r"^(?:включи|поставь|запусти|открой|вруби|давай|play)\s+(?:мне\s+)?"
+    + _YT_FILLER + r"(?:на|в)\s+" + _YT + r"\s+(?:про\s+|о\s+|об\s+)?(?P<q>.+)$"
 )
-def _youtube_search_trailing(m):
-    return Intent("web_search", {"engine": "youtube", "query": m.group("q")})
+@rule(
+    r"^(?:включи|поставь|запусти|вруби|давай)\s+(?:мне\s+)?" + _YT_FILLER
+    + r"(?P<q>.+?)\s+(?:на|в|с)\s+" + _YT + "$"
+)
+def _youtube_play(m):
+    return Intent("youtube_play", {"query": m.group("q")})
 
 
 @rule(r"^(?:найди|поищи|ищи)\s+(?:в|на)\s+(?:яндексе|yandex)\s+(?P<q>.+)$")
@@ -377,7 +416,8 @@ def _close(m):
 
 @rule(
     r"^(?P<verb>открой|открыть|запусти|запустить|включи|включить|поставь|"
-    r"зайди в|давай|open|launch)\s+(?:мне\s+|нам\s+)?"
+    r"зайди в|зайди на|перейди в|перейди на|давай|open|launch)\s+"
+    r"(?:мне\s+|нам\s+)?"
     r"(?:игру\s+|программу\s+|приложение\s+|сайт\s+)?"
     r"(?P<name>.+)$"
 )
@@ -400,6 +440,37 @@ def _misheard_wake_word(word: str) -> bool:
         or word.endswith(("рвис", "рвись", "rvis"))
         for form in _WAKE_FORMS
     )
+
+
+_SPLIT = re.compile(
+    r"(\s*,?\s*(?:\bи\s+(?:потом|затем|после\s+этого)\b|\bа\s+потом\b|"
+    r"\bпотом\b|\bзатем\b|\bпосле\s+этого\b|\bи\b|,|\bthen\b|\band\b)\s*)"
+)
+_ACTION_START = re.compile(
+    r"^(?:открой|закрой|запусти|включи|выключи|поставь|сделай|найди|поищи|"
+    r"перейди|зайди|вруби|убавь|прибавь|громкость|громче|тише|пауза|"
+    r"следующий|предыдущий|создай|покажи|удали|заблокируй|обнови|запомни|"
+    r"open|close|launch|play|turn)\b"
+)
+
+
+def split_commands(text: str) -> List[str]:
+    """Split "открой гугл и перейди в ютуб" into separate commands.
+
+    Only splits where the next piece starts with an action word, so
+    "найди файл отчет и счета" or "тише и тише" stay whole.
+    """
+    tokens = _SPLIT.split(normalize_utterance(text))
+    # tokens alternate: piece, separator, piece, separator, ...
+    parts: List[str] = [tokens[0]]
+    for i in range(1, len(tokens) - 1, 2):
+        separator, piece = tokens[i], tokens[i + 1]
+        if piece and parts[-1] and _ACTION_START.match(piece):
+            parts.append(piece)
+        else:
+            parts[-1] = parts[-1] + separator + piece
+    parts = [p.strip() for p in parts if p.strip()]
+    return parts if len(parts) > 1 else [text]
 
 
 def parse(text: str) -> Optional[Intent]:
@@ -425,4 +496,11 @@ def _match(t: str) -> Optional[Intent]:
     return None
 
 
-__all__ = ["FOLDER_WORDS", "Intent", "normalize_utterance", "parse", "parse_number"]
+__all__ = [
+    "FOLDER_WORDS",
+    "Intent",
+    "normalize_utterance",
+    "parse",
+    "parse_number",
+    "split_commands",
+]

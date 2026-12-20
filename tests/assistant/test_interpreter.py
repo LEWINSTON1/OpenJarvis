@@ -55,4 +55,4 @@ def test_looks_like_action():
     assert looks_like_action("Джарвис, врубай музон")
     assert looks_like_action("хочу поиграть в кс")
     assert not looks_like_action("сколько будет два плюс два")
-    assert not looks_like_action(" ".join(["открой"] * 20))
+    assert not looks_like_action(" ".join(["открой"] * 25))

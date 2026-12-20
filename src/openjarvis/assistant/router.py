@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
@@ -16,6 +17,7 @@ from openjarvis.assistant import intents as it
 from openjarvis.assistant.actions import ActionExecutor, ActionResult, ConfirmFn, Level
 from openjarvis.assistant.apps import AppRecord, AppRegistry
 from openjarvis.assistant.db import AssistantDB, utc_now
+from openjarvis.assistant.media import YANDEX_MUSIC_HINT, MediaSessions
 from openjarvis.assistant.system import (
     KNOWN_FOLDERS,
     SystemControl,
@@ -25,6 +27,7 @@ from openjarvis.assistant.system import (
     normalize_url,
     search_url,
 )
+from openjarvis.assistant.youtube import first_video_url
 from openjarvis.tools import _windows_apps as wa
 
 logger = logging.getLogger(__name__)
@@ -89,6 +92,9 @@ class CommandRouter:
         source: str = "chat",
         now: Callable[[], datetime] = datetime.now,
         file_roots: Optional[List[Path]] = None,
+        media: Optional[MediaSessions] = None,
+        youtube: Callable[[str], Optional[str]] = first_video_url,
+        background: Optional[Callable[[Callable[[], None]], None]] = None,
     ) -> None:
         self.db = db or AssistantDB()
         self.registry = registry or AppRegistry(self.db)
@@ -97,6 +103,12 @@ class CommandRouter:
         self._now = now
         self._file_roots = file_roots
         self._last_files: List[Path] = []
+        self.media = media or MediaSessions()
+        self._youtube = youtube
+        self._background = background or _start_thread
+        # Set when the phrase looked like a command but named nothing known,
+        # so the caller can ask the model to reinterpret it.
+        self.last_unresolved = False
 
     @property
     def confirm(self) -> Optional[ConfirmFn]:
@@ -109,6 +121,7 @@ class CommandRouter:
     # ------------------------------------------------------------------
 
     def handle(self, text: str) -> Optional[str]:
+        self.last_unresolved = False
         intent = it.parse(text)
         if intent is None:
             return None
@@ -182,6 +195,7 @@ class CommandRouter:
             return self._launch(text, record)
         if strict:
             return None  # not ours: let the model answer
+        self.last_unresolved = True
         return ActionResult(
             False,
             f"Не нашёл программу «{name}». Скажите «обнови список программ», если "
@@ -313,6 +327,67 @@ class CommandRouter:
             return ActionResult(True, replies[command])
 
         return self._run(text, "media", Level.SAFE, {"command": command}, go)
+
+    def _do_play_music(self, text: str) -> ActionResult:
+        """Start music: resume Яндекс Музыка, launching it if needed."""
+        record = self.registry.find("яндекс музыка")
+        if record is None:
+            result = self._do_youtube_play(text, "музыка")
+            if result.success:
+                return ActionResult(
+                    True, "Яндекс Музыка не найдена, включаю музыку на YouTube."
+                )
+            return result
+
+        def go() -> ActionResult:
+            session = self.media.find(YANDEX_MUSIC_HINT)
+            if session is not None and session.playing:
+                track = session.describe()
+                return ActionResult(
+                    True, f"Уже играет: {track}." if track else "Музыка уже играет."
+                )
+            if session is not None:
+                self.media.control("play", YANDEX_MUSIC_HINT)
+                track = session.describe()
+                return ActionResult(
+                    True, f"Включаю: {track}." if track else "Включаю музыку."
+                )
+            self.system.launch(record)
+            self._background(self._play_when_ready)
+            return ActionResult(True, f"Открываю {record.name} и включаю музыку.")
+
+        return self._run(text, "play_music", Level.SAFE, {"app": record.name}, go)
+
+    def _play_when_ready(self) -> None:
+        """After launching the player, press play once it is up."""
+        if self.media.available:
+            session = self.media.wait_for(YANDEX_MUSIC_HINT, timeout=25)
+            if session is not None and not session.playing:
+                self.media.control("play", YANDEX_MUSIC_HINT)
+            return
+        # No media-session API: give the app time to start, then media key.
+        import time
+
+        time.sleep(8)
+        self.system.media("play_pause")
+
+    def _do_youtube_play(self, text: str, query: str) -> ActionResult:
+        url = self._youtube(query)
+        if url is None:
+            return self._do_web_search(text, "youtube", query)
+        result = self._open_url(text, url)
+        if result.success:
+            return ActionResult(True, f"Включаю на YouTube: {query}.")
+        return result
+
+    def _do_now_playing(self, text: str) -> str:
+        if not self.media.available:
+            return "Windows не сообщает, что сейчас играет."
+        session = self.media.now_playing()
+        if session is None:
+            return "Сейчас ничего не играет."
+        track = session.describe()
+        return f"Сейчас играет: {track}." if track else "Что-то играет, без названия."
 
     # -- power -----------------------------------------------------------
 
@@ -479,6 +554,10 @@ class CommandRouter:
                 "Да или нет?"
             ),
         )
+
+
+def _start_thread(fn: Callable[[], None]) -> None:
+    threading.Thread(target=fn, name="jarvis-bg", daemon=True).start()
 
 
 def _install_reply(content: str, name: str) -> str:

@@ -140,7 +140,7 @@ def test_open_app_game_store_app_and_site(tmp_path: Path) -> None:
     env = make_router(tmp_path)
     assert env.router.handle("открой стим") == "Открываю Steam."
     assert env.router.handle("запусти гту 5") == "Запускаю Grand Theft Auto V."
-    assert env.router.handle("включи музыку") == "Открываю Яндекс.Музыка."
+    assert env.router.handle("открой музыку") == "Открываю Яндекс.Музыка."
     assert env.router.handle("открой ютуб") == "Открываю ютуб."
     assert env.router.handle("открой vk.com") == "Открываю https://vk.com."
     assert env.opened == [

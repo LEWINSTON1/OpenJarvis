@@ -20,7 +20,7 @@ from openjarvis.assistant.intents import (
             "Джарвис, запусти кс пожалуйста",
             Intent("open", {"name": "кс", "strict": False}),
         ),
-        ("включи музыку", Intent("open", {"name": "музыку", "strict": False})),
+        ("включи музыку", Intent("play_music")),
         ("открой vk.com", Intent("open", {"name": "vk.com", "strict": False})),
         ("закрой дискорд", Intent("close_app", {"name": "дискорд", "force": False})),
         (
@@ -118,10 +118,10 @@ def test_parse_number() -> None:
 )
 def test_youtube_free_phrasing(text, query):
     intent = parse(text)
-    assert intent.name == "web_search"
-    assert intent.args == {"engine": "youtube", "query": query}
+    assert intent.name == "youtube_play"
+    assert intent.args == {"query": query}
 
 
 def test_open_skips_filler_pronoun():
     assert parse("открой мне браузер").args["name"] == "браузер"
-    assert parse("поставь музыку").args["name"] == "музыку"
+    assert parse("поставь музыку").name == "play_music"

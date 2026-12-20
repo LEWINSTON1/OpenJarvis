@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Callable, Optional
+from typing import Callable, List, Optional
 
 from openjarvis.assistant import intents
 
@@ -35,12 +35,15 @@ _ACTION_STEMS = (
     "верни", "заглуш", "mute", "open", "close", "launch", "play", "volume",
 )
 
-_MAX_WORDS = 14
+_MAX_WORDS = 20
+_MAX_COMMANDS = 3
 
 SYSTEM_PROMPT = """\
-Ты переводишь просьбу пользователя в ОДНУ команду для голосового помощника \
-на Windows. Отвечай только командой, без пояснений и кавычек. Если просьба \
-не про управление компьютером или ты не уверен, ответь: НЕТ
+Ты переводишь просьбу пользователя в команды для голосового помощника на \
+Windows. Отвечай только командами, по одной на строке, без пояснений и \
+кавычек. Обычно команда одна; несколько — только если просят несколько \
+действий подряд. Если просьба не про управление компьютером или ты не \
+уверен, ответь: НЕТ
 
 Доступные команды (подставляй свои слова вместо <...>):
 открой <программа, игра или сайт>
@@ -50,9 +53,12 @@ SYSTEM_PROMPT = """\
 тише на <число>
 выключи звук
 включи звук
+включи музыку
+что сейчас играет
 пауза
 следующий трек
 предыдущий трек
+включи на ютубе <запрос>
 найди на ютубе <запрос>
 найди в интернете <запрос>
 найди файл <имя>
@@ -69,12 +75,17 @@ SYSTEM_PROMPT = """\
 какое сегодня число
 
 Примеры:
-врубай музон -> открой яндекс музыку
+врубай музон -> включи музыку
+открой яндекс музыку -> открой яндекс музыку
 сделай чтоб было погромче -> громче на 10
 убавь звук до минимума -> громкость 0
 поставь на паузу -> пауза
 хочу поиграть в кс -> открой counter-strike 2
-включи что-нибудь на ютубе про космос -> найди на ютубе космос
+включи что-нибудь на ютубе про космос -> включи на ютубе космос
+перейди в ютуб включи какую то музыку -> включи на ютубе музыка
+поищи на ютубе обзоры видеокарт -> найди на ютубе обзоры видеокарт
+открой стим и сделай потише -> открой стим
+тише на 10
 сколько сейчас времени -> который час
 расскажи анекдот -> НЕТ
 как дела -> НЕТ"""
@@ -104,22 +115,34 @@ class CommandInterpreter:
     def __init__(self, generate: Generate) -> None:
         self._generate = generate
 
-    def interpret(self, text: str) -> Optional[str]:
-        """Return a canonical command for *text*, or ``None``."""
-        if not looks_like_action(text):
-            return None
+    def interpret_all(self, text: str, *, force: bool = False) -> List[str]:
+        """Return the canonical commands for *text* (possibly none).
+
+        *force* skips the cheap keyword check, for phrases the rules already
+        took for a command but could not resolve.
+        """
+        if not force and not looks_like_action(text):
+            return []
         try:
             reply = self._generate(SYSTEM_PROMPT, text.strip())
         except Exception:
             logger.debug("Command interpretation failed", exc_info=True)
-            return None
-        command = _clean(reply)
-        if not command or command.upper().startswith(("НЕТ", "NONE", "NO")):
-            return None
-        if intents.parse(command) is None:
-            logger.debug("Model suggested %r, which is not a command", command)
-            return None
-        return command
+            return []
+        commands: List[str] = []
+        for line in (reply or "").strip().splitlines()[:_MAX_COMMANDS]:
+            command = _clean(line)
+            if not command or command.upper().startswith(("НЕТ", "NONE", "NO")):
+                break
+            if intents.parse(command) is None:
+                logger.debug("Model suggested %r, which is not a command", command)
+                continue
+            commands.append(command)
+        return commands
+
+    def interpret(self, text: str) -> Optional[str]:
+        """Return a single canonical command for *text*, or ``None``."""
+        commands = self.interpret_all(text)
+        return commands[0] if commands else None
 
 
 def engine_generate(engine, model: str, **engine_kwargs) -> Generate:

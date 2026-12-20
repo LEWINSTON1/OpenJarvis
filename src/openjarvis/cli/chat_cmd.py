@@ -585,12 +585,14 @@ def chat(
 
         if router is not None:
             try:
-                reply = router.handle(user_input)
-                if reply is None and interpreter is not None:
-                    command = interpreter.interpret(user_input)
-                    if command is not None:
-                        console.print(f"[dim]  → {escape(command)}[/dim]")
-                        reply = router.handle(command)
+                from openjarvis.assistant.pipeline import handle_utterance
+
+                reply = handle_utterance(
+                    router,
+                    user_input,
+                    interpreter,
+                    on_command=lambda c: console.print(f"[dim]  → {escape(c)}[/dim]"),
+                )
             except Exception as exc:
                 logger.debug("Command routing failed", exc_info=True)
                 reply = f"Не получилось выполнить команду: {exc}"
