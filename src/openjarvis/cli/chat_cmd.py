@@ -493,6 +493,10 @@ def chat(
                 interpreter = CommandInterpreter(
                     engine_generate(engine, model, **engine_kwargs)
                 )
+                if engine_name == "ollama":
+                    _threading.Thread(
+                        target=interpreter.warm_up, name="jarvis-warmup", daemon=True
+                    ).start()
             # The model must not claim it cannot control the computer: a
             # request that reaches it was simply not recognised as a command.
             system_prompt = (

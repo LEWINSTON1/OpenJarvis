@@ -139,6 +139,13 @@ class CommandInterpreter:
             commands.append(command)
         return commands
 
+    def warm_up(self) -> None:
+        """Load the model in advance so the first command is not slow."""
+        try:
+            self._generate(SYSTEM_PROMPT, "как дела")
+        except Exception:
+            logger.debug("Model warm-up failed", exc_info=True)
+
     def interpret(self, text: str) -> Optional[str]:
         """Return a single canonical command for *text*, or ``None``."""
         commands = self.interpret_all(text)
