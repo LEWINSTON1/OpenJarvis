@@ -21,7 +21,12 @@ def _router(confirm_with_prompt: bool = True):
     def ask(question: str) -> Optional[str]:
         return click.prompt(question, default="", show_default=False)
 
-    return CommandRouter(db, confirm=ask if confirm_with_prompt else None, source="cli")
+    return CommandRouter(
+        db,
+        confirm=ask if confirm_with_prompt else None,
+        source="cli",
+        tz=getattr(config.assistant, "timezone", "") or "Asia/Yerevan",
+    )
 
 
 @click.group()
@@ -147,3 +152,125 @@ def permissions_cmd(reset: bool) -> None:
 
 
 __all__ = ["assistant"]
+
+
+@assistant.group()
+def memory() -> None:
+    """Reminders, birthdays, events, tasks, notes and preferences."""
+
+
+_KIND_CHOICE = click.Choice(["reminder", "birthday", "event", "task", "note"])
+
+
+@memory.command("list")
+@click.option("--kind", type=_KIND_CHOICE, default=None)
+@click.option("--all", "show_all", is_flag=True, help="Include done and cancelled.")
+def memory_list(kind: Optional[str], show_all: bool) -> None:
+    """List saved items."""
+    router = _router(confirm_with_prompt=False)
+    try:
+        items = router.personal.list(kind, status=None if show_all else "active")
+        table = Table()
+        for col in ("ID", "Kind", "Item", "Status"):
+            table.add_column(col)
+        for item in items:
+            table.add_row(
+                str(item.id),
+                item.kind,
+                escape(router.personal.describe(item)),
+                item.status,
+            )
+        Console().print(table)
+    finally:
+        router.db.close()
+
+
+@memory.command("add")
+@click.argument("kind", type=_KIND_CHOICE)
+@click.argument("text", nargs=-1, required=True)
+def memory_add(kind: str, text: tuple) -> None:
+    """Add an item from a phrase: KIND "завтра в 9 позвонить маме"."""
+    phrase = " ".join(text)
+    command = {
+        "reminder": "напомни ",
+        "birthday": "запомни ",
+        "event": "добавь событие ",
+        "task": "добавь задачу ",
+        "note": "запомни ",
+    }[kind] + phrase
+    if kind == "birthday" and "день рождения" not in phrase:
+        command = "день рождения " + phrase
+    router = _router()
+    try:
+        click.echo(router.handle(command) or "Не понял.")
+    finally:
+        router.db.close()
+
+
+@memory.command("done")
+@click.argument("item_id", type=int)
+def memory_done(item_id: int) -> None:
+    """Mark an item as done."""
+    router = _router(confirm_with_prompt=False)
+    try:
+        item = router.personal.complete(item_id)
+        click.echo(f"Done: {item.title}" if item else "No such item.")
+    finally:
+        router.db.close()
+
+
+@memory.command("delete")
+@click.argument("item_id", type=int)
+@click.option("--yes", is_flag=True, help="Do not ask for confirmation.")
+def memory_delete(item_id: int, yes: bool) -> None:
+    """Delete an item (asks first)."""
+    router = _router(confirm_with_prompt=False)
+    try:
+        item = router.personal.get(item_id)
+        if item is None:
+            click.echo("No such item.")
+            return
+        if not yes and not click.confirm(f"Delete {item.kind} «{item.title}»?"):
+            return
+        router.personal.delete(item_id)
+        router.db.log_action(
+            source="cli",
+            utterance=f"memory delete {item_id}",
+            action="delete_item",
+            params={"id": item_id, "title": item.title},
+            level="confirm",
+            decision="allowed",
+            success=True,
+            result=f"Deleted {item.title}",
+        )
+        click.echo(f"Deleted: {item.title}")
+    finally:
+        router.db.close()
+
+
+@memory.command("search")
+@click.argument("query", nargs=-1, required=True)
+def memory_search(query: tuple) -> None:
+    """Search saved items and preferences."""
+    router = _router(confirm_with_prompt=False)
+    try:
+        click.echo(router.handle("что ты знаешь про " + " ".join(query)))
+    finally:
+        router.db.close()
+
+
+@memory.command("prefs")
+@click.option("--set", "pair", nargs=2, default=None, metavar="KEY VALUE")
+@click.option("--delete", "delete_key", default=None, metavar="KEY")
+def memory_prefs(pair: Optional[tuple], delete_key: Optional[str]) -> None:
+    """Show, set or delete preferences."""
+    router = _router(confirm_with_prompt=False)
+    try:
+        if pair:
+            router.personal.set_pref(pair[0], pair[1])
+        if delete_key:
+            router.personal.delete_pref(delete_key)
+        for key, value in router.personal.prefs().items():
+            click.echo(f"{key}: {value}")
+    finally:
+        router.db.close()

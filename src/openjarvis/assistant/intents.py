@@ -283,9 +283,148 @@ def _list_games(m):
     return Intent("list_games")
 
 
+# -- personal memory ------------------------------------------------------------
+
+_KIND_WORDS = {
+    "задач": "task", "дел": "task", "напоминани": "reminder", "заметк": "note",
+    "заметок": "note", "событи": "event", "встреч": "event", "дни рождени": "birthday",
+    "день рождени": "birthday", "дней рождени": "birthday",
+}  # fmt: skip
+
+
+def kind_from_word(word: str) -> Optional[str]:
+    word = (word or "").strip()
+    for stem, kind in _KIND_WORDS.items():
+        if word.startswith(stem):
+            return kind
+    return None
+
+
+@rule(
+    r"^(?:напомни|напоминай|поставь напоминание|создай напоминание|"
+    r"добавь напоминание|напоминание)\s+(?P<body>.+)$"
+)
+def _add_reminder(m):
+    return Intent("add_reminder", {"body": m.group("body")})
+
+
+@rule(
+    r"^когда\s+(?:у\s+)?(?:(?P<a>.+?)\s+)?день рождения(?:\s+у\s+(?P<b>.+))?$"
+)
+def _when_birthday(m):
+    who = (m.group("a") or m.group("b") or "").strip()
+    return Intent("find_birthday", {"name": who}) if who else None
+
+
+@rule(
+    r"^(?:(?:покажи|какие|ближайшие|чьи)\s+)+(?:у\s+меня\s+)?"
+    r"(?:ближайшие\s+)?дни рождения(?:\s+скоро)?$|^(?:мои\s+)?дни рождения$"
+)
+def _list_birthdays(m):
+    return Intent("list_items", {"kind": "birthday"})
+
+
+@rule(r"^(?:(?:запомни|запиши|добавь)\s+(?:что\s+)?)?(?P<body>.*\bдень рождения\b.+)$")
+def _add_birthday(m):
+    return Intent("add_birthday", {"body": m.group("body")})
+
+
+@rule(
+    r"^(?:добавь|запиши|создай|новая|новую)\s+(?:мне\s+)?(?:в\s+)?"
+    r"(?:задачу|задача|дело|список дел|задачи)\s+(?P<body>.+)$"
+)
+def _add_task(m):
+    return Intent("add_task", {"body": m.group("body")})
+
+
+@rule(
+    r"^(?:добавь|запиши|создай|запланируй)\s+(?:мне\s+)?(?:в\s+)?"
+    r"(?:событие|встречу|календарь|в календарь)\s+(?P<body>.+)$"
+)
+def _add_event(m):
+    return Intent("add_event", {"body": m.group("body")})
+
+
+@rule(
+    r"^(?:какие\s+(?:у\s+меня\s+)?|мои\s+|покажи\s+(?:мои\s+)?|список\s+|"
+    r"прочитай\s+(?:мои\s+)?)(?P<what>задачи|задач|дела|напоминания|напоминаний|"
+    r"события|заметки|заметок|встречи)(?:\s+есть)?$"
+)
+def _list_items(m):
+    return Intent("list_items", {"kind": kind_from_word(m.group("what"))})
+
+
+@rule(
+    r"^(?:что\s+(?:у\s+меня|я\s+планировал|запланировано)|какие\s+(?:у\s+меня\s+)?"
+    r"планы|мои\s+планы|(?:мое\s+|покажи\s+)?расписание|что\s+по\s+планам)"
+    r"(?:\s+(?:на\s+)?(?P<when>сегодня|завтра|послезавтра|неделю|неделе|"
+    r"этой неделе|эту неделю))?$"
+)
+def _agenda(m):
+    when = m.group("when") or "сегодня"
+    span = "week" if "недел" in when else {
+        "сегодня": "today", "завтра": "tomorrow", "послезавтра": "after_tomorrow"
+    }[when]
+    return Intent("agenda", {"span": span})
+
+
+@rule(
+    r"^(?:отметь|пометь)\s+(?:задачу\s+)?(?P<q>.+?)\s+(?:как\s+)?"
+    r"(?:выполненн\w*|сделанн\w*|готов\w*)$"
+)
+@rule(r"^(?:задача|задачу)\s+(?P<q>.+?)\s+(?:выполнена|сделана|готова)$")
+@rule(r"^(?:я\s+)?(?:сделал|выполнил|закончил|сделала|выполнила)\s+(?:задачу\s+)?(?P<q>.+)$")
+def _complete_item(m):
+    return Intent("complete_item", {"query": m.group("q")})
+
+
+@rule(
+    r"^(?:удали|удалить|сотри|убери)\s+(?P<kind>задачу|напоминание|заметку|событие|"
+    r"встречу|день рождения)\s+(?:про\s+|о\s+|об\s+|у\s+)?(?P<q>.+)$"
+)
+def _delete_item(m):
+    return Intent(
+        "delete_item", {"kind": kind_from_word(m.group("kind")), "query": m.group("q")}
+    )
+
+
+@rule(r"^забудь\s+(?:про\s+|о\s+|об\s+|что\s+)?(?P<q>.+)$")
+def _forget(m):
+    return Intent("delete_item", {"kind": None, "query": m.group("q")})
+
+
+@rule(
+    r"^отмени\s+(?P<kind>напоминание|задачу|событие|встречу)\s+"
+    r"(?:про\s+|о\s+|об\s+)?(?P<q>.+)$"
+)
+def _cancel_item(m):
+    return Intent(
+        "cancel_item", {"kind": kind_from_word(m.group("kind")), "query": m.group("q")}
+    )
+
+
+@rule(r"^(?:перенеси|передвинь|сдвинь)\s+(?P<body>.+)$")
+def _reschedule(m):
+    return Intent("reschedule", {"body": m.group("body")})
+
+
+@rule(
+    r"^(?:что\s+ты\s+(?:знаешь|помнишь)|что\s+ты\s+запомнил|что\s+я\s+просил\s+"
+    r"запомнить)(?:\s+(?:обо\s+мне|про\s+меня))?(?:\s+(?:про|о|об)\s+(?P<q>.+))?$"
+)
+@rule(r"^(?:найди|поищи)\s+в\s+(?:заметках|памяти)\s+(?P<q>.+)$")
+def _recall(m):
+    return Intent("recall", {"query": (m.group("q") or "").strip()})
+
+
 @rule(r"^запомни\s+(?:что\s+)?(?P<alias>.+?)\s+(?:это|значит|=)\s+(?P<target>.+)$")
 def _alias(m):
     return Intent("add_alias", {"alias": m.group("alias"), "target": m.group("target")})
+
+
+@rule(r"^(?:запомни|запиши\s+заметку|запиши|заметка)\s+(?:что\s+)?(?P<body>.+)$")
+def _add_note(m):
+    return Intent("add_note", {"body": m.group("body")})
 
 
 @rule(r"^(?:история команд|последние команды|что ты (?:сделал|делал)(?: последн\w+)?)$")

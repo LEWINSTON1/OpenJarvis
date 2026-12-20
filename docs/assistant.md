@@ -110,3 +110,91 @@ timezone = "Asia/Yerevan"
 Windows extras: `uv sync --extra desktop --extra assistant` (adds `pycaw`
 for exact volume and `send2trash` for the Recycle Bin). Without `pycaw` the
 volume falls back to the volume keys.
+
+## Understanding free phrasing
+
+Phrases go through `assistant.pipeline`:
+
+1. `intents.split_commands` splits "открой стим и сделай потише" into separate
+   commands. It splits only where the next piece starts with an action word.
+2. Each piece goes to the rule-based router.
+3. If no rule matched, or a rule matched but named no known program, the local
+   model (`assistant.interpreter`) rewrites the piece into canonical commands.
+   Each one must pass the same strict parser, so the model never runs anything
+   itself.
+
+The chat's system prompt tells the model not to claim it cannot control the
+computer. When voice chat starts, the model is warmed up in the background.
+
+## Speech recognition on the GPU
+
+Install the CUDA runtime with `uv sync --extra speech-gpu`, then set:
+
+```toml
+[speech]
+model = "large-v3-turbo"
+device = "cuda"
+compute_type = "float16"
+```
+
+The backend registers the pip-installed NVIDIA DLL folders on Windows. If
+cuBLAS or cuDNN cannot be loaded, it falls back to the CPU (`int8`).
+
+## Music and media
+
+- "включи музыку": resumes Яндекс Музыка through Windows media sessions
+  (SMTC). If the app is closed, Jarvis launches it and presses play once the
+  app is ready.
+- "включи на ютубе X" opens the top video. "найди на ютубе X" opens the
+  search results.
+- "что сейчас играет" names the current track.
+
+Needs the `winrt-Windows.Media.Control` packages from `--extra assistant`.
+Without them, Jarvis falls back to the media keys.
+
+## Stage 2 — personal memory
+
+Stored in the same `assistant.db` (schema v2), so it survives restarts. Dates
+are stored in UTC and spoken in `assistant.timezone` (default
+`Asia/Yerevan`).
+
+| Say | Result |
+|---|---|
+| «напомни завтра в 9 вечера позвонить маме» | reminder |
+| «напомни через полчаса выключить духовку» | reminder |
+| «напомни каждый понедельник в 10 планерка» | weekly reminder |
+| «напомни за час до этого, завтра в 15 встреча» | reminder with advance notice |
+| «у Ани день рождения 1 января» | birthday, yearly, reminded the day before |
+| «добавь задачу купить хлеб» | task |
+| «добавь событие стоматолог в пятницу в 15» | event |
+| «что у меня сегодня / завтра / на неделе» | agenda |
+| «какие у меня задачи», «мои напоминания», «ближайшие дни рождения» | lists |
+| «я сделал купить хлеб» | marks the task done |
+| «перенеси стоматолог на понедельник в 10» | moves an item |
+| «отмени напоминание про маму» | cancels an item |
+| «удали задачу …», «забудь …» | deletes, **after confirmation** |
+| «запомни что я люблю рок» | note |
+| «запомни что мой любимый напиток это чай» | preference (when "чай" is not a program) |
+| «что ты знаешь обо мне», «что ты знаешь про …» | search notes and preferences |
+
+The date parser (`assistant.when`) understands:
+- сегодня, завтра, послезавтра;
+- в пятницу, на понедельник;
+- 25 декабря, 25.12, 1 января 2027;
+- в 9, в 9:30, в 9 вечера, в полдень, утром, вечером;
+- через 10 минут, через полчаса, через 2 часа;
+- каждый день, каждый понедельник, каждое 5 число, каждый месяц, каждый год;
+- за час, за день (advance notice).
+
+The command history is the action log (`jarvis assistant log`).
+
+CLI:
+
+```bash
+jarvis assistant memory list [--kind task] [--all]
+jarvis assistant memory add reminder завтра в 9 позвонить маме
+jarvis assistant memory done 3
+jarvis assistant memory delete 3
+jarvis assistant memory search мама
+jarvis assistant memory prefs [--set KEY VALUE] [--delete KEY]
+```

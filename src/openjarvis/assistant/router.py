@@ -18,6 +18,8 @@ from openjarvis.assistant.actions import ActionExecutor, ActionResult, ConfirmFn
 from openjarvis.assistant.apps import AppRecord, AppRegistry
 from openjarvis.assistant.db import AssistantDB, utc_now
 from openjarvis.assistant.media import YANDEX_MUSIC_HINT, MediaSessions
+from openjarvis.assistant.personal import DEFAULT_TZ, PersonalMemory
+from openjarvis.assistant.personal_commands import PersonalCommands
 from openjarvis.assistant.system import (
     KNOWN_FOLDERS,
     SystemControl,
@@ -81,7 +83,7 @@ _WEEKDAYS = [
 _BAD_FOLDER_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
-class CommandRouter:
+class CommandRouter(PersonalCommands):
     def __init__(
         self,
         db: Optional[AssistantDB] = None,
@@ -95,6 +97,7 @@ class CommandRouter:
         media: Optional[MediaSessions] = None,
         youtube: Callable[[str], Optional[str]] = first_video_url,
         background: Optional[Callable[[Callable[[], None]], None]] = None,
+        tz: str = DEFAULT_TZ,
     ) -> None:
         self.db = db or AssistantDB()
         self.registry = registry or AppRegistry(self.db)
@@ -104,6 +107,7 @@ class CommandRouter:
         self._file_roots = file_roots
         self._last_files: List[Path] = []
         self.media = media or MediaSessions()
+        self.personal = PersonalMemory(self.db, tz)
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,
@@ -273,7 +277,9 @@ class CommandRouter:
             return f"Запомнил: «{alias}» — это сайт {url}."
         record = self.registry.add_alias(alias, target)
         if record is None:
-            return f"Не нашёл программу «{target}», поэтому не запомнил."
+            # Not a program: a personal fact ("мой любимый жанр это рок").
+            self.personal.set_pref(alias, target)
+            return f"Запомнил: {alias} — {target}."
         return f"Запомнил: «{alias}» — это {record.name}."
 
     def _do_history(self, text: str) -> str:

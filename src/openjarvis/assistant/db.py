@@ -66,6 +66,37 @@ MIGRATIONS: List[str] = [
         created_at  TEXT NOT NULL
     );
     """,
+    # 2 — personal memory: reminders, birthdays, events, tasks, notes;
+    #     preferences and settings
+    """
+    CREATE TABLE items (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind            TEXT    NOT NULL CHECK (kind IN
+                            ('reminder', 'birthday', 'event', 'task', 'note')),
+        title           TEXT    NOT NULL,
+        details         TEXT    NOT NULL DEFAULT '',
+        due_at          TEXT,               -- UTC ISO-8601, NULL = no date
+        all_day         INTEGER NOT NULL DEFAULT 0,
+        recurrence      TEXT    NOT NULL DEFAULT ''
+                            CHECK (recurrence IN
+                            ('', 'daily', 'weekly', 'monthly', 'yearly')),
+        advance_minutes INTEGER NOT NULL DEFAULT 0,
+        status          TEXT    NOT NULL DEFAULT 'active'
+                            CHECK (status IN ('active', 'done', 'cancelled')),
+        notified_for    TEXT,               -- occurrence already announced
+        source          TEXT    NOT NULL DEFAULT '',
+        created_at      TEXT    NOT NULL,
+        updated_at      TEXT    NOT NULL
+    );
+    CREATE INDEX idx_items_kind_status ON items(kind, status);
+    CREATE INDEX idx_items_due ON items(due_at);
+
+    CREATE TABLE preferences (
+        key         TEXT PRIMARY KEY,
+        value       TEXT NOT NULL,
+        updated_at  TEXT NOT NULL
+    );
+    """,
 ]
 
 

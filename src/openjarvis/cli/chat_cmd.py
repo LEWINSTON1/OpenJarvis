@@ -477,6 +477,7 @@ def chat(
                 AssistantDB(config.assistant.db_path or None),
                 confirm=_ask_user,
                 source="voice" if voice_mode else "chat",
+                tz=config.assistant.timezone or "Asia/Yerevan",
             )
             context.call_on_close(router.db.close)
             # Discover programs in the background so the first command is fast.
@@ -493,7 +494,7 @@ def chat(
                 interpreter = CommandInterpreter(
                     engine_generate(engine, model, **engine_kwargs)
                 )
-                if engine_name == "ollama":
+                if voice_mode and engine_name == "ollama":
                     _threading.Thread(
                         target=interpreter.warm_up, name="jarvis-warmup", daemon=True
                     ).start()
