@@ -309,6 +309,144 @@ def _list_games(m):
     return Intent("list_games")
 
 
+# -- mail and Telegram (stage 4) --------------------------------------------------
+
+_REF_ORDINALS = {
+    "первое": 1, "первый": 1, "первую": 1, "второе": 2, "второй": 2, "вторую": 2,
+    "третье": 3, "третий": 3, "третью": 3, "четвертое": 4, "четвертый": 4,
+    "четвертую": 4, "пятое": 5, "пятый": 5, "пятую": 5, "шестое": 6, "шестой": 6,
+    "седьмое": 7, "седьмой": 7, "восьмое": 8, "восьмой": 8, "девятое": 9,
+    "девятый": 9, "десятое": 10, "десятый": 10, "последнее": -1, "последний": -1,
+    "последнюю": -1, "новое": -1, "свежее": -1,
+}  # fmt: skip
+_NUM = r"(?:\d{1,2}|один|одно|два|три|четыре|пять|шесть|семь|восемь|девять|десять)"
+_ORD = "(?:" + "|".join(_REF_ORDINALS) + ")"
+_LETTER = r"(?:письм\w*)"
+_MAIL = r"(?:почт\w*|gmail|джимейл\w*|имейл\w*|email)"
+_TG = r"(?:телеграм\w*|телеге|телега|телегу|тг|telegram)"
+
+
+def number_ref(text: Optional[str]) -> Optional[int]:
+    """ "2", "второе", "номер два", "последнее" (-1)."""
+    if not text:
+        return None
+    text = text.replace("номер", "").strip()
+    if text in _REF_ORDINALS:
+        return _REF_ORDINALS[text]
+    if text.isdigit():
+        return int(text)
+    n = _NUM_WORDS.get(text) if text != "одно" else 1
+    return n
+
+
+_MAIL_REF = (
+    rf"(?:{_LETTER}\s+(?:номер\s+)?(?P<n>{_NUM})|(?P<o>{_ORD})\s+{_LETTER}"
+    rf"|{_LETTER}\s+от\s+(?P<who>.+?))"
+)
+
+
+@rule(
+    rf"^(?:проверь|посмотри|покажи|прочитай|прочти|глянь)\s+(?:мою\s+|мои\s+)?"
+    rf"(?:{_MAIL}|(?:новые\s+)?письма)(?:\s+в\s+{_MAIL})?$"
+    rf"|^(?:что|есть\s+что\s*-?\s*(?:нибудь|то))\s+(?:новое\s+)?(?:на|в)\s+{_MAIL}$"
+    rf"|^(?:есть\s+(?:ли\s+)?|какие\s+(?:у\s+меня\s+)?(?:есть\s+)?)?(?:новые\s+)?"
+    rf"письма(?:\s+(?:на|в)\s+{_MAIL})?$"
+    r"|^(?:мне\s+)?(?:кто\s+)?(?:пришли|пришло)\s+(?:ли\s+)?(?:новые\s+)?письм\w*$"
+)
+def _mail_check(m):
+    return Intent("mail_check")
+
+
+@rule(
+    rf"^(?:кратко|коротко|перескажи|резюмируй|суть|о\s+ч[её]м|что\s+в)\s+"
+    rf"(?:в\s+)?{_MAIL_REF}$"
+)
+def _mail_summary(m):
+    return Intent(
+        "mail_summary", {"n": number_ref(m.group("n") or m.group("o")),
+                         "who": m.group("who")}
+    )  # fmt: skip
+
+
+@rule(rf"^(?:прочитай|прочти|зачитай|открой|покажи|проверь)\s+{_MAIL_REF}$")
+def _mail_read(m):
+    return Intent(
+        "mail_read", {"n": number_ref(m.group("n") or m.group("o")),
+                      "who": m.group("who")}
+    )  # fmt: skip
+
+
+@rule(
+    rf"^(?:ответь|напиши\s+ответ|подготовь\s+ответ|составь\s+ответ|черновик\s+ответа)"
+    rf"\s+на\s+(?:{_LETTER}\s+(?:номер\s+)?(?P<n>{_NUM})|(?P<o>{_ORD})\s+{_LETTER})"
+    r"(?:\s+(?:что|текстом|так)?\s*(?P<body>.+))?$"
+)
+def _mail_reply(m):
+    body = (m.group("body") or "").strip() or None
+    return Intent(
+        "mail_reply", {"n": number_ref(m.group("n") or m.group("o")), "body": body}
+    )
+
+
+@rule(
+    rf"^(?:проверь|посмотри|покажи|прочитай|прочти|глянь|открой\s+новые)\s+"
+    rf"(?:мой\s+|мои\s+)?(?:{_TG}|(?:новые\s+)?сообщения(?:\s+в\s+{_TG})?)$"
+    rf"|^(?:что|есть\s+что\s*-?\s*(?:нибудь|то))\s+(?:новое\s+)?(?:в|на)\s+{_TG}$"
+    rf"|^(?:есть\s+(?:ли\s+)?|какие\s+(?:у\s+меня\s+)?(?:есть\s+)?)?(?:новые\s+)?"
+    rf"сообщения(?:\s+(?:в|на)\s+{_TG})?$"
+    rf"|^кто\s+(?:мне\s+)?(?:писал|написал|пишет)(?:\s+в\s+{_TG})?$"
+)
+def _tg_check(m):
+    return Intent("tg_check")
+
+
+_CHAT_REF = (
+    rf"(?:чат\w*\s+(?:номер\s+)?(?P<n>{_NUM})|(?P<o>{_ORD})\s+чат\w*"
+    r"|(?:чат\w*|переписк\w*|сообщени\w*|диалог\w*)\s+(?:с|со|от|в)\s+(?P<who>.+?)"
+    r"|(?:с|от)\s+(?P<who2>.+?))"
+)
+
+
+@rule(
+    rf"^(?:кратко|коротко|перескажи|резюмируй|о\s+ч[её]м\s+(?:пишут|говорят|речь))"
+    rf"\s+(?:в\s+)?{_CHAT_REF}(?:\s+в\s+{_TG})?$"
+)
+def _tg_summary(m):
+    return Intent(
+        "tg_summary",
+        {"n": number_ref(m.group("n") or m.group("o")),
+         "who": m.group("who") or m.group("who2")},
+    )  # fmt: skip
+
+
+@rule(
+    rf"^(?:прочитай|прочти|зачитай|открой|покажи)\s+{_CHAT_REF}(?:\s+в\s+{_TG})?$"
+    rf"|^что\s+(?:мне\s+)?(?:пишет|написал|написала|пишут)\s+(?P<who3>.+?)"
+    rf"(?:\s+в\s+{_TG})?$"
+)
+def _tg_read(m):
+    return Intent(
+        "tg_read",
+        {"n": number_ref(m.group("n") or m.group("o")),
+         "who": m.group("who") or m.group("who2") or m.group("who3")},
+    )  # fmt: skip
+
+
+@rule(
+    rf"^(?:ответь|напиши|подготовь\s+ответ|составь\s+ответ)\s+"
+    rf"(?:в\s+{_TG}\s+(?P<who>\S+)|(?P<who2>\S+)\s+в\s+{_TG}"
+    rf"|в\s+чат\s+(?:номер\s+)?(?P<n>{_NUM})|в\s+(?P<o>{_ORD})\s+чат)"
+    r"(?:\s+(?:что|текстом|так)?\s*(?P<body>.+))?$"
+)
+def _tg_reply(m):
+    body = (m.group("body") or "").strip() or None
+    return Intent(
+        "tg_reply",
+        {"n": number_ref(m.group("n") or m.group("o")),
+         "who": m.group("who") or m.group("who2"), "body": body},
+    )  # fmt: skip
+
+
 # -- personal memory ------------------------------------------------------------
 
 _KIND_WORDS = {

@@ -129,6 +129,8 @@ assistant = [
     "keyring>=24",
     # Desktop notifications for reminders.
     "windows-toasts>=1.1; sys_platform == 'win32'",
+    # Personal Telegram account (MTProto, pure Python).
+    "telethon>=1.40",
 ]
 desktop = [
     "setuptools>=84.1.0",

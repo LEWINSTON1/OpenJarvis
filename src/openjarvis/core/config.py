@@ -1626,6 +1626,14 @@ class AssistantConfig:
     enabled: bool = True  # route commands ("открой стим") before the model
     db_path: str = ""  # empty = ~/.openjarvis/assistant.db
     timezone: str = "Asia/Yerevan"
+    # Gmail and Telegram (stage 4). Replies are saved as drafts; sending from
+    # Jarvis is off unless turned on here, and then asks every time.
+    mail_allow_send: bool = False
+    telegram_allow_send: bool = False
+    # Announce new letters / Telegram messages (sender and subject only).
+    mail_notify: bool = True
+    telegram_notify: bool = True
+    comms_check_minutes: int = 5
 
 
 @dataclass(slots=True)

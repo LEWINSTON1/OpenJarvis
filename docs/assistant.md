@@ -262,3 +262,78 @@ jarvis assistant calendar disconnect  # revokes the token at Google and deletes 
 While the app is in "Testing" mode, Google expires the sign-in after 7 days.
 "Publish app" avoids that; Google then shows an "unverified app" warning,
 which is fine for personal use.
+
+## Stage 4 — Gmail and Telegram
+
+Both services follow the same rules:
+
+- **Nothing is sent without the user's confirmation.** By default nothing is
+  sent at all: a reply becomes a draft (a Gmail draft, or a draft in the
+  Telegram chat's input field) that the user checks and sends.
+- Sending from Jarvis needs `assistant.mail_allow_send` /
+  `assistant.telegram_allow_send` set to `true` *and* a "да" for each
+  message (`dangerous` level: "всегда" does not apply).
+- Nothing is deleted, archived, forwarded or marked read.
+- Summaries and reply drafts are written by the local model (Ollama); the
+  letters and messages are not sent to any other service.
+- Keys, tokens and the Telegram session are kept in the Windows Credential
+  Manager. Every action goes to the action log.
+
+| Say | What happens |
+|---|---|
+| «проверь почту», «есть новые письма» | unread letters from the last 7 days: sender and subject |
+| «прочитай письмо 2», «прочитай письмо от ани» | reads the letter's text |
+| «кратко письмо 1» | 1–3 sentence summary |
+| «ответь на письмо 1 буду в пять» | shows the text, asks, saves a Gmail draft |
+| «подготовь ответ на первое письмо» | the model writes the reply, then the same |
+| «проверь телеграм», «кто мне писал» | chats with unread messages |
+| «что пишет мама», «прочитай чат 2» | the unread messages of that chat |
+| «кратко чат с работой» | summary of the chat |
+| «ответь ане в телеграме буду через час» | asks, puts a draft into Аня's chat |
+
+New letters and messages are announced while `jarvis chat` runs (sender and
+subject only, never the text), every `assistant.comms_check_minutes` (5).
+Turn off with `assistant.mail_notify` / `assistant.telegram_notify`. At the
+first check after connecting, the existing backlog is recorded silently.
+
+### Gmail
+
+Scopes: `gmail.readonly` and `gmail.compose`. Google bundles sending into
+`gmail.compose`; Jarvis itself refuses to send unless the setting above is on.
+
+1. Enable **Gmail API** in the same Google Cloud project as the calendar:
+   https://console.cloud.google.com/apis/library/gmail.googleapis.com
+2. `jarvis assistant mail connect`. If the calendar is connected, its client
+   keys are reused from the Credential Manager; otherwise the newest
+   `client_secret_*.json` in Downloads is used (or `--client-file PATH`).
+3. In the browser allow both items (reading and drafts). If one is
+   unticked, `connect` fails and asks to repeat.
+
+```bash
+jarvis assistant mail connect
+jarvis assistant mail status
+jarvis assistant mail check
+jarvis assistant mail disconnect   # revokes the token at Google and deletes it
+```
+
+### Telegram
+
+Telethon (MTProto, pure Python) logs in as the user's own account. TDLib was
+considered: it needs a native `tdjson.dll` for Windows and its own database
+on disk; Telethon installs with `uv sync` and keeps the whole session in one
+string, stored in the Credential Manager instead of a `.session` file.
+
+1. https://my.telegram.org → log in → **API development tools** → create an
+   application (title Jarvis, platform Desktop). Note `api_id` and `api_hash`.
+2. `jarvis assistant telegram connect` → enter `api_id`, `api_hash`, phone,
+   the login code from Telegram and, if set, the cloud password.
+
+```bash
+jarvis assistant telegram connect
+jarvis assistant telegram status
+jarvis assistant telegram check
+jarvis assistant telegram disconnect   # forgets the session on this computer
+```
+
+To end the session on Telegram's side as well: Settings → Devices → end
+the "Jarvis" session. Broadcast channels and muted chats are not reported.

@@ -494,6 +494,9 @@ def chat(
                 interpreter = CommandInterpreter(
                     engine_generate(engine, model, **engine_kwargs)
                 )
+                from openjarvis.assistant.comms_commands import complete_with
+
+                router.complete = complete_with(engine, model, **engine_kwargs)
                 if voice_mode and engine_name == "ollama":
                     _threading.Thread(
                         target=interpreter.warm_up, name="jarvis-warmup", daemon=True
@@ -535,6 +538,46 @@ def chat(
             except Exception:
                 logger.debug("Google Calendar unavailable", exc_info=True)
 
+            # Gmail and Telegram (stage 4): read, summarise, draft replies.
+            acfg = config.assistant
+            router.mail_allow_send = bool(getattr(acfg, "mail_allow_send", False))
+            router.telegram_allow_send = bool(
+                getattr(acfg, "telegram_allow_send", False)
+            )
+            comms_labels = []
+            try:
+                from openjarvis.assistant.gmail import Gmail
+
+                candidate_mail = Gmail(tz=router.personal.tz)
+                if candidate_mail.connected:
+                    router.mail = candidate_mail
+                    comms_labels.append("Gmail")
+            except Exception:
+                logger.debug("Gmail unavailable", exc_info=True)
+            try:
+                from openjarvis.assistant.telegram_user import TelegramUser
+
+                candidate_tg = TelegramUser(tz=router.personal.tz)
+                if candidate_tg.connected:
+                    router.telegram = candidate_tg
+                    comms_labels.append("Telegram")
+            except Exception:
+                logger.debug("Telegram unavailable", exc_info=True)
+            watcher = None
+            if comms_labels:
+                from openjarvis.assistant.comms_watch import CommsWatcher
+
+                watcher = CommsWatcher(
+                    router.db,
+                    mail=router.mail if getattr(acfg, "mail_notify", True) else None,
+                    telegram=(
+                        router.telegram
+                        if getattr(acfg, "telegram_notify", True)
+                        else None
+                    ),
+                    every_minutes=float(getattr(acfg, "comms_check_minutes", 5)),
+                )
+
             def _announce(text: str) -> None:
                 console.print(f"\n[bold yellow]{escape(text)}[/bold yellow]")
                 if voice_mode and voice_session is not None:
@@ -564,6 +607,11 @@ def chat(
                     except Exception:
                         logger.debug("Reminder check failed", exc_info=True)
                         notices = []
+                    if watcher is not None:
+                        try:
+                            notices = notices + watcher.check()
+                        except Exception:
+                            logger.debug("Mail/Telegram check failed", exc_info=True)
                     for notice in notices:
                         toast(notice.title, notice.text)
                     gate.queue([notice.text for notice in notices])
@@ -574,6 +622,7 @@ def chat(
             ).start()
             context.call_on_close(stop_scheduler.set)
             label = " + Google Calendar" if calendar is not None else ""
+            label += "".join(f" + {name}" for name in comms_labels)
             console.print(f"[dim]  Reminders: on{label}[/dim]")
         except Exception as exc:
             console.print(f"[yellow]Reminders unavailable: {escape(str(exc))}[/yellow]")

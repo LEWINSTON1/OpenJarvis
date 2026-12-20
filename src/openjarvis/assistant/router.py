@@ -16,6 +16,7 @@ from typing import Callable, Dict, List, Optional
 from openjarvis.assistant import intents as it
 from openjarvis.assistant.actions import ActionExecutor, ActionResult, ConfirmFn, Level
 from openjarvis.assistant.apps import AppRecord, AppRegistry
+from openjarvis.assistant.comms_commands import CommsCommands
 from openjarvis.assistant.db import AssistantDB, utc_now
 from openjarvis.assistant.media import YANDEX_MUSIC_HINT, MediaSessions
 from openjarvis.assistant.personal import DEFAULT_TZ, PersonalMemory
@@ -84,7 +85,7 @@ _WEEKDAYS = [
 _BAD_FOLDER_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
-class CommandRouter(PersonalCommands):
+class CommandRouter(PersonalCommands, CommsCommands):
     def __init__(
         self,
         db: Optional[AssistantDB] = None,
@@ -101,6 +102,11 @@ class CommandRouter(PersonalCommands):
         tz: str = DEFAULT_TZ,
         yandex: Optional[YandexMusicSearch] = None,
         calendar: Optional[object] = None,
+        mail: Optional[object] = None,
+        telegram: Optional[object] = None,
+        complete: Optional[Callable[[str, str], str]] = None,
+        mail_allow_send: bool = False,
+        telegram_allow_send: bool = False,
     ) -> None:
         self.db = db or AssistantDB()
         self.registry = registry or AppRegistry(self.db)
@@ -113,6 +119,12 @@ class CommandRouter(PersonalCommands):
         self.personal = PersonalMemory(self.db, tz)
         self.yandex = yandex or YandexMusicSearch()
         self.calendar = calendar  # GoogleCalendar, when connected
+        self.mail = mail  # Gmail
+        self.telegram = telegram  # TelegramUser
+        self.complete = complete  # local model, for summaries and drafts
+        self.mail_allow_send = mail_allow_send
+        self.telegram_allow_send = telegram_allow_send
+        self._comms_init()
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,

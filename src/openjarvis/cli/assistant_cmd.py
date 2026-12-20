@@ -21,12 +21,47 @@ def _router(confirm_with_prompt: bool = True):
     def ask(question: str) -> Optional[str]:
         return click.prompt(question, default="", show_default=False)
 
-    return CommandRouter(
+    router = CommandRouter(
         db,
         confirm=ask if confirm_with_prompt else None,
         source="cli",
         tz=getattr(config.assistant, "timezone", "") or "Asia/Yerevan",
+        mail_allow_send=bool(getattr(config.assistant, "mail_allow_send", False)),
+        telegram_allow_send=bool(
+            getattr(config.assistant, "telegram_allow_send", False)
+        ),
     )
+    try:
+        mail = _mail()
+        if mail.connected:
+            router.mail = mail
+    except Exception:  # noqa: BLE001 - no keyring: commands say "not connected"
+        pass
+    try:
+        tg = _telegram()
+        if tg.connected:
+            router.telegram = tg
+    except Exception:  # noqa: BLE001
+        pass
+    return router
+
+
+def _tz() -> str:
+    from openjarvis.core.config import load_config
+
+    return getattr(load_config().assistant, "timezone", "") or "Asia/Yerevan"
+
+
+def _mail():
+    from openjarvis.assistant.gmail import Gmail
+
+    return Gmail(tz=_tz())
+
+
+def _telegram():
+    from openjarvis.assistant.telegram_user import TelegramUser
+
+    return TelegramUser(tz=_tz())
 
 
 @click.group()
@@ -308,6 +343,7 @@ def calendar_connect(client_file: Optional[str], manual: bool) -> None:
     from openjarvis.assistant.google_calendar import (
         SETUP_HELP,
         CalendarError,
+        GoogleAuthError,
         find_client_file,
         read_client_file,
     )
@@ -320,7 +356,7 @@ def calendar_connect(client_file: Optional[str], manual: bool) -> None:
         click.echo(f"Беру ключи из файла: {path}")
         try:
             client_id, client_secret = read_client_file(path)
-        except (CalendarError, ValueError, OSError) as exc:
+        except (GoogleAuthError, ValueError, OSError) as exc:
             raise click.ClickException(f"Не удалось прочитать файл: {exc}") from exc
     else:
         click.echo(SETUP_HELP)
@@ -413,3 +449,182 @@ def agenda_cmd(span: str) -> None:
         )
     finally:
         router.db.close()
+
+
+# -- Gmail (stage 4) -----------------------------------------------------------
+
+
+@assistant.group()
+def mail() -> None:
+    """Gmail: connect, status, check, disconnect (read + drafts only)."""
+
+
+@mail.command("connect")
+@click.option(
+    "--client-file",
+    type=click.Path(exists=True, dir_okay=False),
+    default=None,
+    help="client_secret_*.json from Google (default: reuse the calendar's keys).",
+)
+def mail_connect(client_file: Optional[str]) -> None:
+    """Sign in to Google and allow Jarvis to read mail and create drafts."""
+    from pathlib import Path
+
+    from openjarvis.assistant.gmail import SETUP_HELP, MailError
+    from openjarvis.assistant.google_auth import (
+        GoogleAuthError,
+        find_client_file,
+        read_client_file,
+    )
+
+    account = _mail()
+    path: Optional[Path] = Path(client_file) if client_file else None
+    keys = None if path else account.known_client()
+    if keys is None and path is None:
+        home = Path.home()
+        path = find_client_file([home / "Downloads", home / "Загрузки", Path.cwd()])
+    if keys is None and path is None:
+        click.echo(SETUP_HELP)
+        raise click.ClickException(
+            "Нет ключей Google: подключите сначала календарь "
+            "(jarvis assistant calendar connect) или положите client_secret_….json "
+            "в «Загрузки»."
+        )
+    if keys is None:
+        click.echo(f"Беру ключи из файла: {path}")
+        try:
+            keys = read_client_file(path)
+        except (GoogleAuthError, ValueError, OSError) as exc:
+            raise click.ClickException(f"Не удалось прочитать файл: {exc}") from exc
+    else:
+        click.echo("Беру ключи Google из хранилища (те же, что для календаря).")
+    click.echo(
+        "Важно: в проекте Google Cloud должен быть включён Gmail API:\n"
+        "https://console.cloud.google.com/apis/library/gmail.googleapis.com"
+    )
+    click.echo("Открываю браузер для входа в Google…")
+    try:
+        account.connect(*keys)
+    except MailError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo("Готово: Gmail подключён (чтение и черновики, без отправки).")
+    click.echo("Проверка: uv run jarvis assistant mail check")
+
+
+@mail.command("status")
+def mail_status() -> None:
+    """Show whether Gmail is connected."""
+    account = _mail()
+    if account.connected:
+        click.echo("Gmail подключён (чтение и черновики).")
+    else:
+        click.echo("Не подключён. Запустите: jarvis assistant mail connect")
+
+
+@mail.command("check")
+@click.option("--limit", default=10, show_default=True)
+def mail_check(limit: int) -> None:
+    """List unread letters (Jarvis does not mark them read)."""
+    from openjarvis.assistant.gmail import MailError
+
+    account = _mail()
+    if not account.connected:
+        raise click.ClickException("Не подключён: jarvis assistant mail connect")
+    try:
+        letters = account.unread(limit=limit)
+    except MailError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if not letters:
+        click.echo("Новых писем нет.")
+    for i, letter in enumerate(letters, 1):
+        when = f"{letter.date:%d.%m %H:%M}" if letter.date else ""
+        click.echo(f"{i}. {when}  {letter.sender} — {letter.subject}")
+
+
+@mail.command("disconnect")
+def mail_disconnect() -> None:
+    """Revoke access and delete the stored token."""
+    _mail().disconnect()
+    click.echo("Gmail отключён, токен удалён.")
+
+
+# -- Telegram (stage 4) --------------------------------------------------------
+
+
+@assistant.group()
+def telegram() -> None:
+    """Telegram: connect, status, check, disconnect (read + drafts only)."""
+
+
+@telegram.command("connect")
+def telegram_connect() -> None:
+    """Log in to your Telegram account (api_id/api_hash + login code)."""
+    from openjarvis.assistant.telegram_user import SETUP_HELP
+
+    click.echo(SETUP_HELP)
+    api_id = click.prompt("App api_id", type=int)
+    # Visible on purpose: hidden prompts confused users when pasting.
+    api_hash = click.prompt("App api_hash").strip()
+    phone = click.prompt("Номер телефона (в формате +374…)").strip()
+
+    def code() -> str:
+        return click.prompt("Код из Telegram").strip()
+
+    def password() -> str:
+        click.echo(
+            "Включена двухэтапная проверка. Введите облачный пароль Telegram "
+            "(символы не отображаются — это нормально, просто наберите и Enter)."
+        )
+        return click.prompt("Пароль", hide_input=True)
+
+    try:
+        name = _telegram().connect(
+            api_id, api_hash, phone=lambda: phone, code=code, password=password
+        )
+    except ImportError as exc:
+        raise click.ClickException(
+            "Не установлен Telethon: uv sync --extra desktop --extra assistant"
+        ) from exc
+    except Exception as exc:  # noqa: BLE001 - wrong code, flood wait
+        raise click.ClickException(f"Не удалось войти: {exc}") from exc
+    click.echo(f"Готово: Telegram подключён ({name}).")
+    click.echo("Сеанс сохранён в «Диспетчере учётных данных Windows».")
+    click.echo("Проверка: uv run jarvis assistant telegram check")
+
+
+@telegram.command("status")
+def telegram_status() -> None:
+    """Show whether Telegram is connected."""
+    if _telegram().connected:
+        click.echo("Telegram подключён (чтение и черновики).")
+    else:
+        click.echo("Не подключён. Запустите: jarvis assistant telegram connect")
+
+
+@telegram.command("check")
+def telegram_check() -> None:
+    """List chats with unread messages (they stay unread)."""
+    from openjarvis.assistant.telegram_user import TelegramError
+
+    tg = _telegram()
+    if not tg.connected:
+        raise click.ClickException("Не подключён: jarvis assistant telegram connect")
+    try:
+        chats = tg.unread(per_chat=1)
+    except TelegramError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if not chats:
+        click.echo("Новых сообщений нет.")
+    for i, chat in enumerate(chats, 1):
+        last = chat.messages[-1].text if chat.messages else ""
+        click.echo(f"{i}. {chat.title} ({chat.unread}): {last[:80]}")
+
+
+@telegram.command("disconnect")
+def telegram_disconnect() -> None:
+    """Forget the Telegram session on this computer."""
+    _telegram().disconnect()
+    click.echo(
+        "Telegram отключён на этом компьютере. Чтобы завершить сеанс и на "
+        "стороне Telegram: Настройки → Устройства → завершите сеанс «Jarvis»."
+    )
