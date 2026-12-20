@@ -100,6 +100,7 @@ class CommandRouter(PersonalCommands):
         background: Optional[Callable[[Callable[[], None]], None]] = None,
         tz: str = DEFAULT_TZ,
         yandex: Optional[YandexMusicSearch] = None,
+        calendar: Optional[object] = None,
     ) -> None:
         self.db = db or AssistantDB()
         self.registry = registry or AppRegistry(self.db)
@@ -111,6 +112,7 @@ class CommandRouter(PersonalCommands):
         self.media = media or MediaSessions()
         self.personal = PersonalMemory(self.db, tz)
         self.yandex = yandex or YandexMusicSearch()
+        self.calendar = calendar  # GoogleCalendar, when connected
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,

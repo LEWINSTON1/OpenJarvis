@@ -298,6 +298,7 @@ class ActivityReminders:
         self._turn_holds_voice = False
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
+        self._tracking = True
 
     @classmethod
     def from_config(
@@ -316,6 +317,22 @@ class ActivityReminders:
             language=language,
         )
         return cls(deliver, tracker=tracker, check_seconds=cfg.check_seconds)
+
+    @classmethod
+    def gate_only(cls, deliver: Callable[[str], None]) -> "ActivityReminders":
+        """Queue + turn gating only, without activity tracking.
+
+        Used to deliver scheduled reminders when break reminders are off.
+        """
+        gate = cls(deliver, sampler=lambda: None)  # type: ignore[arg-type]
+        gate._tracking = False
+        return gate
+
+    def queue(self, messages: List[str]) -> None:
+        """Deliver *messages* at the next idle moment (thread-safe)."""
+        if messages:
+            with self._state:
+                self._pending.extend(messages)
 
     # -- chat turn gating ---------------------------------------------------
 
@@ -352,6 +369,8 @@ class ActivityReminders:
 
     def tick(self) -> None:
         """Take one sample and queue any reminders (also used by tests)."""
+        if not self._tracking:
+            return
         try:
             activity = self._sampler()
         except Exception:

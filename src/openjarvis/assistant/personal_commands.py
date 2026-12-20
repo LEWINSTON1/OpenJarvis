@@ -295,17 +295,25 @@ class PersonalCommands:
             "week": (midnight, "На этой неделе"),
         }[span]
         end = start + timedelta(days=7 if span == "week" else 1)
-        entries = self._agenda_items(start, end)
-        parts = []
-        for due, item in entries:
+        rows: List[Tuple[datetime, int, str]] = []
+        for due, item in self._agenda_items(start, end):
             if item.kind == "birthday":
-                parts.append(f"день рождения у {item.title}")
-            elif item.all_day:
-                parts.append(f"{item.title}")
-            elif span == "week":
-                parts.append(f"{say_when(due, now)} — {item.title}")
+                rows.append((due, 0, f"день рождения у {item.title}"))
             else:
-                parts.append(f"в {due:%H:%M} — {item.title}")
+                rows.append((due, 1 if not item.all_day else 0, item.title))
+        calendar = getattr(self, "calendar", None)
+        if calendar is not None:
+            for event in calendar.events(start, end):
+                rows.append((event.start, 0 if event.all_day else 1, event.title))
+        rows.sort(key=lambda row: (row[0], row[1]))
+        parts = []
+        for due, timed, title in rows:
+            if not timed:
+                parts.append(title)
+            elif span == "week":
+                parts.append(f"{say_when(due, now)} — {title}")
+            else:
+                parts.append(f"в {due:%H:%M} — {title}")
         tasks = [i for i in self.personal.list("task") if i.due_at is None]
         if not parts and not tasks:
             return f"{label} ничего не запланировано."

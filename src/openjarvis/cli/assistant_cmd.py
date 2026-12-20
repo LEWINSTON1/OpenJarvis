@@ -274,3 +274,100 @@ def memory_prefs(pair: Optional[tuple], delete_key: Optional[str]) -> None:
             click.echo(f"{key}: {value}")
     finally:
         router.db.close()
+
+
+@assistant.group()
+def calendar() -> None:
+    """Google Calendar (read-only): connect, status, events, disconnect."""
+
+
+def _calendar():
+    from openjarvis.assistant.google_calendar import GoogleCalendar
+    from openjarvis.core.config import load_config
+
+    config = load_config()
+    return GoogleCalendar(
+        tz=getattr(config.assistant, "timezone", "") or "Asia/Yerevan"
+    )
+
+
+@calendar.command("connect")
+def calendar_connect() -> None:
+    """Sign in to Google and allow Jarvis to read your calendar."""
+    from openjarvis.assistant.google_calendar import SETUP_HELP, CalendarError
+
+    click.echo(SETUP_HELP)
+    client_id = click.prompt("Client ID").strip()
+    client_secret = click.prompt("Client secret", hide_input=True).strip()
+    click.echo("Открываю браузер для входа в Google…")
+    try:
+        _calendar().connect(client_id, client_secret)
+    except CalendarError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo("Готово: Google Календарь подключён (только чтение).")
+
+
+@calendar.command("status")
+def calendar_status() -> None:
+    """Show whether the calendar is connected."""
+    cal = _calendar()
+    if cal.connected:
+        click.echo("Google Календарь подключён (только чтение).")
+    else:
+        click.echo("Не подключён. Запустите: jarvis assistant calendar connect")
+        if cal.last_error:
+            click.echo(f"Ошибка хранилища: {cal.last_error}")
+
+
+@calendar.command("events")
+@click.option("--days", default=7, show_default=True, help="How many days ahead.")
+def calendar_events(days: int) -> None:
+    """List upcoming events."""
+    from datetime import datetime, timedelta
+
+    cal = _calendar()
+    if not cal.connected:
+        raise click.ClickException("Не подключён: jarvis assistant calendar connect")
+    now = datetime.now(cal.tz)
+    events = cal.events(now, now + timedelta(days=days))
+    if cal.last_error:
+        raise click.ClickException(cal.last_error)
+    if not events:
+        click.echo("Событий нет.")
+    for event in events:
+        when = f"{event.start:%d.%m}" if event.all_day else f"{event.start:%d.%m %H:%M}"
+        click.echo(f"{when}  {event.title}")
+
+
+@calendar.command("disconnect")
+def calendar_disconnect() -> None:
+    """Revoke access and delete the stored token."""
+    _calendar().disconnect()
+    click.echo("Google Календарь отключён, токен удалён.")
+
+
+@assistant.command("agenda")
+@click.option(
+    "--span",
+    type=click.Choice(["today", "tomorrow", "week"]),
+    default="today",
+    show_default=True,
+)
+def agenda_cmd(span: str) -> None:
+    """Print the schedule (reminders, events, birthdays, calendar)."""
+    router = _router(confirm_with_prompt=False)
+    try:
+        cal = _calendar()
+        if cal.connected:
+            router.calendar = cal
+        click.echo(
+            router.handle(
+                {
+                    "today": "что у меня сегодня",
+                    "tomorrow": "что у меня завтра",
+                    "week": "что у меня на неделе",
+                }[span]
+            )
+        )
+    finally:
+        router.db.close()

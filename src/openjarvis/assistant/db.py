@@ -97,6 +97,14 @@ MIGRATIONS: List[str] = [
         updated_at  TEXT NOT NULL
     );
     """,
+    # 3 — notifications already shown, so nothing is announced twice
+    """
+    CREATE TABLE notifications (
+        key         TEXT PRIMARY KEY,
+        shown_at    TEXT NOT NULL,
+        text        TEXT NOT NULL DEFAULT ''
+    );
+    """,
 ]
 
 

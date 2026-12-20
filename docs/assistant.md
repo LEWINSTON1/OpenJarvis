@@ -211,3 +211,50 @@ artist's most popular track. It then opens
 that track on pause, Jarvis presses play, but only when the loaded track is
 the requested one. Without the desktop app, the track opens in the browser on
 music.yandex.ru. Music never falls back to YouTube.
+
+## Stage 3 — scheduler, startup summary, Google Calendar
+
+While `jarvis chat` runs, a background thread checks every 20 seconds
+(`assistant.scheduler`). It announces:
+
+- reminders, events and task deadlines at their time;
+- advance notices ("за час", "за день"); birthdays are announced the day
+  before and on the day, with the age if the year is known;
+- repeating items (daily / weekly / monthly / yearly), once per occurrence;
+- reminders missed while the computer was off ("Пропущенное напоминание…"),
+  up to 3 days late, once;
+- Google Calendar events, 15 minutes before they start.
+
+Notices are spoken between turns, never over the user, and shown as Windows
+notifications. Every notice is recorded in the `notifications` table (schema
+v3), so nothing is repeated, even after a restart. Time zone: Asia/Yerevan.
+
+At startup Jarvis greets you, reads today's agenda and names birthdays in
+the next 3 days. This happens once a day; later starts that day stay quiet.
+
+```bash
+jarvis assistant agenda [--span today|tomorrow|week]
+```
+
+### Google Calendar
+
+Read-only (`calendar.readonly`). Sign-in uses the OAuth 2.0 desktop flow with
+PKCE. The client secret and tokens are stored in the Windows Credential
+Manager (`assistant.secrets`, via `keyring`), never in files.
+
+1. https://console.cloud.google.com/ → create a project.
+2. APIs & Services → Library → **Google Calendar API** → Enable.
+3. OAuth consent screen: type External; add your Gmail under Test users.
+4. Credentials → Create credentials → OAuth client ID → type **Desktop app**.
+5. Run:
+
+```bash
+jarvis assistant calendar connect     # asks for Client ID and secret, opens the browser
+jarvis assistant calendar status
+jarvis assistant calendar events --days 7
+jarvis assistant calendar disconnect  # revokes the token at Google and deletes it
+```
+
+While the app is in "Testing" mode, Google expires the sign-in after 7 days.
+"Publish app" avoids that; Google then shows an "unverified app" warning,
+which is fine for personal use.

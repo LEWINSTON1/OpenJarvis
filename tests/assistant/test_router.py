@@ -371,4 +371,4 @@ def test_volume_falls_back_to_media_keys() -> None:
 
 def test_schema_version(tmp_path: Path) -> None:
     db = AssistantDB(tmp_path / "a.db")
-    assert db.schema_version == 2
+    assert db.schema_version == 3

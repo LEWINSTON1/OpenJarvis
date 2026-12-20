@@ -146,3 +146,18 @@ def test_from_config_respects_enabled_flag() -> None:
     assert ActivityReminders.from_config(config, print) is not None
     config.reminders.enabled = False
     assert ActivityReminders.from_config(config, print) is None
+
+
+def test_gate_only_queues_until_turn_ends():
+    from openjarvis.cli._activity_reminders import ActivityReminders
+
+    said = []
+    gate = ActivityReminders.gate_only(said.append)
+    gate.tick()  # no activity tracking: nothing happens
+    gate.begin_turn()
+    gate.queue(["Напоминаю: позвонить маме."])
+    gate.flush()
+    assert said == []  # the user is talking
+    gate.end_turn()
+    gate.flush()
+    assert said == ["Напоминаю: позвонить маме."]

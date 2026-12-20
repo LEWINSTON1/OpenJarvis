@@ -513,6 +513,71 @@ def chat(
             console.print(f"[yellow]Commands unavailable: {escape(str(exc))}[/yellow]")
             router = None
 
+    # Scheduled reminders, birthdays and calendar events (stage 3): checked
+    # in the background, spoken between turns, also shown as Windows toasts.
+    if router is not None:
+        try:
+            import threading as _threading
+
+            from openjarvis.assistant.notify import toast
+            from openjarvis.assistant.scheduler import ReminderScheduler
+            from openjarvis.cli._activity_reminders import ActivityReminders
+            from openjarvis.cli._voice_chat import VOICE_PROMPT as _PROMPT
+
+            calendar = None
+            try:
+                from openjarvis.assistant.google_calendar import GoogleCalendar
+
+                candidate = GoogleCalendar(tz=router.personal.tz)
+                if candidate.connected:
+                    calendar = candidate
+                    router.calendar = candidate
+            except Exception:
+                logger.debug("Google Calendar unavailable", exc_info=True)
+
+            def _announce(text: str) -> None:
+                console.print(f"\n[bold yellow]{escape(text)}[/bold yellow]")
+                if voice_mode and voice_session is not None:
+                    speak(text, console, voice_session)
+                console.print(_PROMPT if voice_mode else "You> ", end="")
+
+            if reminders is None:
+                reminders = ActivityReminders.gate_only(_announce)
+                context.call_on_close(reminders.stop)
+                reminders.start()
+            gate = reminders
+            scheduler = ReminderScheduler(router.personal, calendar=calendar)
+            stop_scheduler = _threading.Event()
+
+            def _scheduler_loop() -> None:
+                try:
+                    summary = scheduler.startup_summary(
+                        lambda span: router._do_agenda("", span)
+                    )
+                    if summary:
+                        gate.queue([summary])
+                except Exception:
+                    logger.debug("Startup summary failed", exc_info=True)
+                while not stop_scheduler.is_set():
+                    try:
+                        notices = scheduler.check()
+                    except Exception:
+                        logger.debug("Reminder check failed", exc_info=True)
+                        notices = []
+                    for notice in notices:
+                        toast(notice.title, notice.text)
+                    gate.queue([notice.text for notice in notices])
+                    stop_scheduler.wait(20)
+
+            _threading.Thread(
+                target=_scheduler_loop, name="jarvis-scheduler", daemon=True
+            ).start()
+            context.call_on_close(stop_scheduler.set)
+            label = " + Google Calendar" if calendar is not None else ""
+            console.print(f"[dim]  Reminders: on{label}[/dim]")
+        except Exception as exc:
+            console.print(f"[yellow]Reminders unavailable: {escape(str(exc))}[/yellow]")
+
     def _turn_started() -> None:
         if reminders is not None:
             reminders.begin_turn()
