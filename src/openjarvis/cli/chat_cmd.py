@@ -82,6 +82,18 @@ def _read_input(prompt: str = "You> ") -> Optional[str]:
         return None
 
 
+
+ASSISTANT_NOTE = (
+    "Ты — Джарвис, голосовой помощник на компьютере пользователя (Windows). "
+    "Отвечай по-русски, коротко и по делу. Управлением компьютером занимается "
+    "отдельный модуль команд: он открывает программы и игры, меняет громкость, "
+    "управляет музыкой, открывает сайты, папки и файлы. Если тебя просят "
+    "что-то сделать на компьютере, значит модуль не разобрал фразу. Не говори, "
+    "что не можешь, и не объясняй, как сделать это вручную. Коротко попроси "
+    "повторить проще, например: «открой стим», «громкость 50», «пауза», "
+    "«следующий трек», «найди на ютубе ...»."
+)
+
 @click.command()
 @click.option("-e", "--engine", "engine_key", default=None, help="Engine backend.")
 @click.option(
@@ -445,6 +457,7 @@ def chat(
 
     # Spoken commands ("открой стим", "громкость 30") run before the model.
     router = None
+    interpreter = None
     if getattr(getattr(config, "assistant", None), "enabled", False):
         try:
             import threading as _threading
@@ -471,6 +484,26 @@ def chat(
                 target=router.registry.ensure_fresh, name="jarvis-apps", daemon=True
             ).start()
             console.print("[dim]  Commands: on[/dim]")
+            if engine is not None and model:
+                from openjarvis.assistant.interpreter import (
+                    CommandInterpreter,
+                    engine_generate,
+                )
+
+                interpreter = CommandInterpreter(
+                    engine_generate(engine, model, **engine_kwargs)
+                )
+            # The model must not claim it cannot control the computer: a
+            # request that reaches it was simply not recognised as a command.
+            system_prompt = (
+                f"{system_prompt}\n\n{ASSISTANT_NOTE}"
+                if system_prompt
+                else ASSISTANT_NOTE
+            )
+            if history and history[0].role == Role.SYSTEM:
+                history[0] = Message(role=Role.SYSTEM, content=system_prompt)
+            else:
+                history.insert(0, Message(role=Role.SYSTEM, content=system_prompt))
         except Exception as exc:
             console.print(f"[yellow]Commands unavailable: {escape(str(exc))}[/yellow]")
             router = None
@@ -553,6 +586,11 @@ def chat(
         if router is not None:
             try:
                 reply = router.handle(user_input)
+                if reply is None and interpreter is not None:
+                    command = interpreter.interpret(user_input)
+                    if command is not None:
+                        console.print(f"[dim]  → {escape(command)}[/dim]")
+                        reply = router.handle(command)
             except Exception as exc:
                 logger.debug("Command routing failed", exc_info=True)
                 reply = f"Не получилось выполнить команду: {exc}"

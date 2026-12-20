@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import glob
 import logging
 import os
+import site
+import sys
 import tempfile
 from inspect import signature
 from typing import List, Optional
@@ -22,6 +25,43 @@ except ImportError:
     ctranslate2 = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
+
+_CUDA_DLLS_REGISTERED = False
+
+# Errors that mean the GPU runtime is unusable (missing cuBLAS/cuDNN DLLs,
+# no CUDA driver, out of GPU memory) rather than a problem with the audio.
+_CUDA_ERROR_MARKERS = ("cublas", "cudnn", "cuda", "out of memory")
+
+
+def _register_cuda_dlls() -> None:
+    """Make pip-installed NVIDIA runtime DLLs loadable on Windows.
+
+    ``nvidia-cublas-cu12`` / ``nvidia-cudnn-cu12`` wheels put their DLLs in
+    ``site-packages/nvidia/<lib>/bin``, which Windows does not search, so
+    CTranslate2 fails with "cublas64_12.dll is not found" even though the
+    library is installed. Both the DLL search path and PATH are extended:
+    CTranslate2 loads cuBLAS lazily with plain ``LoadLibrary``.
+    """
+    global _CUDA_DLLS_REGISTERED
+    if _CUDA_DLLS_REGISTERED or sys.platform != "win32":
+        return
+    _CUDA_DLLS_REGISTERED = True
+    roots = list(site.getsitepackages())
+    user_site = site.getusersitepackages()
+    if isinstance(user_site, str):
+        roots.append(user_site)
+    for root in roots:
+        for bin_dir in glob.glob(os.path.join(root, "nvidia", "*", "bin")):
+            try:
+                os.add_dll_directory(bin_dir)
+            except OSError:
+                continue
+            os.environ["PATH"] = bin_dir + os.pathsep + os.environ.get("PATH", "")
+
+
+def _is_cuda_error(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    return any(marker in text for marker in _CUDA_ERROR_MARKERS)
 
 
 @SpeechRegistry.register("faster-whisper")
@@ -88,14 +128,37 @@ class FasterWhisperBackend(SpeechBackend):
                     "Install with: uv sync --extra desktop"
                 )
                 raise ImportError(self._last_error)
+            if self._device != "cpu":
+                _register_cuda_dlls()
             compute_type = self._resolve_compute_type()
-            self._model = WhisperModel(
-                self._model_size,
-                device=self._device,
-                compute_type=compute_type,
-            )
+            try:
+                self._model = WhisperModel(
+                    self._model_size,
+                    device=self._device,
+                    compute_type=compute_type,
+                )
+            except Exception as exc:
+                if self._device == "cpu" or not _is_cuda_error(exc):
+                    raise
+                self._fall_back_to_cpu(exc)
+                self._model = WhisperModel(
+                    self._model_size,
+                    device=self._device,
+                    compute_type=self._compute_type,
+                )
         self._last_error = None
         return self._model
+
+    def _fall_back_to_cpu(self, exc: BaseException) -> None:
+        """Switch to CPU after a GPU failure so voice input keeps working."""
+        logger.warning(
+            "Speech recognition on the GPU failed (%s); using the CPU instead. "
+            "Install the CUDA libraries with: uv sync --extra speech-gpu",
+            exc,
+        )
+        self._device = "cpu"
+        self._compute_type = "int8"
+        self._model = None
 
     def transcribe(
         self,
@@ -131,8 +194,18 @@ class FasterWhisperBackend(SpeechBackend):
                     kwargs["hotwords"] = hotwords
                     kwargs["vad_filter"] = True
 
-                segments_iter, info = model.transcribe(tmp.name, **kwargs)
-                segments_list = list(segments_iter)
+                try:
+                    segments_iter, info = model.transcribe(tmp.name, **kwargs)
+                    segments_list = list(segments_iter)
+                except Exception as exc:
+                    # cuBLAS/cuDNN load lazily, so a broken GPU setup shows
+                    # up on the first transcription, not at model load.
+                    if self._device == "cpu" or not _is_cuda_error(exc):
+                        raise
+                    self._fall_back_to_cpu(exc)
+                    model = self._ensure_model()
+                    segments_iter, info = model.transcribe(tmp.name, **kwargs)
+                    segments_list = list(segments_iter)
             finally:
                 try:
                     os.unlink(tmp.name)

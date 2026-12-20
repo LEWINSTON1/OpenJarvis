@@ -238,3 +238,40 @@ def test_faster_whisper_without_hotwords_keeps_defaults():
         backend.transcribe(b"audio", language="en")
 
     assert model.transcribe.call_args.kwargs == {"language": "en"}
+
+
+def test_faster_whisper_falls_back_to_cpu_when_cublas_missing_at_transcribe():
+    from types import SimpleNamespace
+
+    from openjarvis.speech.faster_whisper import FasterWhisperBackend
+
+    gpu_model = MagicMock()
+    gpu_model.transcribe.side_effect = RuntimeError(
+        "Library cublas64_12.dll is not found or cannot be loaded"
+    )
+    cpu_model = MagicMock()
+    cpu_model.transcribe.return_value = (
+        iter([SimpleNamespace(text=" привет", start=0.0, end=1.0)]),
+        SimpleNamespace(language="ru", language_probability=0.9, duration=1.0),
+    )
+    with patch(
+        "openjarvis.speech.faster_whisper.WhisperModel",
+        side_effect=[gpu_model, cpu_model],
+    ) as ctor:
+        backend = FasterWhisperBackend(device="cuda", compute_type="float16")
+        result = backend.transcribe(b"RIFF....", format="wav")
+
+    assert result.text == "привет"
+    assert ctor.call_args_list[1].kwargs["device"] == "cpu"
+    assert ctor.call_args_list[1].kwargs["compute_type"] == "int8"
+
+
+def test_faster_whisper_does_not_hide_non_gpu_errors():
+    from openjarvis.speech.faster_whisper import FasterWhisperBackend
+
+    model = MagicMock()
+    model.transcribe.side_effect = ValueError("bad audio")
+    with patch("openjarvis.speech.faster_whisper.WhisperModel", return_value=model):
+        backend = FasterWhisperBackend(device="cuda")
+        with pytest.raises(ValueError):
+            backend.transcribe(b"x", format="wav")
