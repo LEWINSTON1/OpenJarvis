@@ -59,7 +59,9 @@ dependencies = [
 [project.optional-dependencies]
 speech-gpu = [
     # CUDA 12 runtime for faster-whisper on NVIDIA GPUs (Windows/Linux).
-    "nvidia-cublas-cu12>=12.4; sys_platform == 'win32' or sys_platform == 'linux'",
+    # 12.9.3+ ships Linux wheels only.
+    "nvidia-cublas-cu12>=12.4,<12.9.3; sys_platform == 'win32'",
+    "nvidia-cublas-cu12>=12.4; sys_platform == 'linux'",
     "nvidia-cudnn-cu12>=9,<10; sys_platform == 'win32' or sys_platform == 'linux'",
 ]
 # Set a security floor in wheel metadata for extras that already depend on
