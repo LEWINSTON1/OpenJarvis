@@ -1,0 +1,55 @@
+# OIL EMPIRE
+
+Idle tycoon for Android (portrait): grow an old garage into a global petroleum empire — garage → gas stations → oil wells → refinery → logistics → international network.
+
+Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: English, Russian.
+
+| Menu | Garage | Russian UI | Settings |
+|---|---|---|---|
+| ![](docs/screenshots/01_menu_en.png) | ![](docs/screenshots/02_garage_en.png) | ![](docs/screenshots/05c_toast_short_ru.png) | ![](docs/screenshots/06_settings_ru.png) |
+
+## Current status — Phase 1 (v0.1.0)
+
+Working and covered by automated tests:
+* Main menu (Play/Continue, New game with confirmation, Settings, language switch).
+* Isometric garage: customers drive in, queue, refuel, pay and leave; missed customers drive past.
+* Fuel purchasing (50 L batch / fill tank) limited by cash and tank space; sales at retail price; profit tracked with weighted average cost.
+* Upgrades: Fuel dispenser (pump speed) and Storage tank (capacity, requires dispenser Lv 1).
+* HUD: cash, fuel with fill bar, income per minute, business stats.
+* Save/load: versioned + checksummed, atomic write, backup, corruption recovery, autosave every 30 s and on pause/exit.
+* English/Russian, switchable at runtime.
+
+Not yet implemented (see `TODO.md`): offline earnings, audio, missions, later stages, monetization, Android export. Known limitations are listed in `TODO.md`.
+
+## Running
+
+```bash
+# Desktop run (editor binary from https://godotengine.org or GitHub releases, 4.7.2-stable)
+godot --path oil_empire                 # play
+godot --path oil_empire --editor        # open the editor
+```
+
+## Tests
+
+```bash
+cd oil_empire
+GODOT=/path/to/godot tests/run_tests.sh            # all tests, exit code 0 = pass
+GODOT=/path/to/godot tests/run_tests.sh --filter=save   # subset
+```
+
+Screenshots of the real UI (needs a display, e.g. Xvfb):
+
+```bash
+xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 720x1280 \
+  res://tools/screenshot.tscn -- --out=/tmp/oil_empire_shots
+```
+
+## Documents
+* `DEVELOPMENT_PLAN.md` — environment report, versions, phases, risks
+* `ARCHITECTURE.md` — layers, systems, save format, testing
+* `ECONOMY_BALANCE.md` — formulas, parameters, throughput tables
+* `TODO.md` — roadmap and known limitations
+* `CHANGELOG.md`
+
+## Repository notes
+The game lives in `oil_empire/` and is self-contained (its own `.gitignore`). Never commit keystores, passwords or `export_credentials.cfg`.

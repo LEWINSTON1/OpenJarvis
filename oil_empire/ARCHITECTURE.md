@@ -1,0 +1,102 @@
+# OIL EMPIRE — Architecture
+
+Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 reference (stretch `canvas_items`, aspect `expand`).
+
+## Layering
+
+```
+┌──────────────────────────── Presentation (scripts/ui) ───────────────────────────┐
+│ main.gd (root, navigation, toasts, back button, safe area)                        │
+│ screens/  MainMenuScreen · GameScreen · SettingsScreen                            │
+│ components/ ResourceCounter · UpgradeCard · ConfirmDialog · Toast · UIFx          │
+│ garage/   GarageView (isometric scene) · Iso (projection & primitives)            │
+│ ui_theme.gd (palette, type scale, Theme + type variations)                        │
+└───────────────▲─────────────── signals ───────────────┬──────── action calls ────┘
+                │                                       ▼
+┌──────────────────────────── Services (autoloads) ─────────────────────────────────┐
+│ GameManager  — owns GameConfig + GameState, fixed-step loop, actions, signals     │
+│ SaveManager  — atomic/verified/backed-up persistence                              │
+│ LocalizationManager — active language, runtime switching                          │
+│ Settings     — player preferences (separate from progress)                        │
+└───────────────▲───────────────────────────────────────┬───────────────────────────┘
+                │ pure function calls                    │
+┌──────────────────────────── Domain (pure, RefCounted, unit-tested) ───────────────┐
+│ core/       GameConfig (data loading + validation) · GameState (plain data)       │
+│ economy/    Economy   (prices, purchases, sales, sanitizing, formulas)            │
+│ progression/Upgrades  (cost, prerequisites, purchase, effect aggregation)         │
+│ production/ GarageSim (deterministic customer/dispenser simulation)               │
+│ systems/    SaveCodec (envelope, checksum, versions, migrations) · NumberFormat   │
+└───────────────────────────────────────────────────────────────────────────────────┘
+                ▲
+                │ JSON
+          data/ economy/garage.json · upgrades/garage_upgrades.json · localization/strings.csv
+```
+
+Rules:
+* Domain classes never touch nodes, signals, files (except `GameConfig` reading `res://data`) or the clock. All take `(state, config, …)` explicitly → deterministic and testable headless.
+* UI never mutates `GameState`; it calls `GameManager` actions and listens to its signals.
+* Balance numbers live only in `data/`. Strings live only in `strings.csv`.
+* Autoloads are limited to true global services (4 in Phase 1).
+
+## Mapping to the specified managers
+
+| Spec manager | Phase 1 implementation | Status |
+|---|---|---|
+| GameManager | `GameManager` autoload | ✅ |
+| EconomyManager | `Economy` (pure) driven by `GameManager` | ✅ (single-currency) |
+| ProductionManager | `GarageSim` (first production module) | ✅ garage only; modules for wells/refinery in Phase 4 |
+| UpgradeManager | `Upgrades` (pure) + `UpgradeCard` | ✅ |
+| SaveManager | `SaveManager` autoload + `SaveCodec` | ✅ |
+| LocalizationManager | `LocalizationManager` autoload | ✅ |
+| OfflineManager | — | Phase 2 |
+| ProgressionManager / MissionManager / AchievementManager | — | Phases 2–3 |
+| ResearchManager / PrestigeManager | — | Phase 5 |
+| AdsManager / BillingManager / AnalyticsManager | — | Phase 6 (behind interfaces with no-op backends) |
+
+New managers will follow the same split: pure rules class + (only if global) a thin autoload facade.
+
+## Simulation
+
+* `GameManager._process` accumulates real time (each frame capped at 0.5 s) and advances `GarageSim.step` in fixed 0.1 s steps.
+* `GarageSim.step` splits each step at customer-arrival instants, so results are independent of step size (tested: 0.1 s vs 0.5 s steps give identical results).
+* Each step is bounded (`MAX_ITERATIONS = 64` events) → no infinite loops even with corrupt config or huge deltas.
+* The simulation is deterministic (demand follows a configured pattern, no RNG), which keeps saves reproducible and allows a closed-form offline calculation in Phase 2.
+* `step()` returns events (`arrived`, `service_started`, `served`, `lost`) that `GameManager` re-emits as signals; `GarageView` animates cars purely from these events and can rebuild itself from state (`reconcile()`).
+
+## Persistence
+
+Save file `user://oil_empire_save.json`:
+
+```json
+{ "format": "oil_empire_save", "version": 1, "saved_at": 1797873980,
+  "checksum": "<sha256 of payload>", "payload": "{\"state\": {...}}" }
+```
+
+* **Write:** `.tmp` → read back & verify → copy valid main → `.bak` → rename `.tmp` over main. The main save is never missing or half-written.
+* **Load:** main → backup → new game. A damaged main is quarantined as `.corrupt-<time>` (never deleted). A save from a *newer* version blocks all writes (`writes_blocked`) so an old build cannot destroy it.
+* **Migrations:** `SaveCodec.default_migrations()` maps `version → Callable(dict) -> dict`; applied in sequence. Version 1 is the first released format (no migrations yet; the chain is tested with injected migrations).
+* **When:** after every upgrade, every 30 s, on `APPLICATION_PAUSED`, `APPLICATION_FOCUS_OUT`, window close and quit from the menu. Nothing is ever saved before a game is loaded/started (`GameManager.booted`), so a blank state can't overwrite real progress.
+* New game / reset archives the previous save as `…before-new-game-<time>` first.
+* Settings (`user://settings.cfg`) are stored separately and survive resets.
+
+## Localization
+
+`data/localization/strings.csv` (`keys,en,ru`) is imported by Godot into `strings.en.translation` / `strings.ru.translation`, registered in `project.godot`. Static labels use keys directly (Godot auto-translates); formatted text uses `tr(key).format({...})` and refreshes on `NOTIFICATION_TRANSLATION_CHANGED`, so switching language needs no restart. Tests check: every key has EN+RU, placeholders match, every key referenced in code/data exists.
+
+## Testing
+
+`tests/run_tests.sh` → `godot --headless res://tests/test_runner.tscn`. Minimal in-house runner (`TestCase` base, `test_*` methods, `await` supported, exit code 0/1). Suites: unit (economy, upgrades, garage simulation, game state, save codec, number format, localization) and integration (SaveManager on disk, GameManager flow, UI flow pressing real buttons). `tools/screenshot.tscn` renders the real UI under Xvfb for visual checks.
+
+## Folder structure
+
+```
+oil_empire/
+  project.godot           scenes/main.tscn
+  scripts/{core,economy,production,progression,systems,monetization,analytics,ui}
+  data/{economy,buildings,upgrades,research,missions,localization}
+  assets/{sprites,icons,animations,audio}
+  addons/                 (empty — AdMob/Billing plugins in Phase 6)
+  tests/{framework,unit,integration}
+  tools/                  (dev-only, excluded from release export)
+  docs/screenshots/
+```

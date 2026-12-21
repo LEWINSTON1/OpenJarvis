@@ -1,0 +1,27 @@
+{
+  "_comment": "Upgrade definitions. cost = base_cost * growth_rate ^ current_level. Effects stack linearly per level. dispenser_speed is capped at 6 until the traffic upgrade (Phase 2): beyond level 6 arrivals, not pumping, limit sales (see ECONOMY_BALANCE.md).",
+  "upgrades": [
+    {
+      "id": "dispenser_speed",
+      "category": "dispensers",
+      "name_key": "UPG_DISPENSER_NAME",
+      "desc_key": "UPG_DISPENSER_DESC",
+      "base_cost": 40.0,
+      "growth_rate": 1.18,
+      "max_level": 6,
+      "effect": { "stat": "pump_rate_bonus", "per_level": 0.25 },
+      "prerequisites": []
+    },
+    {
+      "id": "tank_capacity",
+      "category": "fuel_storage",
+      "name_key": "UPG_TANK_NAME",
+      "desc_key": "UPG_TANK_DESC",
+      "base_cost": 60.0,
+      "growth_rate": 1.22,
+      "max_level": 20,
+      "effect": { "stat": "tank_capacity_bonus_l", "per_level": 50.0 },
+      "prerequisites": [ { "upgrade": "dispenser_speed", "level": 1 } ]
+    }
+  ]
+}

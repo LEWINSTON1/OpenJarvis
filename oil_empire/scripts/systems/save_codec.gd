@@ -1,0 +1,95 @@
+class_name SaveCodec
+extends RefCounted
+## Save file format: a JSON envelope around a JSON payload string.
+##
+##   {
+##     "format": "oil_empire_save",
+##     "version": <int>,          # payload schema version
+##     "saved_at": <unix seconds>,
+##     "checksum": <sha256 of payload string>,
+##     "payload": "<JSON of GameState.to_dict() + meta>"
+##   }
+##
+## The payload is stored as a string so the checksum is computed over the
+## exact bytes written. Older versions are upgraded through a chain of
+## migrations (version N -> N+1). Newer versions are refused so an old build
+## never overwrites data it does not understand.
+
+const FORMAT_ID := "oil_empire_save"
+const CURRENT_VERSION := 1
+
+const E_PARSE := "parse_error"
+const E_FORMAT := "bad_format"
+const E_CHECKSUM := "checksum_mismatch"
+const E_NEWER := "newer_version"
+const E_MIGRATION := "migration_failed"
+
+
+static func encode(payload: Dictionary, saved_at_unix: int, version: int = CURRENT_VERSION) -> String:
+	var body := JSON.stringify(payload)
+	var envelope := {
+		"format": FORMAT_ID,
+		"version": version,
+		"saved_at": saved_at_unix,
+		"checksum": body.sha256_text(),
+		"payload": body,
+	}
+	return JSON.stringify(envelope, "\t")
+
+
+## Decodes and migrates a save. Returns
+## {ok, data, version, saved_at, error}.
+static func decode(text: String, migrations: Dictionary = default_migrations()) -> Dictionary:
+	var result := {"ok": false, "data": {}, "version": 0, "saved_at": 0, "error": ""}
+	var json := JSON.new()
+	if text.is_empty() or json.parse(text) != OK or not json.data is Dictionary:
+		result["error"] = E_PARSE
+		return result
+	var env: Dictionary = json.data
+	if env.get("format") != FORMAT_ID or not env.get("payload") is String \
+			or not env.get("checksum") is String or not (env.get("version") is float or env.get("version") is int):
+		result["error"] = E_FORMAT
+		return result
+	var body: String = env["payload"]
+	if body.sha256_text() != env["checksum"]:
+		result["error"] = E_CHECKSUM
+		return result
+	var version := int(env["version"])
+	result["version"] = version
+	result["saved_at"] = int(env.get("saved_at", 0)) if (env.get("saved_at") is float or env.get("saved_at") is int) else 0
+	if version > CURRENT_VERSION:
+		result["error"] = E_NEWER
+		return result
+	var payload_json := JSON.new()
+	if payload_json.parse(body) != OK or not payload_json.data is Dictionary:
+		result["error"] = E_PARSE
+		return result
+	var migrated := migrate(payload_json.data, version, CURRENT_VERSION, migrations)
+	if not migrated["ok"]:
+		result["error"] = E_MIGRATION
+		return result
+	result["ok"] = true
+	result["data"] = migrated["data"]
+	return result
+
+
+## Applies migrations[v] (Callable: Dictionary -> Dictionary) for every
+## version v from `from_version` up to `to_version - 1`.
+static func migrate(data: Dictionary, from_version: int, to_version: int, migrations: Dictionary) -> Dictionary:
+	var current := data
+	for v in range(from_version, to_version):
+		if not migrations.has(v):
+			return {"ok": false, "data": {}}
+		var fn: Callable = migrations[v]
+		var next: Variant = fn.call(current.duplicate(true))
+		if not next is Dictionary:
+			return {"ok": false, "data": {}}
+		current = next
+	return {"ok": true, "data": current}
+
+
+## Migration table for released save versions. Version 1 is the first
+## released format, so there is nothing to migrate yet. When the format
+## changes: bump CURRENT_VERSION and add `old_version: Callable` here.
+static func default_migrations() -> Dictionary:
+	return {}

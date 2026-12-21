@@ -1,0 +1,78 @@
+extends TestCase
+
+const SAMPLE := {"state": {"cash": 123.45, "fuel_l": 10.0, "upgrade_levels": {"dispenser_speed": 2}}}
+
+
+func test_round_trip() -> void:
+	var text := SaveCodec.encode(SAMPLE, 1700000000)
+	var r := SaveCodec.decode(text)
+	assert_true(r["ok"], "decode ok: %s" % r["error"])
+	assert_eq(r["version"], SaveCodec.CURRENT_VERSION)
+	assert_eq(r["saved_at"], 1700000000)
+	assert_almost(r["data"]["state"]["cash"], 123.45)
+
+
+func test_tampered_payload_is_rejected() -> void:
+	var text := SaveCodec.encode(SAMPLE, 1)
+	var tampered := text.replace("123.45", "999999")
+	var r := SaveCodec.decode(tampered)
+	assert_false(r["ok"])
+	assert_eq(r["error"], SaveCodec.E_CHECKSUM)
+
+
+func test_garbage_and_truncated_input() -> void:
+	assert_eq(SaveCodec.decode("")["error"], SaveCodec.E_PARSE)
+	assert_eq(SaveCodec.decode("{not json")["error"], SaveCodec.E_PARSE)
+	var text := SaveCodec.encode(SAMPLE, 1)
+	assert_false(SaveCodec.decode(text.substr(0, text.length() / 2))["ok"], "truncated")
+	assert_eq(SaveCodec.decode("[1,2,3]")["error"], SaveCodec.E_PARSE)
+	assert_eq(SaveCodec.decode("{\"format\":\"other\"}")["error"], SaveCodec.E_FORMAT)
+
+
+func test_newer_version_is_refused() -> void:
+	var text := SaveCodec.encode(SAMPLE, 1, SaveCodec.CURRENT_VERSION + 1)
+	var r := SaveCodec.decode(text)
+	assert_false(r["ok"])
+	assert_eq(r["error"], SaveCodec.E_NEWER)
+
+
+func test_migration_chain_is_applied_in_order() -> void:
+	# Simulated legacy format: version 0 stored money as "money"; a later
+	# version renamed it. Migrations are injected so the chain itself is tested.
+	var legacy := {"state": {"money": 50.0}}
+	var text := SaveCodec.encode(legacy, 1, SaveCodec.CURRENT_VERSION - 1)
+	var migrations := {
+		SaveCodec.CURRENT_VERSION - 1: func(d: Dictionary) -> Dictionary:
+			d["state"]["cash"] = d["state"]["money"]
+			d["state"].erase("money")
+			return d,
+	}
+	var r := SaveCodec.decode(text, migrations)
+	assert_true(r["ok"], "migrated: %s" % r["error"])
+	assert_almost(r["data"]["state"]["cash"], 50.0)
+	assert_false(r["data"]["state"].has("money"))
+
+
+func test_missing_migration_fails_safely() -> void:
+	var text := SaveCodec.encode(SAMPLE, 1, SaveCodec.CURRENT_VERSION - 1)
+	var r := SaveCodec.decode(text, {})
+	assert_false(r["ok"])
+	assert_eq(r["error"], SaveCodec.E_MIGRATION)
+
+
+func test_multi_step_migration() -> void:
+	var calls: Array = []
+	var migrations := {
+		0: func(d: Dictionary) -> Dictionary:
+			calls.append(0)
+			d["a"] = 1
+			return d,
+		1: func(d: Dictionary) -> Dictionary:
+			calls.append(1)
+			d["b"] = d["a"] + 1
+			return d,
+	}
+	var r := SaveCodec.migrate({}, 0, 2, migrations)
+	assert_true(r["ok"])
+	assert_eq(calls, [0, 1])
+	assert_eq(r["data"]["b"], 2)

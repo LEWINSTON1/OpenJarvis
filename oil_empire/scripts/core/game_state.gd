@@ -1,0 +1,119 @@
+class_name GameState
+extends RefCounted
+## Complete mutable game state. Plain data only: no nodes, no signals.
+##
+## Everything that must survive a restart lives here and is serialized by
+## to_dict()/from_dict(). Rules that change the state live in Economy,
+## Upgrades and GarageSim so they can be unit-tested in isolation.
+
+const STAT_KEYS: Array[String] = [
+	"lifetime_revenue", "lifetime_profit", "liters_sold", "customers_served",
+	"customers_lost", "fuel_purchased_l", "fuel_purchase_spent", "upgrades_bought",
+]
+
+var cash: float = 0.0
+var fuel_l: float = 0.0
+## Weighted average purchase cost of the fuel currently in the tank (USD/L).
+var fuel_avg_cost: float = 0.0
+## upgrade id -> level (int)
+var upgrade_levels: Dictionary = {}
+var stats: Dictionary = {}
+## Garage simulation state, see GarageSim.
+var sim: Dictionary = {}
+var play_time_s: float = 0.0
+var created_at_unix: int = 0
+
+
+static func new_game(cfg: GameConfig) -> GameState:
+	var s := GameState.new()
+	s.cash = cfg.num("starting_cash")
+	s.fuel_l = cfg.num("starting_fuel_l")
+	s.fuel_avg_cost = cfg.num("wholesale_price_per_l")
+	s.created_at_unix = int(Time.get_unix_time_from_system())
+	s._ensure_defaults()
+	return s
+
+
+static func empty_sim() -> Dictionary:
+	return {"arrival_timer": 0.0, "next_customer_id": 0, "queue": [], "serving": {}}
+
+
+func to_dict() -> Dictionary:
+	return {
+		"cash": cash,
+		"fuel_l": fuel_l,
+		"fuel_avg_cost": fuel_avg_cost,
+		"upgrade_levels": upgrade_levels.duplicate(true),
+		"stats": stats.duplicate(true),
+		"sim": sim.duplicate(true),
+		"play_time_s": play_time_s,
+		"created_at_unix": created_at_unix,
+	}
+
+
+## Restores a state from saved data. Missing or invalid fields fall back to
+## safe defaults; values are then sanitized against the config.
+static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
+	var s := GameState.new()
+	s.cash = _f(d.get("cash"), 0.0)
+	s.fuel_l = _f(d.get("fuel_l"), 0.0)
+	s.fuel_avg_cost = _f(d.get("fuel_avg_cost"), cfg.num("wholesale_price_per_l"))
+	s.play_time_s = _f(d.get("play_time_s"), 0.0)
+	s.created_at_unix = int(_f(d.get("created_at_unix"), 0.0))
+	var levels: Variant = d.get("upgrade_levels", {})
+	if levels is Dictionary:
+		for id in levels:
+			s.upgrade_levels[str(id)] = int(_f(levels[id], 0.0))
+	var st: Variant = d.get("stats", {})
+	if st is Dictionary:
+		for key in STAT_KEYS:
+			s.stats[key] = _f(st.get(key), 0.0)
+	s.sim = _parse_sim(d.get("sim", {}))
+	s._ensure_defaults()
+	Economy.sanitize(s, cfg)
+	return s
+
+
+func stat(key: String) -> float:
+	return float(stats.get(key, 0.0))
+
+
+func add_stat(key: String, amount: float) -> void:
+	stats[key] = stat(key) + amount
+
+
+func _ensure_defaults() -> void:
+	for key in STAT_KEYS:
+		if not stats.has(key):
+			stats[key] = 0.0
+	if sim.is_empty():
+		sim = empty_sim()
+
+
+static func _parse_sim(raw: Variant) -> Dictionary:
+	var out := empty_sim()
+	if not raw is Dictionary:
+		return out
+	out["arrival_timer"] = maxf(0.0, _f(raw.get("arrival_timer"), 0.0))
+	out["next_customer_id"] = maxi(0, int(_f(raw.get("next_customer_id"), 0.0)))
+	var queue: Variant = raw.get("queue", [])
+	if queue is Array:
+		for c in queue:
+			if c is Dictionary and _f(c.get("demand"), 0.0) > 0.0:
+				out["queue"].append({"id": int(_f(c.get("id"), 0.0)), "demand": _f(c.get("demand"), 0.0)})
+	var serving: Variant = raw.get("serving", {})
+	if serving is Dictionary and _f(serving.get("demand"), 0.0) > 0.0:
+		out["serving"] = {
+			"id": int(_f(serving.get("id"), 0.0)),
+			"demand": _f(serving.get("demand"), 0.0),
+			"dispensed": maxf(0.0, _f(serving.get("dispensed"), 0.0)),
+			"overhead_left": maxf(0.0, _f(serving.get("overhead_left"), 0.0)),
+		}
+	return out
+
+
+## Returns v as a finite float, or fallback.
+static func _f(v: Variant, fallback: float) -> float:
+	if (v is float or v is int) and is_finite(float(v)):
+		return float(v)
+	return fallback

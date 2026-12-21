@@ -1,0 +1,69 @@
+keys,en,ru
+GAME_TITLE,OIL EMPIRE,OIL EMPIRE
+MENU_SUBTITLE,From one garage to a global fuel network,От одного гаража до мировой топливной сети
+MENU_CONTINUE,Continue,Продолжить
+MENU_PLAY,Play,Играть
+MENU_NEW_GAME,New game,Новая игра
+MENU_SETTINGS,Settings,Настройки
+MENU_NEW_GAME_CONFIRM_TITLE,Start a new game?,Начать новую игру?
+MENU_NEW_GAME_CONFIRM_BODY,"Your current progress will be replaced by a new game. A copy of the current save is kept on this device.","Текущий прогресс будет заменён новой игрой. Копия текущего сохранения останется на устройстве."
+COMMON_CANCEL,Cancel,Отмена
+COMMON_BACK,Back,Назад
+STAGE_LABEL,Stage {n},Этап {n}
+STAGE_1_NAME,Garage Owner,Владелец гаража
+HUD_CASH,Cash,Деньги
+HUD_FUEL,Fuel,Топливо
+HUD_INCOME,Income / min,Доход / мин
+HUD_TANK_EMPTY,Tank empty — customers are driving away!,Резервуар пуст — клиенты уезжают!
+HUD_TANK_LOW,Fuel is running low,Топливо заканчивается
+FUEL_SUPPLY_TITLE,Fuel supply,Закупка топлива
+FUEL_PRICES,Buy at {buy}/L · Sell at {sell}/L,Закупка {buy}/л · Продажа {sell}/л
+BTN_BUY_FUEL,Buy {liters},Купить {liters}
+BTN_FILL_TANK,Fill tank,Заполнить
+UPGRADES_TITLE,Upgrades,Улучшения
+UPG_DISPENSER_NAME,Fuel dispenser,Топливная колонка
+UPG_DISPENSER_DESC,"Faster pumping: shorter queues, more customers served.","Быстрее заправка: короче очередь, больше клиентов."
+UPG_TANK_NAME,Storage tank,Резервуар
+UPG_TANK_DESC,A bigger tank lets you sell longer between purchases.,Больший резервуар — дольше торговля без закупок.
+UPG_EFFECT_PUMP_RATE_BONUS,Pump speed: {cur} → {next},Скорость: {cur} → {next}
+UPG_EFFECT_TANK_CAPACITY_BONUS_L,Capacity: {cur} → {next},Объём: {cur} → {next}
+UPG_EFFECT_MAXED_PUMP_RATE_BONUS,Pump speed: {cur},Скорость: {cur}
+UPG_EFFECT_MAXED_TANK_CAPACITY_BONUS_L,Capacity: {cur},Объём: {cur}
+UPG_LEVEL,Lv. {level},Ур. {level}
+UPG_MAX,MAX,МАКС
+UPG_UPGRADE,Upgrade,Улучшить
+UPG_REQUIRES,Requires {name} Lv. {level},"Нужно: {name}, ур. {level}"
+STATS_TITLE,Business stats,Статистика
+STATS_SERVED,Customers served,Обслужено клиентов
+STATS_LOST,Missed customers,Упущено клиентов
+STATS_SOLD,Fuel sold,Продано топлива
+STATS_PROFIT,Lifetime profit,Прибыль за всё время
+NAV_HOME,Home,Главная
+NAV_SETTINGS,Settings,Настройки
+SETTINGS_TITLE,Settings,Настройки
+SETTINGS_LANGUAGE,Language,Язык
+LANG_EN,English,English
+LANG_RU,Русский,Русский
+SETTINGS_PROGRESS,Progress,Прогресс
+SETTINGS_LAST_SAVED,Last saved: {time},Последнее сохранение: {time}
+SETTINGS_NEVER_SAVED,Not saved yet,Ещё не сохранено
+SETTINGS_SAVE_NOW,Save now,Сохранить
+SETTINGS_RESET,Reset progress,Сбросить прогресс
+SETTINGS_RESET_CONFIRM_TITLE,Reset all progress?,Сбросить весь прогресс?
+SETTINGS_RESET_CONFIRM_BODY,"Cash, fuel, upgrades and statistics will start over. A copy of the current save is kept on this device.","Деньги, топливо, улучшения и статистика начнутся заново. Копия текущего сохранения останется на устройстве."
+SETTINGS_RESET_CONFIRM,Reset,Сбросить
+SETTINGS_MAIN_MENU,Main menu,Главное меню
+SETTINGS_VERSION,Version {v},Версия {v}
+NOTIFY_NO_CASH,Not enough cash,Недостаточно денег
+NOTIFY_TANK_FULL,The tank is full,Резервуар полон
+NOTIFY_LOCKED,Requirements not met,Условия не выполнены
+NOTIFY_MAX_LEVEL,Maximum level reached,Достигнут максимальный уровень
+NOTIFY_INVALID,Action not available,Действие недоступно
+NOTIFY_SAVED,Progress saved,Прогресс сохранён
+NOTIFY_SAVE_FAILED,Could not save progress,Не удалось сохранить прогресс
+NOTIFY_RECOVERED,Save file was damaged and has been restored from a backup.,Файл сохранения был повреждён и восстановлен из резервной копии.
+NOTIFY_LOAD_FAILED,Save file could not be read. A new game was started; the damaged file was kept.,"Не удалось прочитать сохранение. Начата новая игра, повреждённый файл сохранён."
+NOTIFY_NEWER_VERSION,This save was made by a newer version of the game. Please update — saving is paused to protect it.,Сохранение создано более новой версией игры. Обновите игру — запись приостановлена для защиты данных.
+NOTIFY_UPGRADED,{name} upgraded to Lv. {level},"{name}: уровень {level}"
+UNIT_LITERS,{value} L,{value} л
+UNIT_LPS,{value} L/s,{value} л/с

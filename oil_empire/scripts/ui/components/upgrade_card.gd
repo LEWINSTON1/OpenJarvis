@@ -1,0 +1,117 @@
+class_name UpgradeCard
+extends PanelContainer
+## Reusable card for one upgrade definition. Reads everything from
+## GameManager and performs the real purchase on press.
+
+const EFFECT_FORMAT := {
+	"pump_rate_bonus": "UNIT_LPS",
+	"tank_capacity_bonus_l": "UNIT_LITERS",
+}
+
+var upgrade_id: String
+var name_label: Label
+var level_label: Label
+var desc_label: Label
+var effect_label: Label
+var req_label: Label
+var buy_button: Button
+var _icon_name: String
+
+
+func _init(id: String, icon_name: String) -> void:
+	upgrade_id = id
+	_icon_name = icon_name
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	add_child(row)
+	row.add_child(UIFx.icon_rect(icon_name, 64))
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 4)
+	row.add_child(col)
+	var title_row := HBoxContainer.new()
+	col.add_child(title_row)
+	name_label = UIFx.label("", "SectionLabel", true)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(name_label)
+	level_label = UIFx.label("", "CaptionLabel")
+	title_row.add_child(level_label)
+	desc_label = UIFx.label("", "CaptionLabel", true)
+	col.add_child(desc_label)
+	effect_label = UIFx.label("", "", true)
+	effect_label.add_theme_color_override("font_color", UITheme.PRIMARY)
+	col.add_child(effect_label)
+	req_label = UIFx.label("", "WarningLabel", true)
+	col.add_child(req_label)
+	buy_button = UIFx.button("", "AccentButton")
+	buy_button.custom_minimum_size = Vector2(170, 88)
+	buy_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	buy_button.pressed.connect(_on_buy_pressed)
+	row.add_child(buy_button)
+
+
+func _ready() -> void:
+	GameManager.resources_changed.connect(refresh)
+	GameManager.game_started.connect(refresh)
+	GameManager.upgrade_purchased.connect(_on_upgrade_purchased)
+	refresh()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		refresh()
+
+
+func refresh() -> void:
+	var cfg: GameConfig = GameManager.config
+	var st: GameState = GameManager.state
+	var def := cfg.get_upgrade(upgrade_id)
+	if def.is_empty():
+		return
+	var lvl := Upgrades.level(st, upgrade_id)
+	var maxed := Upgrades.is_maxed(st, cfg, upgrade_id)
+	name_label.text = tr(def["name_key"])
+	desc_label.text = tr(def["desc_key"])
+	level_label.text = tr("UPG_LEVEL").format({"level": lvl})
+	var stat := str(def["effect"]["stat"])
+	var cur := _stat_text(stat, lvl)
+	if maxed:
+		effect_label.text = tr("UPG_EFFECT_MAXED_" + stat.to_upper()).format({"cur": cur})
+	else:
+		effect_label.text = tr("UPG_EFFECT_" + stat.to_upper()).format({"cur": cur, "next": _stat_text(stat, lvl + 1)})
+	var missing := Upgrades.unmet_prerequisite(st, cfg, upgrade_id)
+	req_label.visible = not missing.is_empty()
+	if not missing.is_empty():
+		var other := cfg.get_upgrade(str(missing["upgrade"]))
+		req_label.text = tr("UPG_REQUIRES").format({"name": tr(other["name_key"]), "level": missing["level"]})
+	if maxed:
+		buy_button.text = tr("UPG_MAX")
+	else:
+		buy_button.text = "%s\n%s" % [tr("UPG_UPGRADE"), NumberFormat.money(Upgrades.next_cost(st, cfg, upgrade_id))]
+	buy_button.disabled = Upgrades.check(st, cfg, upgrade_id) != Upgrades.R_OK
+
+
+## Human-readable value of the stat this upgrade drives at `at_level`.
+func _stat_text(stat: String, at_level: int) -> String:
+	var cfg: GameConfig = GameManager.config
+	var st: GameState = GameManager.state
+	var total := Upgrades.effect_total(st, cfg, stat, {"id": upgrade_id, "level": at_level})
+	var value := 0.0
+	match stat:
+		"pump_rate_bonus":
+			value = cfg.num("base_pump_rate_lps") * (1.0 + total)
+			return tr(EFFECT_FORMAT[stat]).format({"value": "%.2f" % value})
+		"tank_capacity_bonus_l":
+			value = cfg.num("base_tank_capacity_l") + total
+			return tr(EFFECT_FORMAT[stat]).format({"value": NumberFormat.compact(value)})
+	return str(total)
+
+
+func _on_buy_pressed() -> void:
+	GameManager.purchase_upgrade(upgrade_id)
+
+
+func _on_upgrade_purchased(id: String, _level: int) -> void:
+	if id == upgrade_id:
+		UIFx.pop(self, 0.04)
