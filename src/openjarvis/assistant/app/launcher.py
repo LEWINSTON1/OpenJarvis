@@ -510,7 +510,6 @@ def run(
 ) -> int:
     from openjarvis.core.config import load_config
 
-    _setup_logging()
     existing = running_instance()
     if existing is not None:
         if window:
@@ -747,14 +746,37 @@ def _setup_logging() -> None:
     logging.getLogger("openjarvis.assistant.app").setLevel(logging.DEBUG)
 
 
-def main(argv: Optional[List[str]] = None) -> int:
-    args = list(sys.argv[1:] if argv is None else argv)
-    return run(
-        window="--no-window" not in args,
-        voice="--no-voice" not in args,
-        listen="--no-listen" not in args,
-        autostart="--autostart" in args,
+def _no_console_streams() -> None:
+    """Under pythonw there is no console: sys.stdout/stderr are None and the
+    first print (a progress bar, a warning) would kill the app. Send them to
+    the log folder instead."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    folder = app_dir() / "logs"
+    folder.mkdir(parents=True, exist_ok=True)
+    stream = open(  # noqa: SIM115 - lives as long as the process
+        folder / "console.log", "a", encoding="utf-8", buffering=1
     )
+    if sys.stdout is None:
+        sys.stdout = stream
+    if sys.stderr is None:
+        sys.stderr = stream
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    _no_console_streams()
+    _setup_logging()
+    args = list(sys.argv[1:] if argv is None else argv)
+    try:
+        return run(
+            window="--no-window" not in args,
+            voice="--no-voice" not in args,
+            listen="--no-listen" not in args,
+            autostart="--autostart" in args,
+        )
+    except Exception:
+        logger.exception("J.A.R.V.I.S. stopped with an error")
+        raise
 
 
 if __name__ == "__main__":
