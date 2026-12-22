@@ -60,8 +60,13 @@ def _mail():
 
 def _telegram():
     from openjarvis.assistant.telegram_user import TelegramUser
+    from openjarvis.core.config import load_config
 
-    return TelegramUser(tz=_tz())
+    tg = TelegramUser(tz=_tz())
+    tg.include_bots = bool(
+        getattr(load_config().assistant, "telegram_include_bots", False)
+    )
+    return tg
 
 
 @click.group()
@@ -627,7 +632,10 @@ def telegram_check() -> None:
         click.echo("Новых сообщений нет.")
     for i, chat in enumerate(chats, 1):
         last = chat.messages[-1].text if chat.messages else ""
-        click.echo(f"{i}. {chat.title} ({chat.unread}): {last[:80]}")
+        last = " ".join(last.split())  # one line per chat
+        if len(last) > 80:
+            last = last[:79].rstrip() + "…"
+        click.echo(f"{i}. {chat.title} ({chat.unread}): {last}")
 
 
 @telegram.command("disconnect")

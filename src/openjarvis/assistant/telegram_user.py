@@ -23,7 +23,7 @@ import asyncio
 import logging
 import threading
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, TypeVar
 from zoneinfo import ZoneInfo
 
@@ -141,15 +141,13 @@ class TelethonBackend:
         return _sender_name(me)
 
     async def unread_chats(
-        self, limit: int, per_chat: int, include_muted: bool
+        self, limit: int, per_chat: int, include_muted: bool, include_bots: bool = False
     ) -> List[TgChat]:
         chats: List[TgChat] = []
         async for dialog in self.client.iter_dialogs(limit=100, archived=False):
-            if dialog.unread_count <= 0 or (dialog.is_channel and not dialog.is_group):
-                continue
-            settings = getattr(dialog.dialog, "notify_settings", None)
-            muted = bool(getattr(settings, "mute_until", None))
-            if muted and not include_muted:
+            if dialog.unread_count <= 0 or skip_dialog(
+                dialog, include_muted=include_muted, include_bots=include_bots
+            ):
                 continue
             count = min(dialog.unread_count, per_chat)
             messages = await self.client.get_messages(dialog.entity, limit=count)
@@ -235,6 +233,33 @@ def name_matches(spoken: str, title: str) -> bool:
     return False
 
 
+def skip_dialog(
+    dialog: Any,
+    *,
+    include_muted: bool = False,
+    include_bots: bool = False,
+    now: Optional[datetime] = None,
+) -> bool:
+    """Leave out broadcast channels, bots (they are mostly ads and
+    notifications) and muted chats, unless asked to include them."""
+    if dialog.is_channel and not dialog.is_group:
+        return True
+    if not include_bots and getattr(dialog.entity, "bot", False):
+        return True
+    if not include_muted:
+        settings = getattr(dialog.dialog, "notify_settings", None)
+        until = getattr(settings, "mute_until", None)
+        if isinstance(until, datetime):
+            current = now or datetime.now(timezone.utc)
+            if until.tzinfo is None:
+                until = until.replace(tzinfo=timezone.utc)
+            if until > current:
+                return True
+        elif until:  # an int timestamp in older layers
+            return True
+    return False
+
+
 BackendFactory = Callable[[int, str, str], Any]
 
 
@@ -252,6 +277,7 @@ class TelegramUser:
         self._factory = backend_factory or TelethonBackend
         self.tz = tz if isinstance(tz, ZoneInfo) else ZoneInfo(tz)
         self.last_error: Optional[str] = None
+        self.include_bots = False  # [assistant] telegram_include_bots
 
     # -- secrets ---------------------------------------------------------
 
@@ -340,9 +366,14 @@ class TelegramUser:
     # -- reading and replying -------------------------------------------
 
     def unread(
-        self, limit: int = 10, per_chat: int = 5, include_muted: bool = False
+        self,
+        limit: int = 10,
+        per_chat: int = 5,
+        include_muted: bool = False,
+        include_bots: Optional[bool] = None,
     ) -> List[TgChat]:
-        return self._call("unread_chats", limit, per_chat, include_muted)
+        bots = self.include_bots if include_bots is None else include_bots
+        return self._call("unread_chats", limit, per_chat, include_muted, bots)
 
     def find_chat(
         self, name: str, among: Optional[List[TgChat]] = None
@@ -376,4 +407,5 @@ __all__ = [
     "TgChat",
     "TgMessage",
     "name_matches",
+    "skip_dialog",
 ]

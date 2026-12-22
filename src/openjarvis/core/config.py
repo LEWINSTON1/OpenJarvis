@@ -1633,6 +1633,7 @@ class AssistantConfig:
     # Announce new letters / Telegram messages (sender and subject only).
     mail_notify: bool = True
     telegram_notify: bool = True
+    telegram_include_bots: bool = False  # bots are mostly ads and notifications
     comms_check_minutes: int = 5
 
 

@@ -336,4 +336,5 @@ jarvis assistant telegram disconnect   # forgets the session on this computer
 ```
 
 To end the session on Telegram's side as well: Settings → Devices → end
-the "Jarvis" session. Broadcast channels and muted chats are not reported.
+the "Jarvis" session. Broadcast channels, bots and muted chats are not
+reported; set `assistant.telegram_include_bots = true` to include bots.

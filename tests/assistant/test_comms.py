@@ -374,7 +374,7 @@ class FakeBackend:
     def session_string(self):
         return "SESSION"
 
-    async def unread_chats(self, limit, per_chat, include_muted):
+    async def unread_chats(self, limit, per_chat, include_muted, include_bots=False):
         return list(self.chats)
 
     async def list_chats(self, limit):
@@ -493,3 +493,30 @@ def test_watcher_telegram(tmp_path: Path):
         ]
     finally:
         FakeBackend.chats = FakeBackend.chats[:2]
+
+
+def test_bots_channels_and_muted_chats_are_skipped():
+    from types import SimpleNamespace
+
+    from openjarvis.assistant.telegram_user import skip_dialog
+
+    now = datetime(2026, 12, 22, 12, tzinfo=timezone.utc)
+
+    def dialog(channel=False, group=False, bot=False, mute=None):
+        return SimpleNamespace(
+            is_channel=channel,
+            is_group=group,
+            entity=SimpleNamespace(bot=bot),
+            dialog=SimpleNamespace(notify_settings=SimpleNamespace(mute_until=mute)),
+        )
+
+    assert not skip_dialog(dialog(), now=now)  # a person
+    assert not skip_dialog(dialog(channel=True, group=True), now=now)  # supergroup
+    assert skip_dialog(dialog(channel=True), now=now)  # broadcast channel
+    assert skip_dialog(dialog(bot=True), now=now)
+    assert not skip_dialog(dialog(bot=True), include_bots=True, now=now)
+    assert skip_dialog(dialog(mute=datetime(2027, 1, 1, tzinfo=timezone.utc)), now=now)
+    # a mute that already ended does not hide the chat
+    assert not skip_dialog(
+        dialog(mute=datetime(2020, 1, 1, tzinfo=timezone.utc)), now=now
+    )

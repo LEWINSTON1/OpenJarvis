@@ -558,6 +558,9 @@ def chat(
                 from openjarvis.assistant.telegram_user import TelegramUser
 
                 candidate_tg = TelegramUser(tz=router.personal.tz)
+                candidate_tg.include_bots = bool(
+                    getattr(acfg, "telegram_include_bots", False)
+                )
                 if candidate_tg.connected:
                     router.telegram = candidate_tg
                     comms_labels.append("Telegram")
