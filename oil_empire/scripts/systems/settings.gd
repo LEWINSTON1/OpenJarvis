@@ -11,6 +11,7 @@ const DEFAULTS := {
 	"sfx_volume": 0.8,         # 0..1
 	"vibration": true,
 	"analytics_consent": false,
+	"graphics_high": true,     # shadows and smooth edges in the 3D world
 }
 
 var path := PATH

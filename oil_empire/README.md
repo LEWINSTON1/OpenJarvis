@@ -16,7 +16,7 @@ Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: 
 |---|---|---|---|
 | ![](docs/screenshots/22_fleet_en.png) | ![](docs/screenshots/23_contracts_en.png) | ![](docs/screenshots/27_company_ru.png) | ![](docs/screenshots/28_prestige_confirm_ru.png) |
 
-## Current status — Phase 5 (v0.5.0)
+## Current status — v0.6.0 (Phase 5 + visual pass)
 
 Working and covered by automated tests:
 * Main menu (Play/Continue, New game with confirmation, Settings, language switch).
@@ -35,6 +35,10 @@ Working and covered by automated tests:
 * Phase 5: stage 5 "Logistics" (fuel trucks, depot, delivery queue, own supply of your stations, delivery contracts in 3 regions), research tree (12 projects), stage 6 and prestige with permanent Reputation, Company tab.
 
 Not yet implemented (see `TODO.md`): stage 6 extras (several refineries, international network, acquisitions), animations for the industry and trucks, monetization, Android export. Known limitations are listed in `TODO.md`.
+
+### Look
+
+A living 3D cartoon world (low-poly, toon lighting) that every screen looks into: cars and fuel trucks drive between the locations along one road, pumpjacks rock, the refinery smokes, people, cows, sheep, ducks and birds go about their day. All models are original and built in code from primitive meshes; the only external asset is the Nunito font (SIL Open Font License, see `assets/fonts/Nunito-OFL.txt`).
 
 ## Running
 

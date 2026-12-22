@@ -33,7 +33,7 @@
 - [x] Oil fields, wells, pumpjacks, crude storage (bbl, 159 L)
 - [x] Refinery: crude → gasoline + diesel, configurable yields, capacity, product storage, input starvation
 - [x] Bulk market sales with auto-sell; offline credit; save v4; 180 tests
-- [ ] Pumpjack and refinery animations (isometric scenes) — moved to the visual pass
+- [x] Pumpjack and refinery animations — 3D world (0.6.0)
 
 ## Phase 5 — Logistics, research, prestige ✅ (2026-12-22)
 - [x] Stages 5–6; trucks, depot, fleet upgrades, delivery queue
@@ -42,7 +42,7 @@
 - [x] Research tree with dependencies (12 projects); prestige with Reputation; Company tab
 - [x] Offline for fleet and contracts; save v5; 216 tests
 - [ ] Stage 6 content beyond prestige: multiple refineries, international network, company acquisitions, regional markets — not implemented yet
-- [ ] Truck and refinery animations (visual pass)
+- [x] Truck and refinery animations — 3D world (0.6.0)
 
 ## Phase 6 — AdMob rewarded ads, Play Billing, consent (UMP), analytics backend (Shop tab)
 ## Phase 7 — Android release: SDK, export preset, adaptive icon, signing, AAB, store listing EN/RU, privacy policy, Data safety
@@ -60,10 +60,13 @@
 - Research finished during an absence takes effect from the return (offline earnings use the bonuses you had when you left).
 - Contracts have no penalty for expiring (only the bonus is lost).
 - Pacing of stages 5–6 is estimated from the numbers (see ECONOMY_BALANCE.md), not play-tested: reaching stage 6 should take roughly 15–25 h of play including offline time.
-- The Industry tab is made of cards: there are no pumpjack or refinery animations yet (planned with the isometric visual pass).
 - Stations are not drawn as isometric scenes yet: they run on the steady-state model and are shown as cards. The garage keeps its car-by-car simulation and has a single dispenser (multiple pumps exist at stations).
 - After an absence a station's tank holds about what it held before (offline buys what is sold); live play keeps it topped up. Totals agree within 2 %.
 - Daily missions: moving the device clock forward brings the next day's set early (offline credit for the jump stays capped at 8 h).
 - Number formatting uses "$1,234 / 12.3K" for both languages (not locale-specific grouping).
 - Cars visually overlap briefly when many events happen at once (e.g. after a long frame); gameplay is unaffected.
+- 3D world: performance measured on desktop OpenGL (80–230 draw calls, 70–120K triangles per screen; Company overview about 350 / 195K) and checked in Chromium phone emulation (software rendering), not on a real phone yet. Weak phones can turn off Settings → Graphics → High quality.
+- Station customers in the 3D world are drawn at the station's arrival rate but are not tied one-to-one to the station simulation (stations are simulated in aggregate); garage customers are exact.
+- Only up to 6 trucks are drawn (the depot holds up to 10); the rest are counted in the Fleet card.
+- Trucks returning from a trip that started before the game was loaded drive back from the east.
 - Tested on desktop Linux (headless + Xvfb software rendering) only; not yet on a physical Android device.

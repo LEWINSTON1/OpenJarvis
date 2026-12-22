@@ -189,7 +189,7 @@ func test_home_scrolls_from_the_garage_scene() -> void:
 	main.show_screen(main.SCREEN_HOME)
 	await wait_frames(2)
 	var scroll := _scroll_of(main.game_screen)
-	var scene_rect: Rect2 = main.game_screen.garage_view.get_global_rect()
+	var scene_rect: Rect2 = main.game_screen.world_view.get_global_rect()
 	await _swipe(scene_rect.get_center(), -300.0)
 	assert_gt(scroll.scroll_vertical, 200, "a swipe on the garage picture scrolls Home")
 

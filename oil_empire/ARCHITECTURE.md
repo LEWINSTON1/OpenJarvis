@@ -83,6 +83,20 @@ Rules:
 
 New managers will follow the same split: pure rules class + (only if global) a thin autoload facade.
 
+## 3D world (`scripts/ui/world/`)
+
+Presentation only: it reads `GameManager.state` and listens to its signals, never changes game state.
+
+| Part | Role |
+|---|---|
+| `WorldHub` (SubViewport, created by `main.gd`) | Owns the one World3D: environment, sun, ground, road, decoration, life; runs every actor; `refresh()` re-syncs locations on purchases. `VIEWS` lists camera presets. |
+| `WorldWindow` (Control) | A screen's window onto the world: its own SubViewport sharing the hub's World3D, an isometric orthographic camera on a preset, sideways pan, floating texts. |
+| `GarageLot`, `StationsArea`, `IndustryArea`, `FleetArea` | One per location: `sync(celebrate)` rebuilds what changed (popping it in), `tick(dt)` animates. `FleetArea.truck_place()` computes a truck's position from its logistics state. |
+| `Actors` | Moving things: `Vehicle` (path following), `Walker` (people/animals), `Flyer` (birds), `Drifter` (clouds), `Pop`, `Burst`, `Coin`, `Puff`. |
+| `Kit`, `Toon` | Models from primitive meshes and the cartoon palette/materials. `Kit.baked(key, builder)` merges a model into one vertex-coloured mesh shared by key; static decoration is merged into 30 m chunks. |
+
+Input: `TouchScroll` (vertical) and `WorldWindow` (horizontal) both watch input before the GUI; each yields when the swipe goes the other way.
+
 ## Simulation
 
 * `GameManager._process` accumulates real time (each frame capped at 0.5 s) and advances `GarageSim.step` in fixed 0.1 s steps.

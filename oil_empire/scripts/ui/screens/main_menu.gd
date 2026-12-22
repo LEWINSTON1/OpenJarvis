@@ -34,8 +34,7 @@ func _init() -> void:
 	subtitle.add_theme_font_size_override("font_size", UITheme.FS_BODY)
 	header.add_child(subtitle)
 
-	var scene := GarageView.new()
-	scene.live = false
+	var scene := WorldWindow.new("menu", true)
 	scene.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(scene)
 

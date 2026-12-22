@@ -360,3 +360,6 @@ UNIT_DURATION_MS,{m} min {s} s,{m} мин {s} с
 UNIT_DURATION_HM,{h} h {m} min,{h} ч {m} мин
 UNIT_DURATION_S,{s} s,{s} с
 UNIT_DURATION_M,{m} min,{m} мин
+SETTINGS_GRAPHICS,Graphics,Графика
+SETTINGS_GRAPHICS_HIGH,High quality,Высокое качество
+SETTINGS_GRAPHICS_HINT,"Shadows and smooth edges. Turn off on a slow phone to save battery.","Тени и сглаженные края. Выключите на слабом телефоне, чтобы экономить заряд."

@@ -4,22 +4,27 @@ extends RefCounted
 ## applied to the whole UI. Screens use the type variations defined here
 ## instead of per-node style overrides.
 
-# Palette — warm paper background, petrol blue ink, fuel amber accent.
-const BG := Color("#EDE8DE")
-const BG_DEEP := Color("#E2DBCD")
+# Palette — cartoon: warm cream background, navy ink, bright fuel orange,
+# sky blue and grass green. Chunky buttons and cards have a darker "lip".
+const BG := Color("#FBF1DE")
+const BG_DEEP := Color("#F3E3C4")
 const CARD := Color("#FFFFFF")
-const CARD_ALT := Color("#F7F4EE")
-const LINE := Color("#E0D9CB")
-const INK := Color("#1F2A36")
-const INK_SOFT := Color("#6B7480")
-const PRIMARY := Color("#2E4A62")
-const PRIMARY_LIGHT := Color("#3D5E7B")
-const ACCENT := Color("#E8A33D")
-const ACCENT_DARK := Color("#CC8726")
-const SUCCESS := Color("#3A9D6E")
-const DANGER := Color("#C8553D")
-const DISABLED_BG := Color("#D9D3C7")
-const DISABLED_FG := Color("#8E949B")
+const CARD_ALT := Color("#FFF8EA")
+const LINE := Color("#EADBC0")
+const INK := Color("#22314A")
+const INK_SOFT := Color("#76809A")
+const PRIMARY := Color("#2F7DE1")
+const PRIMARY_LIGHT := Color("#4A92EE")
+const ACCENT := Color("#FF9F1C")
+const ACCENT_DARK := Color("#E07800")
+const SUCCESS := Color("#28A960")
+const DANGER := Color("#EE5440")
+const DISABLED_BG := Color("#E6DCCB")
+const DISABLED_FG := Color("#A39A8A")
+## Tints for the resource counters.
+const TINT_CASH := Color("#E3F7E9")
+const TINT_FUEL := Color("#FFEBD1")
+const TINT_INCOME := Color("#E1EEFF")
 
 # Type scale (at the 720 px reference width).
 const FS_CAPTION := 20
@@ -30,11 +35,30 @@ const FS_VALUE := 30
 const FS_TITLE := 36
 const FS_HERO := 72
 
-const RADIUS := 18
+const RADIUS := 22
+## Height of the darker lip under buttons and cards (pressed buttons sink).
+const LIP := 6
+
+const FONT_PATH := "res://assets/fonts/Nunito-Variable.ttf"
+static var _fonts: Dictionary = {}
+
+
+## The game font (Nunito, SIL OFL) at a weight: 600 body, 800 bold, 900 black.
+static func font(weight: int = 700) -> Font:
+	if _fonts.has(weight):
+		return _fonts[weight]
+	var base: FontFile = load(FONT_PATH)
+	var v := FontVariation.new()
+	v.base_font = base
+	var tag := TextServerManager.get_primary_interface().name_to_tag("wght")
+	v.variation_opentype = {tag: weight}
+	_fonts[weight] = v
+	return v
 
 
 static func build() -> Theme:
 	var t := Theme.new()
+	t.default_font = font(700)
 	t.default_font_size = FS_BODY
 
 	# Labels
@@ -42,8 +66,16 @@ static func build() -> Theme:
 	_label_variation(t, "CaptionLabel", FS_CAPTION, INK_SOFT)
 	_label_variation(t, "ValueLabel", FS_VALUE, INK)
 	_label_variation(t, "TitleLabel", FS_TITLE, INK)
-	_label_variation(t, "HeroLabel", FS_HERO, PRIMARY)
+	_label_variation(t, "HeroLabel", FS_HERO, ACCENT)
 	_label_variation(t, "SectionLabel", FS_LABEL, INK)
+	for heavy in ["TitleLabel", "SectionLabel", "ValueLabel"]:
+		t.set_font("font", heavy, font(850))
+	t.set_font("font", "HeroLabel", font(950))
+	t.set_color("font_outline_color", "HeroLabel", Color("#B85A00"))
+	t.set_constant("outline_size", "HeroLabel", 14)
+	t.set_color("font_shadow_color", "HeroLabel", Color(0.45, 0.2, 0.0, 0.35))
+	t.set_constant("shadow_offset_y", "HeroLabel", 6)
+	t.set_constant("shadow_offset_x", "HeroLabel", 0)
 	_label_variation(t, "WarningLabel", FS_CAPTION, DANGER)
 
 	# Panels / cards
@@ -60,9 +92,11 @@ static func build() -> Theme:
 	t.set_stylebox("panel", "Overlay", _flat(Color(0.08, 0.1, 0.13, 0.55), 0))
 
 	# Buttons
-	_button_style(t, "Button", PRIMARY, PRIMARY_LIGHT, PRIMARY.darkened(0.2), Color.WHITE)
-	_button_variation(t, "AccentButton", ACCENT, ACCENT.lightened(0.1), ACCENT_DARK, INK)
-	_button_variation(t, "DangerButton", DANGER, DANGER.lightened(0.1), DANGER.darkened(0.2), Color.WHITE)
+	_button_style(t, "Button", PRIMARY, PRIMARY_LIGHT, PRIMARY.darkened(0.1), Color.WHITE)
+	_button_variation(t, "AccentButton", ACCENT, ACCENT.lightened(0.1), ACCENT.darkened(0.05), Color.WHITE)
+	_button_variation(t, "DangerButton", DANGER, DANGER.lightened(0.1), DANGER.darkened(0.1), Color.WHITE)
+	for chunky in ["Button", "AccentButton", "DangerButton"]:
+		_chunky(t, chunky)
 	_button_variation(t, "GhostButton", Color(0, 0, 0, 0), Color(0, 0, 0, 0.04), Color(0, 0, 0, 0.08), PRIMARY)
 	var ghost_border := _flat(Color(0, 0, 0, 0), RADIUS)
 	ghost_border.border_color = LINE
@@ -72,7 +106,7 @@ static func build() -> Theme:
 	_button_variation(t, "NavButton", Color(0, 0, 0, 0), Color(0, 0, 0, 0.03), Color(0, 0, 0, 0.06), INK_SOFT)
 	t.set_color("font_pressed_color", "NavButton", PRIMARY)
 	t.set_font_size("font_size", "NavButton", FS_CAPTION)
-	_button_variation(t, "NavButtonActive", Color(PRIMARY, 0.1), Color(PRIMARY, 0.14), Color(PRIMARY, 0.18), PRIMARY)
+	_button_variation(t, "NavButtonActive", Color(ACCENT, 0.18), Color(ACCENT, 0.22), Color(ACCENT, 0.28), ACCENT_DARK)
 	t.set_font_size("font_size", "NavButtonActive", FS_CAPTION)
 	# Up to 6 tabs share 720 px: narrow side padding and a smaller label so
 	# "Настройки" / "Промышл." fit without being cut.
@@ -115,8 +149,10 @@ static func build() -> Theme:
 	# Progress bars
 	var bg := _flat(LINE, 8)
 	bg.set_content_margin_all(0)
-	var fill := _flat(ACCENT, 8)
+	var fill := _flat(SUCCESS, 8)
 	fill.set_content_margin_all(0)
+	fill.border_width_bottom = 3
+	fill.border_color = SUCCESS.darkened(0.2)
 	t.set_stylebox("background", "ProgressBar", bg)
 	t.set_stylebox("fill", "ProgressBar", fill)
 	t.set_constant("outline_size", "ProgressBar", 0)
@@ -177,10 +213,35 @@ static func _card(color: Color, margin: int, shadow: bool = true) -> StyleBoxFla
 	var sb := _flat(color, RADIUS)
 	sb.set_content_margin_all(margin)
 	if shadow:
-		sb.shadow_color = Color(0.12, 0.16, 0.2, 0.08)
-		sb.shadow_size = 8
-		sb.shadow_offset = Vector2(0, 3)
+		# A soft cartoon "lip" under the card instead of a blurry shadow.
+		sb.border_width_bottom = 5
+		sb.border_color = Color(LINE, 1.0)
+		sb.content_margin_bottom = margin + 5
+		sb.shadow_color = Color(0.45, 0.3, 0.1, 0.06)
+		sb.shadow_size = 6
+		sb.shadow_offset = Vector2(0, 4)
 	return sb
+
+
+## Chunky button: a darker lip under it; when pressed the lip shrinks and
+## the face moves down, like a real button. White text with an outline.
+static func _chunky(t: Theme, type: String) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var sb := t.get_stylebox(state, type).duplicate() as StyleBoxFlat
+		var pressed: bool = state == "pressed" or state == "hover_pressed"
+		var base_color: Color = sb.bg_color
+		sb.border_color = base_color.darkened(0.28) if state != "disabled" else DISABLED_BG.darkened(0.12)
+		sb.border_width_bottom = 2 if pressed else LIP
+		# Same total height in every state (no layout jump); pressed, the face
+		# is drawn lower and the text follows it.
+		sb.content_margin_top = 14 + (LIP - 2 if pressed else 0)
+		sb.content_margin_bottom = 14 + (2 if pressed else LIP)
+		sb.expand_margin_top = -(LIP - 2) if pressed else 0.0
+		t.set_stylebox(state, type, sb)
+	t.set_font("font", type, font(850))
+	t.set_color("font_shadow_color", type, Color(0, 0, 0, 0.22))
+	t.set_constant("shadow_offset_x", type, 0)
+	t.set_constant("shadow_offset_y", type, 2)
 
 
 static func _flat(color: Color, radius: int) -> StyleBoxFlat:

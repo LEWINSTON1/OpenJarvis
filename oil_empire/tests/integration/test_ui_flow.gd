@@ -142,7 +142,7 @@ func test_toast_on_failed_action() -> void:
 func test_garage_view_tracks_customers() -> void:
 	_press(main.menu.continue_button)
 	GameManager.running = false
-	var view: GarageView = main.game_screen.garage_view
+	var view: GarageLot = main.world.garage
 	assert_eq(view.car_count(), 0)
 	GameManager.advance(GameManager.config.num("customer_interval_s") + 0.05)
 	assert_eq(view.car_count(), 1, "arriving customer gets a car")

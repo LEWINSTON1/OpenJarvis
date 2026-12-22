@@ -23,6 +23,7 @@ const MAX_FLING_SPEED := 6000.0
 var _tracking := false
 var _dragging := false
 var _press_y := 0.0
+var _press_x := 0.0
 var _press_scroll := 0.0
 var _last_y := 0.0
 var _last_ms := 0
@@ -66,6 +67,7 @@ func _on_press(pos: Vector2) -> void:
 	_tracking = get_global_rect().has_point(pos) and not _modal_open()
 	_dragging = false
 	_press_y = pos.y
+	_press_x = pos.x
 	_press_scroll = scroll_vertical
 	_last_y = pos.y
 	_last_ms = Time.get_ticks_msec()
@@ -73,7 +75,13 @@ func _on_press(pos: Vector2) -> void:
 
 func _on_move(pos: Vector2) -> void:
 	if not _dragging:
-		if absf(pos.y - _press_y) < DRAG_THRESHOLD:
+		var dx := absf(pos.x - _press_x)
+		var dy := absf(pos.y - _press_y)
+		if dx >= DRAG_THRESHOLD and dx > dy:
+			# A sideways swipe (e.g. panning the 3D world) is not a scroll.
+			_tracking = false
+			return
+		if dy < DRAG_THRESHOLD:
 			return
 		_dragging = true
 		_cancel_press(pos)

@@ -132,7 +132,8 @@ func _files(dir: String) -> Array[String]:
 ## The web build has no system font fallback: only use characters the
 ## default font has (Latin, Cyrillic, common punctuation).
 func test_no_glyphs_missing_from_default_font() -> void:
-	var font := ThemeDB.fallback_font
+	# The game font (Nunito) must have every character of both languages.
+	var font := UITheme.font(700)
 	var keys := _keys()
 	for k in keys:
 		var row: PackedStringArray = keys[k]

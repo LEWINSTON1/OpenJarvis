@@ -8,7 +8,7 @@ var stage_name_label: Label
 var cash_counter: ResourceCounter
 var fuel_counter: ResourceCounter
 var income_counter: ResourceCounter
-var garage_view: GarageView
+var world_view: WorldWindow
 var prices_label: Label
 var warning_label: Label
 var buy_batch_button: Button
@@ -54,9 +54,12 @@ func _init() -> void:
 	cash_counter = ResourceCounter.new("cash", "HUD_CASH")
 	fuel_counter = ResourceCounter.new("fuel", "HUD_FUEL", true)
 	income_counter = ResourceCounter.new("income", "HUD_INCOME")
-	for c in [cash_counter, fuel_counter, income_counter]:
+	var tints := [UITheme.TINT_CASH, UITheme.TINT_FUEL, UITheme.TINT_INCOME]
+	for i in 3:
+		var c: Control = [cash_counter, fuel_counter, income_counter][i]
 		c.theme_type_variation = "PanelContainer"
-		var sb := UITheme._card(UITheme.CARD, 14)
+		var sb := UITheme._card(tints[i], 14)
+		sb.border_color = (tints[i] as Color).darkened(0.12)
 		c.add_theme_stylebox_override("panel", sb)
 		hud.add_child(c)
 	warning_label = UIFx.label("HUD_TANK_EMPTY", "WarningLabel", true)
@@ -73,9 +76,9 @@ func _init() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 0)
 	scroll.add_child(body)
-	garage_view = GarageView.new()
-	garage_view.custom_minimum_size = Vector2(0, 430)
-	body.add_child(garage_view)
+	world_view = WorldWindow.new("home")
+	world_view.custom_minimum_size = Vector2(0, 430)
+	body.add_child(world_view)
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right"]:

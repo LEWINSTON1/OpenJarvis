@@ -2,6 +2,26 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [0.6.0] — 2026-12-22 — Visual pass: a living 3D cartoon world
+
+### Added
+- **One 3D world for the whole company** (`scripts/ui/world/`): a road running through the gas station plots, the garage, the truck depot, the oil fields, the refinery and the sea, in a bright low-poly cartoon style (toon lighting, soft shadows). Every model is original, built from Godot's primitive meshes (`Kit`), and merged per model into one mesh with vertex colours, so a frame costs about 80–230 draw calls.
+- **Every screen looks at it**: Home (the garage), Stations (the station plots), Industry (fields and refinery), Company (the whole empire from above) and the main menu. A sideways swipe moves the view along the road; up/down swipes still scroll the screen.
+- **The world mirrors the game**:
+  - customer cars at the garage follow the simulation exactly (arrive, queue, fill up with fuel running through the hose, pay with a coin and a "+$" text, leave or give up);
+  - garage upgrades show: the tank grows, the pump island gets a canopy and then a big branded roof with lights, a roadside billboard grows with customer traffic, the hired attendant walks by the pump;
+  - each owned station appears on its plot with its real number of pumps; customers drive in at the station's real arrival rate; plots for sale have a sign;
+  - every well is a pumpjack (offshore ones on platforms at sea) that rocks only while the wells really produce; crude tanks follow storage; the refinery burns its flare and smokes while refining; before it is built its lot is a construction site with a turning crane;
+  - every fuel truck is where the logistics state says: parked at the depot, loading at the refinery, driving to a station, out east to a contract client, back home.
+- **Life**: passing traffic in both directions, pedestrians, dogs, cows and sheep grazing, chickens, ducks on the pond, birds flying in flocks, drifting clouds with their shadows, a turning windmill, trees, flowers and houses.
+- **Effects**: purchases pop in with a springy bounce and confetti; sales hop out as gold coins with a floating amount.
+- **Cartoon UI**: rounded Nunito font (SIL Open Font License, `assets/fonts/`), brighter palette, chunky buttons with a darker lip that sink when pressed, cards with a soft lip, tinted resource counters, an orange outlined logo.
+- **Settings → Graphics → High quality** (on by default): turning it off removes shadows and edge smoothing for slow phones.
+- 8 tests for the world (229 total): plots, pumps, wells, refinery, pumpjacks that stop without production, truck positions along their route, sideways pan vs. scroll, the graphics setting, and that passing cars do not pile up.
+
+### Removed
+- The flat 2D garage drawing (`scripts/ui/garage/`), replaced by the 3D world (same behaviour, now in 3D).
+
 ## [0.5.1] — 2026-12-22 — Finger scrolling
 
 ### Fixed

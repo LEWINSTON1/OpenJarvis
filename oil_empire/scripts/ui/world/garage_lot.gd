@@ -1,0 +1,335 @@
+class_name GarageLot
+extends Node3D
+## The player's first garage in the 3D world. Customer cars mirror the
+## garage simulation exactly: they arrive when a customer arrives, queue in
+## the order of the queue, pump at the dispenser while the customer is
+## served and drive off when they pay (or give up).
+##
+## Upgrades show on the lot: the tank grows with storage, the dispenser gets
+## a canopy, a billboard appears with customer traffic, a hired attendant
+## works by the pump.
+
+const ENTRY_X := -46.0
+const PUMP := Vector3(-10.0, 0, 0.2)
+const QUEUE: Array[Vector3] = [Vector3(-14.4, 0, 0.2), Vector3(-18.6, 0, 0.2), Vector3(-22.8, 0, 0.2)]
+const ISLAND := Vector3(-10.0, 0, -2.0)
+const TANK_AT := Vector3(-3.5, 0, -6.0)
+const CUSTOMER_SPEED := 12.0
+
+var hub: WorldHub
+var live := true
+var _cars: Array[Actors.Vehicle] = []
+var _queue: Array[Actors.Vehicle] = []
+var _pump_car: Actors.Vehicle
+var _keys := {}
+var _parts := {}
+var _attendant: Actors.Walker
+var _hose: Node3D
+var _time := 0.0
+var _attract := 0.0
+var _attract_id := 0
+
+
+func _init(world: WorldHub, is_live: bool) -> void:
+	hub = world
+	live = is_live
+	name = "GarageLot"
+
+
+func _ready() -> void:
+	var pad := Kit.baked("garage_pad", _pad, false)
+	add_child(pad)
+	if live:
+		GameManager.game_started.connect(reconcile)
+		GameManager.customer_arrived.connect(_on_arrived)
+		GameManager.customer_service_started.connect(_on_service_started)
+		GameManager.customer_served.connect(_on_served)
+		GameManager.customer_lost.connect(_on_lost)
+		GameManager.fuel_purchased.connect(_on_fuel_purchased)
+		GameManager.auto_restocked.connect(_on_fuel_purchased)
+		reconcile()
+
+
+## Number of customer cars on screen (queue, pump, arriving and leaving).
+func car_count() -> int:
+	return _cars.size()
+
+
+## Rebuilds the parts that depend on upgrades. Changed parts pop in.
+func sync(celebrate: bool) -> void:
+	var st: GameState = GameManager.state
+	var tank_lv := Upgrades.level(st, "tank_capacity") if live else 2
+	var pump_lv := Upgrades.level(st, "dispenser_speed") if live else 3
+	var sign_lv := Upgrades.level(st, "customer_traffic") if live else 1
+	var hired := live and Upgrades.level(st, "fuel_attendant") > 0
+	_place("garage", "garage", func() -> Node3D: return Kit.garage_building(), Vector3(-17, 0, -6.5), celebrate)
+	var tank_h := minf(1.8 + tank_lv * 0.45, 5.4)
+	var tank_r := minf(1.2 + tank_lv * 0.08, 1.7)
+	_place("tank", "tank|%d" % tank_lv, func() -> Node3D: return Kit.storage_tank(tank_r, tank_h), TANK_AT, celebrate)
+	var canopy := 0 if pump_lv < 3 else (1 if pump_lv < 6 else 2)
+	_place("island", "island|%d" % canopy, func() -> Node3D: return _island(canopy), ISLAND, celebrate)
+	if sign_lv > 0:
+		var big := mini(1 + sign_lv / 3, 3)
+		_place("sign", "billboard|%d" % big, func() -> Node3D: return _billboard(big), Vector3(-25.5, 0, -1.5), celebrate)
+	else:
+		_remove("sign")
+	if _hose == null:
+		_hose = Node3D.new()
+		_hose.name = "Hose"
+		add_child(_hose)
+	if hired and _attendant == null:
+		var p := Kit.baked("attendant", func() -> Node3D: return Kit.person(4, Toon.BRAND, Toon.BRAND))
+		_attendant = Actors.Walker.new(p, Rect2(-12.5, -4.2, 6.0, 1.4), 1.1)
+		_attendant.hop = 0.06
+		hub.add_actor(_attendant, self)
+		if celebrate:
+			hub.pop_in(p)
+	elif not hired and _attendant != null:
+		hub.remove_actor(_attendant)
+		_attendant = null
+
+
+func _place(slot: String, key: String, builder: Callable, at: Vector3, celebrate: bool) -> void:
+	if _keys.get(slot, "") == key:
+		return
+	var old: Node3D = _parts.get(slot)
+	var had := old != null
+	if had:
+		old.queue_free()
+	var node := Kit.baked(key, builder)
+	node.position = at
+	add_child(node)
+	_parts[slot] = node
+	_keys[slot] = key
+	if celebrate:
+		hub.pop_in(node, had or slot != "garage")
+
+
+func _remove(slot: String) -> void:
+	if _parts.has(slot):
+		(_parts[slot] as Node3D).queue_free()
+		_parts.erase(slot)
+		_keys.erase(slot)
+
+
+# --- Simulation mirror ------------------------------------------------------
+
+func reconcile() -> void:
+	for c in _cars:
+		hub.remove_actor(c)
+	_cars.clear()
+	_queue.clear()
+	_pump_car = null
+	if not live:
+		return
+	var sim: Dictionary = GameManager.state.sim
+	var queue: Array = sim.get("queue", [])
+	for i in mini(queue.size(), QUEUE.size()):
+		_queue.append(_new_car(int(queue[i]["id"]), QUEUE[i]))
+	var serving: Dictionary = sim.get("serving", {})
+	if not serving.is_empty():
+		_pump_car = _new_car(int(serving["id"]), PUMP)
+
+
+func _new_car(id: int, at: Vector3) -> Actors.Vehicle:
+	var color_index := posmod(id, Toon.CAR.size())
+	var kind := posmod(id, 3)
+	var node := Kit.baked("car|%d|%d" % [color_index, kind], func() -> Node3D: return Kit.car(Toon.CAR[color_index], kind))
+	var v := Actors.Vehicle.new(node, at)
+	v.id = id
+	v.speed = CUSTOMER_SPEED
+	hub.add_actor(v, self)
+	_cars.append(v)
+	return v
+
+
+func _on_arrived(id: int) -> void:
+	var slot := QUEUE[mini(_queue.size(), QUEUE.size() - 1)]
+	var car := _new_car(id, Vector3(ENTRY_X, 0, WorldHub.LANE_IN))
+	car.go([Vector3(slot.x - 3.5, 0, WorldHub.LANE_IN), Vector3(slot.x - 1.0, 0, 1.6), slot])
+	_queue.append(car)
+
+
+func _on_service_started(id: int) -> void:
+	var car := _take_queue(id)
+	if car == null:
+		car = _new_car(id, PUMP)
+	car.go([Vector3(car.node.position.x + 0.5, 0, PUMP.z), PUMP])
+	_pump_car = car
+	_shift_queue()
+
+
+func _on_served(id: int, _liters: float, revenue: float) -> void:
+	var car := _pump_car if _pump_car != null and _pump_car.id == id else null
+	_pump_car = null
+	if car == null:
+		return
+	hub.coin(PUMP + Vector3(0, 2.0, 0))
+	hub.float_text(PUMP + Vector3(0, 3.2, 0), "+" + NumberFormat.money(revenue), UITheme.SUCCESS)
+	_leave(car, [Vector3(-5.0, 0, PUMP.z), Vector3(-1.5, 0, WorldHub.LANE_IN)])
+
+
+func _on_lost(id: int, _reason: String) -> void:
+	var car := _take_queue(id)
+	if car != null:
+		_shift_queue()
+		_leave(car, [Vector3(car.node.position.x + 3.0, 0, WorldHub.LANE_IN)])
+		return
+	# A driver who saw the queue and never stopped.
+	var passing := _new_car(id, Vector3(ENTRY_X, 0, WorldHub.LANE_IN))
+	_leave(passing, [])
+
+
+func _on_fuel_purchased(liters: float, _cost: float) -> void:
+	if liters <= 0.0:
+		return
+	hub.float_text(TANK_AT + Vector3(0, 6.0, 0), "+" + tr("UNIT_LITERS").format({"value": NumberFormat.compact(liters)}), UITheme.ACCENT_DARK)
+	hub.burst(TANK_AT + Vector3(0, 4.0, 0), 8)
+
+
+func _leave(car: Actors.Vehicle, waypoints: Array) -> void:
+	var path := waypoints.duplicate()
+	path.append(Vector3(WorldHub.X_MAX, 0, WorldHub.LANE_IN))
+	car.go(path, true)
+	car.speed = CUSTOMER_SPEED
+
+
+func _take_queue(id: int) -> Actors.Vehicle:
+	for i in _queue.size():
+		if _queue[i].id == id:
+			var car := _queue[i]
+			_queue.remove_at(i)
+			return car
+	return null
+
+
+func _shift_queue() -> void:
+	for i in _queue.size():
+		var car := _queue[i]
+		var slot := QUEUE[mini(i, QUEUE.size() - 1)]
+		if car.path.is_empty():
+			car.go([slot])
+		else:
+			car.path[car.path.size() - 1] = slot
+
+
+func is_pumping() -> bool:
+	if not live or _pump_car == null:
+		return false
+	var serving: Dictionary = GameManager.state.sim.get("serving", {})
+	return not serving.is_empty() and float(serving.get("overhead_left", 0.0)) <= 0.0 and _pump_car.is_stopped()
+
+
+func tick(dt: float) -> void:
+	_time += dt
+	# Cars that finished leaving were removed by the hub: forget them.
+	_cars = _cars.filter(func(c: Actors.Vehicle) -> bool: return c in hub.actors)
+	if not live or hub.attract:
+		_attract_loop(dt)
+	_update_hose()
+
+
+## Menu: a customer every few seconds, without the simulation.
+func _attract_loop(dt: float) -> void:
+	_attract -= dt
+	if _attract > 0.0:
+		return
+	_attract = 3.0
+	_attract_id += 1
+	var car := _new_car(_attract_id, Vector3(ENTRY_X, 0, WorldHub.LANE_IN))
+	_cars.erase(car)  # scenery, not a customer of the simulation
+	_leave(car, [Vector3(PUMP.x - 4.5, 0, WorldHub.LANE_IN), Vector3(PUMP.x - 1.0, 0, 1.6), PUMP, Vector3(-5.0, 0, PUMP.z), Vector3(-1.5, 0, WorldHub.LANE_IN)])
+	car.speed = 8.0
+
+
+## While a car is filling up: fuel drops travel along the hose to the car.
+func _update_hose() -> void:
+	if _hose == null:
+		return
+	var pumping := is_pumping()
+	_hose.visible = pumping
+	if not pumping:
+		return
+	if _hose.get_child_count() == 0:
+		for k in 5:
+			var drop := MeshInstance3D.new()
+			drop.mesh = Kit.sphere_mesh(0.13, 0.26, 8)
+			drop.material_override = Toon.mat(Toon.BRAND, true)
+			drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_hose.add_child(drop)
+		var line := MeshInstance3D.new()
+		line.name = "line"
+		line.mesh = Kit.box_mesh(Vector3(0.08, 0.08, 1.0))
+		line.material_override = Toon.mat(Toon.BLACK)
+		_hose.add_child(line)
+	var a := ISLAND + Vector3(0, 1.1, 0.6)
+	var b := PUMP + Vector3(-0.9, 0.9, -0.6)
+	var line_node := _hose.get_node("line") as MeshInstance3D
+	line_node.position = (a + b) / 2.0
+	line_node.basis = Basis.looking_at(b - a, Vector3.UP)
+	line_node.scale = Vector3(1, 1, a.distance_to(b))
+	for k in 5:
+		var t := fmod(_time * 1.4 + k * 0.2, 1.0)
+		var drop := _hose.get_child(k) as Node3D
+		drop.position = a.lerp(b, t) + Vector3(0, sin(t * PI) * 0.3, 0)
+
+
+# --- Models -------------------------------------------------------------------
+
+static func _pad() -> Node3D:
+	var p := Node3D.new()
+	Kit.ground(p, Vector2(26, 12.5), Toon.CONCRETE, Vector3(-11, 0.06, -4.0), 0.1)
+	Kit.ground(p, Vector2(26, 0.3), Toon.WHITE, Vector3(-11, 0.1, 2.2), 0.1)
+	# Parking stripes for the queue.
+	for q in QUEUE:
+		Kit.ground(p, Vector2(0.18, 2.2), Toon.WHITE, q + Vector3(2.1, 0.1, 0), 0.1)
+	# Flower beds at the corners.
+	for x in [-23.0, 1.0]:
+		Kit.ground(p, Vector2(1.6, 1.6), Toon.DIRT, Vector3(x, 0.1, -9.0), 0.12)
+		var f := Kit.flowers(int(x))
+		f.position = Vector3(x, 0.1, -9.0)
+		p.add_child(f)
+	return p
+
+
+## Pump island; `canopy` 0 none, 1 small roof, 2 big branded roof with lights.
+static func _island(canopy: int) -> Node3D:
+	var n := Node3D.new()
+	Kit.box(n, Vector3(3.4, 0.25, 1.4), Toon.CONCRETE, Vector3(0, 0.12, 0))
+	var d := Kit.dispenser()
+	d.position = Vector3(0, 0.1, 0)
+	n.add_child(d)
+	for x in [-1.4, 1.4]:
+		Kit.cyl(n, 0.12, 0.9, Toon.YELLOW, Vector3(x, 0.55, 0.5), Vector3.ZERO, -1.0, 8)
+	if canopy >= 1:
+		var w := 5.5 if canopy == 1 else 8.0
+		for x in [-w / 2.0 + 0.3, w / 2.0 - 0.3]:
+			Kit.box(n, Vector3(0.28, 3.8, 0.28), Toon.WHITE, Vector3(x, 1.9, 0.6))
+		Kit.box(n, Vector3(w, 0.45, 4.6), Toon.WHITE, Vector3(0, 3.95, 1.0))
+		Kit.box(n, Vector3(w + 0.05, 0.22, 4.65), Toon.BRAND, Vector3(0, 3.85, 1.0))
+		if canopy == 2:
+			for x in [-2.5, 0.0, 2.5]:
+				Kit.part(n, Kit.box_mesh(Vector3(0.9, 0.06, 0.5)), Color("#FFF7C2"), Vector3(x, 3.7, 1.0), Vector3.ZERO, false, true)
+			Kit.box(n, Vector3(2.4, 0.8, 0.2), Toon.BRAND, Vector3(0, 4.6, 3.2))
+			Kit.box(n, Vector3(2.0, 0.5, 0.22), Toon.WHITE, Vector3(0, 4.6, 3.2))
+	return n
+
+
+## Roadside billboard; `big` 1..3 grows with customer traffic upgrades.
+static func _billboard(big: int) -> Node3D:
+	var b := Node3D.new()
+	var w := 2.6 + big * 0.9
+	var h := 1.6 + big * 0.4
+	for x in [-w / 3.0, w / 3.0]:
+		Kit.box(b, Vector3(0.2, 3.2 + big * 0.4, 0.2), Toon.METAL_DARK, Vector3(x, (3.2 + big * 0.4) / 2.0, 0))
+	var top := 3.2 + big * 0.4
+	Kit.box(b, Vector3(w, h, 0.25), Toon.BRAND, Vector3(0, top + h / 2.0 - 0.2, 0))
+	Kit.box(b, Vector3(w - 0.4, h - 0.4, 0.27), Toon.WHITE, Vector3(0, top + h / 2.0 - 0.2, 0))
+	# A cartoon drop of fuel and a big price on the board.
+	Kit.ball(b, 0.35 + big * 0.06, Toon.BRAND, Vector3(-w / 4.0, top + h / 2.0 - 0.2, 0.15))
+	Kit.box(b, Vector3(w / 2.4, 0.3, 0.29), Toon.BLACK, Vector3(w / 6.0, top + h / 2.0 - 0.1, 0))
+	Kit.box(b, Vector3(w / 3.0, 0.2, 0.29), Toon.RED, Vector3(w / 6.0, top + h / 2.0 - 0.5, 0))
+	if big >= 3:
+		for x in [-w / 3.0, 0.0, w / 3.0]:
+			Kit.part(b, Kit.sphere_mesh(0.12), Color("#FFF7C2"), Vector3(x, top + h - 0.1, 0.3), Vector3.ZERO, false, true)
+	return b

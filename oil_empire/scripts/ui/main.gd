@@ -30,6 +30,9 @@ var _safe_area: MarginContainer
 var _stack: Control
 
 
+## The shared 3D world all screens look at.
+var world: WorldHub
+
 func _ready() -> void:
 	theme = UITheme.build()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -38,6 +41,9 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+
+	world = WorldHub.new()
+	add_child(world)
 
 	_safe_area = MarginContainer.new()
 	_safe_area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -200,6 +206,7 @@ func show_screen(screen_id: String) -> void:
 	nav_bar.visible = screen_id != SCREEN_MENU and GameManager.booted
 	for key in nav_buttons:
 		nav_buttons[key].theme_type_variation = "NavButtonActive" if key == screen_id else "NavButton"
+	world.attract = screen_id == SCREEN_MENU
 	if screen_id == SCREEN_MENU:
 		menu.refresh()
 	if screen_id != SCREEN_MENU:

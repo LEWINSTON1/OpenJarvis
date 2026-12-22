@@ -16,6 +16,7 @@ var music_slider: HSlider
 var sfx_slider: HSlider
 var vibration_check: CheckButton
 var analytics_check: CheckButton
+var graphics_check: CheckButton
 
 
 func _init() -> void:
@@ -58,6 +59,10 @@ func _init() -> void:
 	vibration_check = _toggle(sound_card, "SETTINGS_VIBRATION", "vibration")
 
 	# Privacy
+	var graphics_card := _card(col, "SETTINGS_GRAPHICS")
+	graphics_check = _toggle(graphics_card, "SETTINGS_GRAPHICS_HIGH", "graphics_high")
+	graphics_card.add_child(UIFx.label("SETTINGS_GRAPHICS_HINT", "CaptionLabel", true))
+
 	var privacy_card := _card(col, "SETTINGS_PRIVACY")
 	analytics_check = _toggle(privacy_card, "SETTINGS_ANALYTICS", "analytics_consent")
 	privacy_card.add_child(UIFx.label("SETTINGS_ANALYTICS_HINT", "CaptionLabel", true))
@@ -144,6 +149,7 @@ func refresh() -> void:
 	sfx_slider.set_value_no_signal(float(Settings.get_value("sfx_volume")))
 	vibration_check.set_pressed_no_signal(bool(Settings.get_value("vibration")))
 	analytics_check.set_pressed_no_signal(bool(Settings.get_value("analytics_consent")))
+	graphics_check.set_pressed_no_signal(bool(Settings.get_value("graphics_high")))
 	for code in lang_buttons:
 		lang_buttons[code].theme_type_variation = "AccentButton" if code == LocalizationManager.current() else "GhostButton"
 	if SaveManager.last_save_unix > 0:

@@ -9,6 +9,9 @@ var station_cards: Array[StationCard] = []
 var buy_cards: Dictionary = {}
 
 
+## The 3D world seen from this screen's location.
+var world_view: WorldWindow
+
 func _init() -> void:
 	name = "Stations"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -22,7 +25,14 @@ func _init() -> void:
 		pad.add_theme_constant_override("margin_" + side, 22)
 	pad.add_theme_constant_override("margin_top", 24)
 	pad.add_theme_constant_override("margin_bottom", 24)
-	scroll.add_child(pad)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 0)
+	scroll.add_child(body)
+	world_view = WorldWindow.new("stations")
+	world_view.custom_minimum_size = Vector2(0, 380)
+	body.add_child(world_view)
+	body.add_child(pad)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 14)
