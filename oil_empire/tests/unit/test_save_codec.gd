@@ -76,3 +76,14 @@ func test_multi_step_migration() -> void:
 	assert_true(r["ok"])
 	assert_eq(calls, [0, 1])
 	assert_eq(r["data"]["b"], 2)
+
+
+func test_v1_save_migrates_to_current() -> void:
+	var v1 := {"state": {"cash": 42.0, "fuel_l": 10.0, "upgrade_levels": {"dispenser_speed": 2}}}
+	var r := SaveCodec.decode(SaveCodec.encode(v1, 1_700_000_000, 1))
+	assert_true(r["ok"], "migrated: %s" % r["error"])
+	var st: Dictionary = r["data"]["state"]
+	assert_almost(st["cash"], 42.0)
+	assert_eq(st["claimed_missions"], [])
+	assert_eq(st["last_active_unix"], 0)
+	assert_eq(r["saved_at"], 1_700_000_000, "envelope time kept for offline credit")

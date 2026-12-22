@@ -16,7 +16,7 @@ extends RefCounted
 ## never overwrites data it does not understand.
 
 const FORMAT_ID := "oil_empire_save"
-const CURRENT_VERSION := 1
+const CURRENT_VERSION := 2
 
 const E_PARSE := "parse_error"
 const E_FORMAT := "bad_format"
@@ -88,8 +88,24 @@ static func migrate(data: Dictionary, from_version: int, to_version: int, migrat
 	return {"ok": true, "data": current}
 
 
-## Migration table for released save versions. Version 1 is the first
-## released format, so there is nothing to migrate yet. When the format
-## changes: bump CURRENT_VERSION and add `old_version: Callable` here.
+## Migration table: version N -> Callable producing version N+1.
+## When the format changes: bump CURRENT_VERSION and add an entry here
+## (and a test in tests/unit/test_save_codec.gd).
 static func default_migrations() -> Dictionary:
-	return {}
+	return {1: migrate_v1_to_v2}
+
+
+## v1 (0.1.x) -> v2 (0.2.0): adds the activity clock and mission records.
+## last_active_unix = 0 means "unknown": the loader then uses the envelope's
+## saved_at time, so the first offline report after updating is correct.
+static func migrate_v1_to_v2(data: Dictionary) -> Dictionary:
+	var out := data.duplicate(true)
+	var st: Variant = out.get("state", {})
+	if not st is Dictionary:
+		st = {}
+	st["last_active_unix"] = 0
+	st["max_seen_unix"] = 0
+	if not st.get("claimed_missions") is Array:
+		st["claimed_missions"] = []
+	out["state"] = st
+	return out

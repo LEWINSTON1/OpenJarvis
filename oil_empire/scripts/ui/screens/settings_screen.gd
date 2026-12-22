@@ -1,7 +1,7 @@
 class_name SettingsScreen
 extends Control
-## Settings: language, manual save, progress reset, back to main menu.
-## (Audio settings arrive together with audio in Phase 2.)
+## Settings: language, sound, privacy, manual save, progress reset, back to
+## the main menu. Every control writes straight to Settings.
 
 signal reset_requested
 signal main_menu_requested
@@ -12,6 +12,10 @@ var save_button: Button
 var reset_button: Button
 var menu_button: Button
 var version_label: Label
+var music_slider: HSlider
+var sfx_slider: HSlider
+var vibration_check: CheckButton
+var analytics_check: CheckButton
 
 
 func _init() -> void:
@@ -47,6 +51,17 @@ func _init() -> void:
 		row.add_child(b)
 		lang_buttons[code] = b
 
+	# Sound
+	var sound_card := _card(col, "SETTINGS_SOUND")
+	music_slider = _slider(sound_card, "SETTINGS_MUSIC", "music_volume")
+	sfx_slider = _slider(sound_card, "SETTINGS_SFX", "sfx_volume")
+	vibration_check = _toggle(sound_card, "SETTINGS_VIBRATION", "vibration")
+
+	# Privacy
+	var privacy_card := _card(col, "SETTINGS_PRIVACY")
+	analytics_check = _toggle(privacy_card, "SETTINGS_ANALYTICS", "analytics_consent")
+	privacy_card.add_child(UIFx.label("SETTINGS_ANALYTICS_HINT", "CaptionLabel", true))
+
 	# Progress
 	var progress_card := _card(col, "SETTINGS_PROGRESS")
 	last_saved_label = UIFx.label("", "CaptionLabel", true)
@@ -67,6 +82,39 @@ func _init() -> void:
 	version_label = UIFx.label("", "CaptionLabel")
 	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(version_label)
+
+
+func _slider(parent: Control, key: String, setting: String) -> HSlider:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	parent.add_child(row)
+	var label := UIFx.label(key)
+	label.custom_minimum_size = Vector2(190, 0)
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.custom_minimum_size = Vector2(0, 56)
+	slider.value = float(Settings.get_value(setting))
+	slider.value_changed.connect(func(v: float) -> void: Settings.set_value(setting, v))
+	slider.drag_ended.connect(func(_c: bool) -> void:
+		if setting == "sfx_volume":
+			AudioManager.play_sfx("click"))
+	row.add_child(slider)
+	return slider
+
+
+func _toggle(parent: Control, key: String, setting: String) -> CheckButton:
+	var check := CheckButton.new()
+	check.text = key
+	check.custom_minimum_size = Vector2(0, 64)
+	check.button_pressed = bool(Settings.get_value(setting))
+	check.toggled.connect(func(on: bool) -> void: Settings.set_value(setting, on))
+	parent.add_child(check)
+	return check
 
 
 func _card(parent: Control, title_key: String) -> VBoxContainer:
@@ -92,6 +140,10 @@ func _notification(what: int) -> void:
 
 
 func refresh() -> void:
+	music_slider.set_value_no_signal(float(Settings.get_value("music_volume")))
+	sfx_slider.set_value_no_signal(float(Settings.get_value("sfx_volume")))
+	vibration_check.set_pressed_no_signal(bool(Settings.get_value("vibration")))
+	analytics_check.set_pressed_no_signal(bool(Settings.get_value("analytics_consent")))
 	for code in lang_buttons:
 		lang_buttons[code].theme_type_variation = "AccentButton" if code == LocalizationManager.current() else "GhostButton"
 	if SaveManager.last_save_unix > 0:

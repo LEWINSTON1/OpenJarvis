@@ -6,8 +6,9 @@ MENU_PLAY,Play,Играть
 MENU_NEW_GAME,New game,Новая игра
 MENU_SETTINGS,Settings,Настройки
 MENU_NEW_GAME_CONFIRM_TITLE,Start a new game?,Начать новую игру?
-MENU_NEW_GAME_CONFIRM_BODY,"Your current progress will be replaced by a new game. A copy of the current save is kept on this device.","Текущий прогресс будет заменён новой игрой. Копия текущего сохранения останется на устройстве."
+MENU_NEW_GAME_CONFIRM_BODY,Your current progress will be replaced by a new game. A copy of the current save is kept on this device.,Текущий прогресс будет заменён новой игрой. Копия текущего сохранения останется на устройстве.
 COMMON_CANCEL,Cancel,Отмена
+COMMON_OK,OK,OK
 COMMON_BACK,Back,Назад
 STAGE_LABEL,Stage {n},Этап {n}
 STAGE_1_NAME,Garage Owner,Владелец гаража
@@ -64,6 +65,59 @@ NOTIFY_SAVE_FAILED,Could not save progress,Не удалось сохранит�
 NOTIFY_RECOVERED,Save file was damaged and has been restored from a backup.,Файл сохранения был повреждён и восстановлен из резервной копии.
 NOTIFY_LOAD_FAILED,Save file could not be read. A new game was started; the damaged file was kept.,"Не удалось прочитать сохранение. Начата новая игра, повреждённый файл сохранён."
 NOTIFY_NEWER_VERSION,This save was made by a newer version of the game. Please update — saving is paused to protect it.,Сохранение создано более новой версией игры. Обновите игру — запись приостановлена для защиты данных.
-NOTIFY_UPGRADED,{name} upgraded to Lv. {level},"{name}: уровень {level}"
+NOTIFY_UPGRADED,{name} upgraded to Lv. {level},{name}: уровень {level}
 UNIT_LITERS,{value} L,{value} л
 UNIT_LPS,{value} L/s,{value} л/с
+UPG_TRAFFIC_NAME,Roadside sign,Придорожный щит
+UPG_TRAFFIC_DESC,A bigger sign brings more drivers to your pumps.,Большой щит привлекает больше водителей.
+UPG_EFFECT_ARRIVAL_RATE_BONUS,Customers: {cur} › {next},Клиенты: {cur} › {next}
+UPG_EFFECT_MAXED_ARRIVAL_RATE_BONUS,Customers: {cur},Клиенты: {cur}
+UPG_ATTENDANT_NAME,Fuel attendant,Заправщик
+UPG_ATTENDANT_DESC,Your first employee. Reorders fuel when the tank runs low.,"Первый сотрудник. Сам заказывает топливо, когда бак пустеет."
+UPG_EFFECT_AUTO_RESTOCK,Restocks below {cur} · {next},Закупка ниже {cur} · {next}
+UPG_EFFECT_MAXED_AUTO_RESTOCK,Restocks below {cur} · {next},Закупка ниже {cur} · {next}
+UPG_HIRE,Hire,Нанять
+UPG_HIRED,HIRED,НАНЯТ
+UNIT_PER_MIN,{value} / min,{value} / мин
+ATTENDANT_STATUS,Attendant on duty: refills the tank below {cur},Заправщик на смене: пополняет бак ниже {cur}
+STATS_WAGES,Wages paid,Выплачено зарплат
+NAV_MISSIONS,Missions,Задания
+MIS_TITLE,Missions,Задания
+MIS_SUMMARY,Completed: {done} of {total},Выполнено: {done} из {total}
+MIS_CURRENT_GOAL,Current goal,Текущая цель
+MIS_CLAIM,Claim,Забрать
+MIS_CLAIMED,Done,Готово
+MIS_REWARD,Reward: {cash},Награда: {cash}
+MIS_BUY_FUEL,Buy a batch of fuel,Купите партию топлива
+MIS_SERVE_5,Serve 5 customers,Обслужите 5 клиентов
+MIS_DISPENSER_1,Upgrade the dispenser,Улучшите колонку
+MIS_TANK_1,Expand the fuel tank,Расширьте бак
+MIS_REVENUE_1000,"Earn $1,000 in sales","Заработайте $1,000 на продажах"
+MIS_HIRE,Hire a fuel attendant,Наймите заправщика
+MIS_DISPENSER_6,Upgrade the dispenser to level 6,Улучшите колонку до 6 уровня
+MIS_TRAFFIC_1,Put up a roadside sign,Установите придорожный щит
+MIS_SERVE_250,Serve 250 customers,Обслужите 250 клиентов
+MIS_PROFIT_5000,"Make $5,000 profit","Получите $5,000 прибыли"
+NOTIFY_MISSION_REWARD,Reward collected: {cash},Награда получена: {cash}
+NOTIFY_MISSION_NOT_DONE,Mission not completed yet,Задание ещё не выполнено
+NOTIFY_MISSION_CLAIMED,Reward already collected,Награда уже получена
+OFFLINE_TITLE,Welcome back!,С возвращением!
+OFFLINE_BODY,Your garage kept working for {time}.,Ваш гараж работал без вас {time}.
+OFFLINE_DURATION,{h} h {m} min,{h} ч {m} мин
+OFFLINE_CAPPED,Offline earnings are limited to {h} hours.,Офлайн-доход ограничен {h} часами.
+OFFLINE_TANK_EMPTY,"The tank was empty, so nothing was sold. Hire an attendant to restock automatically.","Бак был пуст, продаж не было. Наймите заправщика, чтобы топливо закупалось само."
+OFFLINE_SOLD,Fuel sold,Продано топлива
+OFFLINE_REVENUE,Revenue,Выручка
+OFFLINE_FUEL_COST,Fuel purchases,Закупка топлива
+OFFLINE_WAGES,Wages,Зарплаты
+OFFLINE_NET,Net cash,Итого на счёт
+OFFLINE_COLLECT,Collect,Забрать
+SETTINGS_SOUND,Sound,Звук
+SETTINGS_MUSIC,Music,Музыка
+SETTINGS_SFX,Effects,Эффекты
+SETTINGS_VIBRATION,Vibration,Вибрация
+SETTINGS_PRIVACY,Privacy,Конфиденциальность
+SETTINGS_ANALYTICS,Share anonymous usage stats,Отправлять анонимную статистику
+SETTINGS_ANALYTICS_HINT,"Off by default. Only gameplay events, no personal data. Nothing is sent yet in this version.","По умолчанию выключено. Только игровые события, без личных данных. В этой версии ничего не отправляется."
+NOTIFY_HIRED,{name} hired,{name}: нанят
+UNIT_WAGE,{value}/min,{value}/мин

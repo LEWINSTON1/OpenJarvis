@@ -6,6 +6,12 @@ extends PanelContainer
 const EFFECT_FORMAT := {
 	"pump_rate_bonus": "UNIT_LPS",
 	"tank_capacity_bonus_l": "UNIT_LITERS",
+	"arrival_rate_bonus": "UNIT_PER_MIN",
+}
+## Icon per effect stat.
+const ICONS := {
+	"pump_rate_bonus": "dispenser", "tank_capacity_bonus_l": "tank",
+	"arrival_rate_bonus": "car", "auto_restock": "worker",
 }
 
 var upgrade_id: String
@@ -16,6 +22,10 @@ var effect_label: Label
 var req_label: Label
 var buy_button: Button
 var _icon_name: String
+
+
+static func icon_for(def: Dictionary) -> String:
+	return ICONS.get(str(def["effect"]["stat"]), "dispenser")
 
 
 func _init(id: String, icon_name: String) -> void:
@@ -76,7 +86,13 @@ func refresh() -> void:
 	level_label.text = tr("UPG_LEVEL").format({"level": lvl})
 	var stat := str(def["effect"]["stat"])
 	var cur := _stat_text(stat, lvl)
-	if maxed:
+	if stat == "auto_restock":
+		var params := {
+			"cur": "%d%%" % roundi(cfg.sub("employee", "restock_below_ratio") * 100.0),
+			"next": tr("UNIT_WAGE").format({"value": NumberFormat.money(cfg.sub("employee", "wage_per_min"))}),
+		}
+		effect_label.text = tr(("UPG_EFFECT_MAXED_" if maxed else "UPG_EFFECT_") + stat.to_upper()).format(params)
+	elif maxed:
 		effect_label.text = tr("UPG_EFFECT_MAXED_" + stat.to_upper()).format({"cur": cur})
 	else:
 		effect_label.text = tr("UPG_EFFECT_" + stat.to_upper()).format({"cur": cur, "next": _stat_text(stat, lvl + 1)})
@@ -85,10 +101,12 @@ func refresh() -> void:
 	if not missing.is_empty():
 		var other := cfg.get_upgrade(str(missing["upgrade"]))
 		req_label.text = tr("UPG_REQUIRES").format({"name": tr(other["name_key"]), "level": int(missing["level"])})
+	level_label.visible = int(def["max_level"]) > 1
 	if maxed:
-		buy_button.text = tr("UPG_MAX")
+		buy_button.text = tr(str(def.get("maxed_key", "UPG_MAX")))
 	else:
-		buy_button.text = "%s\n%s" % [tr("UPG_UPGRADE"), NumberFormat.money(Upgrades.next_cost(st, cfg, upgrade_id))]
+		var action := tr(str(def.get("action_key", "UPG_UPGRADE")))
+		buy_button.text = "%s\n%s" % [action, NumberFormat.money(Upgrades.next_cost(st, cfg, upgrade_id))]
 	buy_button.disabled = Upgrades.check(st, cfg, upgrade_id) != Upgrades.R_OK
 
 
@@ -105,6 +123,9 @@ func _stat_text(stat: String, at_level: int) -> String:
 		"tank_capacity_bonus_l":
 			value = cfg.num("base_tank_capacity_l") + total
 			return tr(EFFECT_FORMAT[stat]).format({"value": NumberFormat.compact(value)})
+		"arrival_rate_bonus":
+			value = 60.0 / cfg.num("customer_interval_s") * (1.0 + total)
+			return tr(EFFECT_FORMAT[stat]).format({"value": "%.1f" % value})
 	return str(total)
 
 

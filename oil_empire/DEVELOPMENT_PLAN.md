@@ -32,7 +32,7 @@ Status date: 2026-12-21 · Current phase: **Phase 1 (complete, see "Phase 1 exit
 
 Every phase ends with: full test run, headless smoke run, a rendered screenshot check, README/CHANGELOG/TODO update.
 
-### Phase 1 — Foundation & Garage (this phase)
+### Phase 1 — Foundation & Garage ✅
 - Project skeleton, folder structure, autoloads, theme, localization pipeline (EN/RU CSV).
 - Data-driven config (`data/economy/garage.json`, `data/upgrades/garage_upgrades.json`).
 - Pure domain modules: `GameState`, `Economy`, `Upgrades`, `GarageSim`, `SaveCodec`.
@@ -41,7 +41,7 @@ Every phase ends with: full test run, headless smoke run, a rendered screenshot 
 - Versioned, checksummed, atomic save with backup + corruption recovery; save on pause/exit/autosave.
 - Automated unit + integration + UI-flow tests.
 
-### Phase 2 — Stage 1 completion & Offline progression
+### Phase 2 — Stage 1 completion & Offline progression ✅
 - First employee (automation of fuel purchase at a threshold), customer traffic upgrade.
 - `OfflineManager`: analytic (closed-form) offline simulation, 8 h cap, time-jump protection, offline summary screen.
 - Audio bus layout, button/upgrade/cash SFX, ambient loop, music & SFX volume settings.

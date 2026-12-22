@@ -14,6 +14,8 @@ var warning_label: Label
 var buy_batch_button: Button
 var fill_button: Button
 var upgrade_cards: Array[UpgradeCard] = []
+var goal_card: MissionCard
+var attendant_label: Label
 var stat_values: Dictionary = {}
 var content: VBoxContainer
 
@@ -78,11 +80,12 @@ func _init() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 14)
 	pad.add_child(content)
+	goal_card = MissionCard.new("", true)
+	content.add_child(goal_card)
 	_build_fuel_card()
 	content.add_child(UIFx.label("UPGRADES_TITLE", "SectionLabel"))
 	for def in GameManager.config.upgrades:
-		var icon := "dispenser" if str(def["effect"]["stat"]) == "pump_rate_bonus" else "tank"
-		var card := UpgradeCard.new(str(def["id"]), icon)
+		var card := UpgradeCard.new(str(def["id"]), UpgradeCard.icon_for(def))
 		upgrade_cards.append(card)
 		content.add_child(card)
 	_build_stats_card()
@@ -101,6 +104,9 @@ func _build_fuel_card() -> void:
 	head.add_child(UIFx.label("FUEL_SUPPLY_TITLE", "SectionLabel"))
 	prices_label = UIFx.label("", "CaptionLabel", true)
 	col.add_child(prices_label)
+	attendant_label = UIFx.label("", "CaptionLabel", true)
+	attendant_label.add_theme_color_override("font_color", UITheme.SUCCESS)
+	col.add_child(attendant_label)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	col.add_child(row)
@@ -125,7 +131,7 @@ func _build_stats_card() -> void:
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 10)
 	card.add_child(grid)
-	for key in ["STATS_SERVED", "STATS_LOST", "STATS_SOLD", "STATS_PROFIT"]:
+	for key in ["STATS_SERVED", "STATS_LOST", "STATS_SOLD", "STATS_WAGES", "STATS_PROFIT"]:
 		var name_label := UIFx.label(key, "CaptionLabel", true)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(name_label)
@@ -174,4 +180,8 @@ func refresh() -> void:
 	stat_values["STATS_SERVED"].text = NumberFormat.compact(st.stat("customers_served"))
 	stat_values["STATS_LOST"].text = NumberFormat.compact(st.stat("customers_lost"))
 	stat_values["STATS_SOLD"].text = tr("UNIT_LITERS").format({"value": NumberFormat.compact(st.stat("liters_sold"))})
-	stat_values["STATS_PROFIT"].text = NumberFormat.money(st.stat("lifetime_profit"))
+	stat_values["STATS_WAGES"].text = NumberFormat.money(st.stat("wages_paid"))
+	stat_values["STATS_PROFIT"].text = NumberFormat.money(st.stat("lifetime_profit") - st.stat("wages_paid"))
+	attendant_label.visible = Staff.is_hired(st, cfg)
+	attendant_label.text = tr("ATTENDANT_STATUS").format({
+		"cur": "%d%%" % roundi(cfg.sub("employee", "restock_below_ratio") * 100.0)})

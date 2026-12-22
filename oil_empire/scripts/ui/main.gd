@@ -5,11 +5,14 @@ extends Control
 
 const SCREEN_MENU := "menu"
 const SCREEN_HOME := "home"
+const SCREEN_MISSIONS := "missions"
 const SCREEN_SETTINGS := "settings"
 
 var menu: MainMenuScreen
 var game_screen: GameScreen
 var settings_screen: SettingsScreen
+var missions_screen: MissionsScreen
+var missions_badge: Label
 var nav_bar: PanelContainer
 var nav_buttons: Dictionary = {}
 var toast: Toast
@@ -47,6 +50,8 @@ func _ready() -> void:
 	_stack.add_child(menu)
 	game_screen = GameScreen.new()
 	_stack.add_child(game_screen)
+	missions_screen = MissionsScreen.new()
+	_stack.add_child(missions_screen)
 	settings_screen = SettingsScreen.new()
 	settings_screen.reset_requested.connect(_on_reset)
 	settings_screen.main_menu_requested.connect(func() -> void: show_screen(SCREEN_MENU))
@@ -62,6 +67,11 @@ func _ready() -> void:
 	GameManager.action_failed.connect(_on_action_failed)
 	GameManager.load_notice.connect(_on_load_notice)
 	GameManager.upgrade_purchased.connect(_on_upgrade_purchased)
+	GameManager.mission_claimed.connect(_on_mission_claimed)
+	GameManager.offline_report.connect(_on_offline_report)
+	GameManager.resources_changed.connect(_refresh_badge)
+	GameManager.customer_served.connect(func(_i: int, _l: float, _r: float) -> void: AudioManager.play_sfx("cash"))
+	GameManager.fuel_purchased.connect(func(_l: float, _c: float) -> void: AudioManager.play_sfx("pour"))
 	SaveManager.save_failed.connect(func(_e: String) -> void: notify("NOTIFY_SAVE_FAILED"))
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
@@ -74,7 +84,8 @@ func _build_nav() -> PanelContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	bar.add_child(row)
-	for entry in [[SCREEN_HOME, "home", "NAV_HOME"], [SCREEN_SETTINGS, "settings", "NAV_SETTINGS"]]:
+	for entry in [[SCREEN_HOME, "home", "NAV_HOME"], [SCREEN_MISSIONS, "missions", "NAV_MISSIONS"],
+			[SCREEN_SETTINGS, "settings", "NAV_SETTINGS"]]:
 		var b := UIFx.button(entry[2], "NavButton")
 		b.icon = UIFx.icon(entry[1])
 		b.expand_icon = true
@@ -91,7 +102,23 @@ func _build_nav() -> PanelContainer:
 				show_screen(target))
 		row.add_child(b)
 		nav_buttons[target] = b
+	# Badge with the number of rewards waiting on the Missions tab.
+	missions_badge = Label.new()
+	missions_badge.theme_type_variation = "BadgeLabel"
+	missions_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	missions_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	missions_badge.custom_minimum_size = Vector2(34, 34)
+	missions_badge.position = Vector2(8, 6)
+	missions_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	missions_badge.visible = false
+	nav_buttons[SCREEN_MISSIONS].add_child(missions_badge)
 	return bar
+
+
+func _refresh_badge() -> void:
+	var n := Missions.claimable_count(GameManager.state, GameManager.config) if GameManager.booted else 0
+	missions_badge.visible = n > 0
+	missions_badge.text = str(n)
 
 
 func show_screen(screen_id: String) -> void:
@@ -101,12 +128,17 @@ func show_screen(screen_id: String) -> void:
 	menu.visible = screen_id == SCREEN_MENU
 	game_screen.visible = screen_id == SCREEN_HOME
 	settings_screen.visible = screen_id == SCREEN_SETTINGS
+	missions_screen.visible = screen_id == SCREEN_MISSIONS
 	nav_bar.visible = screen_id != SCREEN_MENU and GameManager.booted
 	for key in nav_buttons:
 		nav_buttons[key].theme_type_variation = "NavButtonActive" if key == screen_id else "NavButton"
 	if screen_id == SCREEN_MENU:
 		menu.refresh()
-	var shown: Control = {SCREEN_MENU: menu, SCREEN_HOME: game_screen, SCREEN_SETTINGS: settings_screen}[screen_id]
+	if screen_id != SCREEN_MENU:
+		AudioManager.start_background()
+	_refresh_badge()
+	var shown: Control = {SCREEN_MENU: menu, SCREEN_HOME: game_screen, SCREEN_SETTINGS: settings_screen,
+		SCREEN_MISSIONS: missions_screen}[screen_id]
 	UIFx.fade_in(shown, 0.18)
 
 
@@ -142,9 +174,11 @@ func _on_reset() -> void:
 
 
 func _on_action_failed(reason: String) -> void:
+	AudioManager.play_sfx("error")
 	var keys := {
 		Economy.R_NO_CASH: "NOTIFY_NO_CASH", Economy.R_TANK_FULL: "NOTIFY_TANK_FULL",
 		Upgrades.R_LOCKED: "NOTIFY_LOCKED", Upgrades.R_MAX_LEVEL: "NOTIFY_MAX_LEVEL",
+		Missions.R_NOT_DONE: "NOTIFY_MISSION_NOT_DONE", Missions.R_CLAIMED: "NOTIFY_MISSION_CLAIMED",
 	}
 	notify(keys.get(reason, "NOTIFY_INVALID"))
 
@@ -154,8 +188,46 @@ func _on_load_notice(code: String) -> void:
 	notify(keys.get(code, "NOTIFY_LOAD_FAILED"))
 
 
+func _on_mission_claimed(_id: String, cash: float) -> void:
+	AudioManager.play_sfx("reward")
+	notify("NOTIFY_MISSION_REWARD", {"cash": NumberFormat.money(cash)})
+
+
+## The latest offline dialog, if one is open (a newer report replaces it).
+var offline_dialog: InfoDialog
+
+
+func _on_offline_report(r: Dictionary, show: bool) -> void:
+	if not show:
+		return
+	if is_instance_valid(offline_dialog):
+		offline_dialog.queue_free()
+	var minutes := int(float(r["seconds"]) / 60.0)
+	var duration := tr("OFFLINE_DURATION").format({"h": minutes / 60, "m": minutes % 60})
+	var body := tr("OFFLINE_BODY").format({"time": duration})
+	if r.get("capped", false):
+		body += "\n" + tr("OFFLINE_CAPPED").format({"h": int(GameManager.config.sub("offline", "max_hours"))})
+	var rows := [
+		[tr("OFFLINE_SOLD"), tr("UNIT_LITERS").format({"value": NumberFormat.compact(r["liters_sold"])})],
+		[tr("OFFLINE_REVENUE"), NumberFormat.money(r["revenue"])],
+	]
+	if float(r["fuel_cost"]) > 0.0:
+		rows.append([tr("OFFLINE_FUEL_COST"), "-" + NumberFormat.money(r["fuel_cost"])])
+	if float(r["wages"]) > 0.0:
+		rows.append([tr("OFFLINE_WAGES"), "-" + NumberFormat.money(r["wages"])])
+	rows.append([tr("OFFLINE_NET"), NumberFormat.money(r["net_cash"])])
+	if float(r["liters_sold"]) <= 0.0:
+		body += "\n" + tr("OFFLINE_TANK_EMPTY")
+	offline_dialog = InfoDialog.new(tr("OFFLINE_TITLE"), body, rows, "OFFLINE_COLLECT")
+	offline_dialog.closed.connect(func() -> void: AudioManager.play_sfx("cash"))
+	add_child(offline_dialog)
+
+
 func _on_upgrade_purchased(id: String, level: int) -> void:
-	notify("NOTIFY_UPGRADED", {"name": tr(GameManager.config.get_upgrade(id)["name_key"]), "level": level})
+	AudioManager.play_sfx("upgrade")
+	var def := GameManager.config.get_upgrade(id)
+	var key := "NOTIFY_HIRED" if def.get("category") == "employees" else "NOTIFY_UPGRADED"
+	notify(key, {"name": tr(def["name_key"]), "level": level})
 
 
 ## Android back button / desktop Escape: go up one level, quit from menu.
@@ -174,11 +246,16 @@ func _go_back() -> void:
 		if child is ConfirmDialog:
 			child.cancel_button.pressed.emit()
 			return
+		if child is InfoDialog and not child.is_queued_for_deletion():
+			child.ok_button.pressed.emit()
+			return
 	match current:
 		SCREEN_SETTINGS:
 			show_screen(_settings_return if (_settings_return != SCREEN_HOME or GameManager.booted) else SCREEN_MENU)
 		SCREEN_HOME:
 			show_screen(SCREEN_MENU)
+		SCREEN_MISSIONS:
+			show_screen(SCREEN_HOME)
 		SCREEN_MENU:
 			GameManager.save_now()
 			get_tree().quit()

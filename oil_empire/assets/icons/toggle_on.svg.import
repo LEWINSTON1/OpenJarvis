@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bumeuku0cyh1u"
-path="res://.godot/imported/05c_toast_short_ru.png-d256506a9898566a191b41d7d7bbd4bc.ctex"
+uid="uid://btmjxdlnaq328"
+path="res://.godot/imported/toggle_on.svg-33a1d3f74448849a64685381b8dd1761.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/screenshots/05c_toast_short_ru.png"
-dest_files=["res://.godot/imported/05c_toast_short_ru.png-d256506a9898566a191b41d7d7bbd4bc.ctex"]
+source_file="res://assets/icons/toggle_on.svg"
+dest_files=["res://.godot/imported/toggle_on.svg-33a1d3f74448849a64685381b8dd1761.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

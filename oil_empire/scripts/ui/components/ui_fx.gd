@@ -10,6 +10,15 @@ static func press_feedback(button: Control) -> void:
 	button.resized.connect(func() -> void: button.pivot_offset = button.size * 0.5)
 	button.button_down.connect(func() -> void: _scale_to(button, 0.96, 0.06))
 	button.button_up.connect(func() -> void: _scale_to(button, 1.0, 0.12))
+	if button is BaseButton:
+		(button as BaseButton).pressed.connect(tap_feedback)
+
+
+## Click sound and a short vibration (when enabled) for a tap.
+static func tap_feedback() -> void:
+	AudioManager.play_sfx("click")
+	if bool(Settings.get_value("vibration")) and OS.has_feature("mobile"):
+		Input.vibrate_handheld(12)
 
 
 ## Quick "pop" used when a value increases or an upgrade lands.

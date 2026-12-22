@@ -5,28 +5,61 @@ extends Node
 signal changed(key: String)
 
 const PATH := "user://settings.cfg"
+const DEFAULTS := {
+	"language": "",            # "" = follow the device language
+	"music_volume": 0.5,       # 0..1
+	"sfx_volume": 0.8,         # 0..1
+	"vibration": true,
+	"analytics_consent": false,
+}
 
-## "" = not chosen yet (LocalizationManager then follows the device locale).
-var language := ""
+var path := PATH
+var _values: Dictionary = DEFAULTS.duplicate()
+
+## Kept for existing callers: the chosen language code.
+var language: String:
+	get: return str(_values["language"])
 
 
 func _ready() -> void:
+	load_from_disk()
+
+
+func load_from_disk() -> void:
+	_values = DEFAULTS.duplicate()
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) == OK:
-		language = str(cfg.get_value("general", "language", ""))
+	if cfg.load(path) != OK:
+		return
+	for key in DEFAULTS:
+		var v: Variant = cfg.get_value("general", key, DEFAULTS[key])
+		if typeof(v) == typeof(DEFAULTS[key]) or (DEFAULTS[key] is float and v is int):
+			_values[key] = v
+	for key in ["music_volume", "sfx_volume"]:
+		_values[key] = clampf(float(_values[key]), 0.0, 1.0)
+
+
+func get_value(key: String) -> Variant:
+	return _values.get(key, DEFAULTS.get(key))
+
+
+func set_value(key: String, value: Variant) -> void:
+	if not DEFAULTS.has(key) or _values[key] == value:
+		return
+	if DEFAULTS[key] is float:
+		value = clampf(float(value), 0.0, 1.0)
+	_values[key] = value
+	_store()
+	changed.emit(key)
 
 
 func set_language(code: String) -> void:
-	if code == language:
-		return
-	language = code
-	_store()
-	changed.emit("language")
+	set_value("language", code)
 
 
 func _store() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("general", "language", language)
-	var err := cfg.save(PATH)
+	for key in _values:
+		cfg.set_value("general", key, _values[key])
+	var err := cfg.save(path)
 	if err != OK:
 		push_warning("Settings: could not save (%d)" % err)

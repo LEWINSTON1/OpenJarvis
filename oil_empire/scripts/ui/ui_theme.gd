@@ -74,6 +74,34 @@ static func build() -> Theme:
 	_button_variation(t, "NavButtonActive", Color(PRIMARY, 0.1), Color(PRIMARY, 0.14), Color(PRIMARY, 0.18), PRIMARY)
 	t.set_font_size("font_size", "NavButtonActive", FS_CAPTION)
 
+	# Badge (e.g. rewards waiting on the Missions tab)
+	_label_variation(t, "BadgeLabel", FS_CAPTION - 4, Color.WHITE)
+	t.set_stylebox("normal", "BadgeLabel", _flat(DANGER, 17))
+
+	# Sliders / toggles
+	var track := _flat(LINE, 6)
+	track.content_margin_top = 6
+	track.content_margin_bottom = 6
+	var track_fill := _flat(ACCENT, 6)
+	track_fill.content_margin_top = 6
+	track_fill.content_margin_bottom = 6
+	t.set_stylebox("slider", "HSlider", track)
+	t.set_stylebox("grabber_area", "HSlider", track_fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", track_fill)
+	t.set_color("font_color", "CheckButton", INK)
+	t.set_color("font_hover_color", "CheckButton", INK)
+	t.set_color("font_pressed_color", "CheckButton", INK)
+	t.set_color("font_hover_pressed_color", "CheckButton", INK)
+	t.set_color("font_focus_color", "CheckButton", INK)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		t.set_stylebox(state, "CheckButton", StyleBoxEmpty.new())
+	var on: Texture2D = load("res://assets/icons/toggle_on.svg")
+	var off: Texture2D = load("res://assets/icons/toggle_off.svg")
+	for icon in ["checked", "checked_mirrored", "checked_disabled", "checked_disabled_mirrored"]:
+		t.set_icon(icon, "CheckButton", on)
+	for icon in ["unchecked", "unchecked_mirrored", "unchecked_disabled", "unchecked_disabled_mirrored"]:
+		t.set_icon(icon, "CheckButton", off)
+
 	# Progress bars
 	var bg := _flat(LINE, 8)
 	bg.set_content_margin_all(0)

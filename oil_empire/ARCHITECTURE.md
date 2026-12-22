@@ -7,8 +7,9 @@ Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 referen
 ```
 ┌──────────────────────────── Presentation (scripts/ui) ───────────────────────────┐
 │ main.gd (root, navigation, toasts, back button, safe area)                        │
-│ screens/  MainMenuScreen · GameScreen · SettingsScreen                            │
-│ components/ ResourceCounter · UpgradeCard · ConfirmDialog · Toast · UIFx          │
+│ screens/  MainMenuScreen · GameScreen · MissionsScreen · SettingsScreen           │
+│ components/ ResourceCounter · UpgradeCard · MissionCard · ConfirmDialog ·         │
+│             InfoDialog · Toast · UIFx                                             │
 │ garage/   GarageView (isometric scene) · Iso (projection & primitives)            │
 │ ui_theme.gd (palette, type scale, Theme + type variations)                        │
 └───────────────▲─────────────── signals ───────────────┬──────── action calls ────┘
@@ -18,29 +19,35 @@ Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 referen
 │ SaveManager  — atomic/verified/backed-up persistence                              │
 │ LocalizationManager — active language, runtime switching                          │
 │ Settings     — player preferences (separate from progress)                        │
+│ AudioManager — Music/SFX buses, volumes from Settings, SFX pool                   │
+│ AnalyticsManager — consent-gated, allow-listed events, pluggable backend          │
 └───────────────▲───────────────────────────────────────┬───────────────────────────┘
                 │ pure function calls                    │
 ┌──────────────────────────── Domain (pure, RefCounted, unit-tested) ───────────────┐
 │ core/       GameConfig (data loading + validation) · GameState (plain data)       │
 │ economy/    Economy   (prices, purchases, sales, sanitizing, formulas)            │
+│ economy/    Staff     (attendant wages + auto-restock)                            │
 │ progression/Upgrades  (cost, prerequisites, purchase, effect aggregation)         │
+│ progression/Missions  (progress from state, claim-once rewards)                   │
 │ production/ GarageSim (deterministic customer/dispenser simulation)               │
+│ production/ OfflineProgress (closed-form time away, clock-tamper guards)          │
 │ systems/    SaveCodec (envelope, checksum, versions, migrations) · NumberFormat   │
 └───────────────────────────────────────────────────────────────────────────────────┘
                 ▲
                 │ JSON
-          data/ economy/garage.json · upgrades/garage_upgrades.json · localization/strings.csv
+          data/ economy/garage.json · upgrades/garage_upgrades.json · missions/tutorial.json
+                · localization/strings.csv
 ```
 
 Rules:
 * Domain classes never touch nodes, signals, files (except `GameConfig` reading `res://data`) or the clock. All take `(state, config, …)` explicitly → deterministic and testable headless.
 * UI never mutates `GameState`; it calls `GameManager` actions and listens to its signals.
 * Balance numbers live only in `data/`. Strings live only in `strings.csv`.
-* Autoloads are limited to true global services (4 in Phase 1).
+* Autoloads are limited to true global services (6 as of Phase 2).
 
 ## Mapping to the specified managers
 
-| Spec manager | Phase 1 implementation | Status |
+| Spec manager | Implementation | Status |
 |---|---|---|
 | GameManager | `GameManager` autoload | ✅ |
 | EconomyManager | `Economy` (pure) driven by `GameManager` | ✅ (single-currency) |
@@ -48,10 +55,13 @@ Rules:
 | UpgradeManager | `Upgrades` (pure) + `UpgradeCard` | ✅ |
 | SaveManager | `SaveManager` autoload + `SaveCodec` | ✅ |
 | LocalizationManager | `LocalizationManager` autoload | ✅ |
-| OfflineManager | — | Phase 2 |
-| ProgressionManager / MissionManager / AchievementManager | — | Phases 2–3 |
+| OfflineManager | `OfflineProgress` (pure) driven by `GameManager` | ✅ (garage) |
+| MissionManager | `Missions` (pure) + `MissionCard` / `MissionsScreen` | ✅ tutorial; daily missions in Phase 3 |
+| AnalyticsManager | `AnalyticsManager` autoload | ✅ layer; no provider until Phase 6 |
+| ProgressionManager / AchievementManager | — | Phase 3 |
 | ResearchManager / PrestigeManager | — | Phase 5 |
-| AdsManager / BillingManager / AnalyticsManager | — | Phase 6 (behind interfaces with no-op backends) |
+| AdsManager / BillingManager | — | Phase 6 |
+| (audio) | `AudioManager` autoload | ✅ |
 
 New managers will follow the same split: pure rules class + (only if global) a thin autoload facade.
 
@@ -61,6 +71,8 @@ New managers will follow the same split: pure rules class + (only if global) a t
 * `GarageSim.step` splits each step at customer-arrival instants, so results are independent of step size (tested: 0.1 s vs 0.5 s steps give identical results).
 * Each step is bounded (`MAX_ITERATIONS = 64` events) → no infinite loops even with corrupt config or huge deltas.
 * The simulation is deterministic (demand follows a configured pattern, no RNG), which keeps saves reproducible and allows a closed-form offline calculation in Phase 2.
+* Each tick runs `Staff.step` (wage, auto-restock) before `GarageSim.step`.
+* Time away: `GameManager` compares the wall clock with `GameState.last_active_unix` every frame and on load; gaps go to `OfflineProgress` (closed form) instead of being simulated. A real absence is saved immediately after it is credited, so a crash or reload cannot pay it twice. `GameManager.clock` is injectable for tests.
 * `step()` returns events (`arrived`, `service_started`, `served`, `lost`) that `GameManager` re-emits as signals; `GarageView` animates cars purely from these events and can rebuild itself from state (`reconcile()`).
 
 ## Persistence

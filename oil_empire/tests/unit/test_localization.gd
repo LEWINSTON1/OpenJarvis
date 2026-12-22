@@ -40,7 +40,7 @@ func test_placeholders_match_between_languages() -> void:
 
 func test_keys_referenced_in_code_exist() -> void:
 	var keys := _keys()
-	var rx := RegEx.create_from_string("\"((?:MENU|COMMON|STAGE|HUD|FUEL|BTN|UPG|STATS|NAV|SETTINGS|LANG|NOTIFY|UNIT|GAME)_[A-Z0-9_]+)\"")
+	var rx := RegEx.create_from_string("\"((?:MENU|COMMON|STAGE|HUD|FUEL|BTN|UPG|STATS|NAV|SETTINGS|LANG|NOTIFY|UNIT|GAME|MIS|OFFLINE|ATTENDANT)_[A-Z0-9_]+)\"")
 	var missing: Array[String] = []
 	for dir in CODE_DIRS:
 		for path in _files(dir):
@@ -52,6 +52,20 @@ func test_keys_referenced_in_code_exist() -> void:
 				if not keys.has(key) and not missing.has(key):
 					missing.append(key)
 	assert_eq(missing, [] as Array[String], "undefined translation keys")
+
+
+func test_keys_referenced_in_data_exist() -> void:
+	var keys := _keys()
+	var cfg := GameConfig.load_default()
+	var missing: Array[String] = []
+	for def in cfg.upgrades:
+		for field in ["name_key", "desc_key", "action_key", "maxed_key"]:
+			if def.has(field) and not keys.has(str(def[field])):
+				missing.append(str(def[field]))
+	for m in cfg.missions:
+		if not keys.has(str(m["title_key"])):
+			missing.append(str(m["title_key"]))
+	assert_eq(missing, [] as Array[String], "undefined keys in data files")
 
 
 func test_effect_keys_exist_for_every_stat() -> void:

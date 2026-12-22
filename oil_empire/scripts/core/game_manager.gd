@@ -2,8 +2,8 @@ extends Node
 ## Autoload "GameManager": owns the live GameState and drives the
 ## simulation with a fixed time step. It is the single facade the UI talks
 ## to: UI calls the action methods below and listens to signals; it never
-## mutates GameState directly. Domain rules live in Economy, Upgrades and
-## GarageSim (pure classes, unit-tested).
+## mutates GameState directly. Domain rules live in Economy, Upgrades,
+## Staff, GarageSim, OfflineProgress and Missions (pure classes, unit-tested).
 
 signal game_started
 signal resources_changed
@@ -12,16 +12,21 @@ signal customer_service_started(customer_id: int)
 signal customer_served(customer_id: int, liters: float, revenue: float)
 signal customer_lost(customer_id: int, reason: String)
 signal fuel_purchased(liters: float, cost: float)
+signal auto_restocked(liters: float, cost: float)
 signal upgrade_purchased(upgrade_id: String, new_level: int)
-## reason is a reason code from Economy/Upgrades (e.g. "no_cash").
+signal mission_claimed(mission_id: String, cash: float)
+## Emitted after time away was credited (see OfflineProgress.compute).
+## `show` is false for short gaps (e.g. a few seconds in the background).
+signal offline_report(result: Dictionary, show: bool)
+## reason is a reason code from Economy/Upgrades/Missions (e.g. "no_cash").
 signal action_failed(reason: String)
 ## Emitted after boot when the save needed attention:
 ## "recovered_from_backup", "load_failed", "newer_version".
 signal load_notice(code: String)
 
 const FIXED_STEP := 0.1
-## Frames longer than this (e.g. after a hitch) are not fully simulated;
-## long absences are handled by the offline system (Phase 2).
+## Frames longer than this are not simulated step by step; longer gaps in
+## wall-clock time are credited by OfflineProgress instead.
 const MAX_FRAME_DELTA := 0.5
 const AUTOSAVE_INTERVAL_S := 30.0
 
@@ -31,6 +36,8 @@ var state: GameState
 ## so a fresh blank state can never overwrite an existing save.
 var booted := false
 var running := false
+## Overridable clock (tests): returns unix seconds.
+var clock := func() -> int: return int(Time.get_unix_time_from_system())
 
 var _accum := 0.0
 var _autosave_timer := 0.0
@@ -52,11 +59,17 @@ func has_save() -> bool:
 	return SaveManager.has_save()
 
 
-## Loads the saved game (or starts a new one when none exists).
+## Loads the saved game (or starts a new one when none exists) and credits
+## the time spent away.
 func continue_game() -> void:
 	var r: Dictionary = SaveManager.load_game()
+	var loaded := false
 	if r["ok"]:
 		state = GameState.from_dict(r["data"].get("state", {}), config)
+		loaded = true
+		if state.last_active_unix <= 0:  # saves from v0.1 kept the time only in the envelope
+			state.last_active_unix = int(r.get("saved_at", 0))
+			state.max_seen_unix = maxi(state.max_seen_unix, state.last_active_unix)
 		if r["source"] == "backup":
 			load_notice.emit.call_deferred("recovered_from_backup")
 	else:
@@ -66,6 +79,8 @@ func continue_game() -> void:
 		elif not str(r["error"]).is_empty():
 			load_notice.emit.call_deferred("load_failed")
 	_begin()
+	if loaded:
+		_credit_time_away(-1.0)
 
 
 ## Starts over. The previous save is archived first, never silently lost.
@@ -82,6 +97,7 @@ func _begin() -> void:
 	_accum = 0.0
 	_autosave_timer = 0.0
 	_income_log.clear()
+	AnalyticsManager.track("session_start")
 	game_started.emit()
 	resources_changed.emit()
 
@@ -89,6 +105,9 @@ func _begin() -> void:
 func _process(delta: float) -> void:
 	if not running:
 		return
+	# Gaps in wall-clock time (app in background, frozen browser tab) are
+	# credited in closed form instead of being lost.
+	_credit_time_away(config.sub("offline", "live_gap_seconds"))
 	_accum += minf(delta, MAX_FRAME_DELTA)
 	var stepped := false
 	while _accum >= FIXED_STEP:
@@ -101,6 +120,27 @@ func _process(delta: float) -> void:
 	if _autosave_timer >= AUTOSAVE_INTERVAL_S:
 		_autosave_timer = 0.0
 		save_now()
+
+
+## Credits time since the game last ran; then marks it active now.
+## min_seconds < 0 uses the configured minimum for a real absence.
+func _credit_time_away(min_seconds: float) -> void:
+	var now: int = clock.call()
+	var e := OfflineProgress.elapsed(state, config, now, min_seconds)
+	if float(e["seconds"]) > 0.0:
+		var result := OfflineProgress.compute(state, config, e["seconds"])
+		result["capped"] = e["capped"]
+		OfflineProgress.apply(state, config, result)
+		var show := float(e["seconds"]) >= config.sub("offline", "min_seconds")
+		if show:
+			AnalyticsManager.track("offline_reward", {"minutes": int(float(e["seconds"]) / 60.0)})
+		OfflineProgress.mark_active(state, now)
+		if show:
+			save_now()  # credited once: a crash or reload must not pay it again
+		offline_report.emit(result, show)
+		resources_changed.emit()
+		game_started.emit()  # visual state (queue, cars) was reset
+	OfflineProgress.mark_active(state, now)
 
 
 ## Advances the simulation by `seconds` in fixed steps (tests, tools).
@@ -116,6 +156,8 @@ func advance(seconds: float) -> void:
 func _tick(dt: float) -> void:
 	_clock += dt
 	state.play_time_s += dt
+	for ev in Staff.step(state, config, dt):
+		auto_restocked.emit(ev["liters"], ev["cost"])
 	for ev in GarageSim.step(state, config, dt):
 		match ev["type"]:
 			GarageSim.EV_ARRIVED:
@@ -179,7 +221,28 @@ func purchase_upgrade(upgrade_id: String) -> bool:
 	if not r["ok"]:
 		action_failed.emit(r["reason"])
 		return false
+	if state.stat("upgrades_bought") <= 1.0:
+		AnalyticsManager.track("first_upgrade", {"upgrade": upgrade_id})
+	AnalyticsManager.track("upgrade_purchased", {"upgrade": upgrade_id, "level": r["level"]})
+	if upgrade_id == "fuel_attendant":
+		AnalyticsManager.track("first_employee")
 	upgrade_purchased.emit(upgrade_id, r["level"])
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+func claim_mission(mission_id: String) -> bool:
+	if not booted:
+		return false
+	var r := Missions.claim(state, config, mission_id)
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	AnalyticsManager.track("tutorial_mission_claimed", {"mission": mission_id})
+	if Missions.current(state, config).is_empty():
+		AnalyticsManager.track("tutorial_complete")
+	mission_claimed.emit(mission_id, r["cash"])
 	resources_changed.emit()
 	save_now()
 	return true
@@ -190,12 +253,15 @@ func purchase_upgrade(upgrade_id: String) -> bool:
 func save_now() -> bool:
 	if not booted:
 		return false
+	OfflineProgress.mark_active(state, clock.call())
 	return SaveManager.save_game({"state": state.to_dict()})
 
 
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_CLOSE_REQUEST:
+			if booted:
+				AnalyticsManager.track("session_end", {"seconds": int(AnalyticsManager.session_seconds())})
 			save_now()
 			get_tree().quit()
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:

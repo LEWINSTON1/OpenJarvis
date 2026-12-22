@@ -12,6 +12,11 @@ func _ready() -> void:
 	SaveManager.save_dir = "user://screenshot_saves"
 	for f in ["oil_empire_save.json", "oil_empire_save.json.bak"]:
 		DirAccess.remove_absolute(SaveManager.save_dir.path_join(f))
+	Settings.path = "user://screenshot_settings.cfg"
+	DirAccess.remove_absolute(Settings.path)
+	Settings.load_from_disk()
+	var offset := [0]
+	GameManager.clock = func() -> int: return int(Time.get_unix_time_from_system()) + offset[0]
 	TranslationServer.set_locale("en")
 	var main: Control = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
@@ -21,32 +26,57 @@ func _ready() -> void:
 	GameManager.advance(28.0)
 	await _settle(50)
 	await _shot(out, "02_garage_en")
-	GameManager.state.cash = 400.0
-	GameManager.purchase_upgrade("dispenser_speed")
 	GameManager.buy_fuel_batch()
+	await _settle(20)
+	await _shot(out, "03_goal_claimable_en")
+	GameManager.claim_mission("t_buy_fuel")
+	GameManager.state.cash = 900.0
+	GameManager.purchase_upgrade("dispenser_speed")
+	GameManager.purchase_upgrade("tank_capacity")
+	GameManager.purchase_upgrade("fuel_attendant")
 	GameManager.advance(70.0)
 	await _settle(30)
-	await _shot(out, "03_garage_progress_en")
-	main.game_screen.get_child(0).get_child(2).scroll_vertical = 600
+	await _shot(out, "04_garage_attendant_en")
+	var scroll: ScrollContainer = main.game_screen.get_child(0).get_child(2)
+	scroll.scroll_vertical = 900
 	await _settle(10)
-	await _shot(out, "04_garage_scrolled_en")
+	await _shot(out, "05_upgrades_en")
+	scroll.scroll_vertical = 0
+	main.nav_buttons["missions"].pressed.emit()
+	await _settle(20)
+	await _shot(out, "06_missions_en")
+	# Leave and come back 3 h later (fake clock) to show the offline report.
+	main.show_screen("menu")
+	GameManager.save_now()
+	GameManager.booted = false
+	GameManager.running = false
+	offset[0] += 3 * 3600 + 25 * 60
+	main.menu.continue_button.pressed.emit()
+	await _settle(30)
+	await _shot(out, "07_offline_en")
+	main.offline_dialog.ok_button.pressed.emit()
 	LocalizationManager.set_language("ru")
 	await _settle(10)
-	main.game_screen.get_child(0).get_child(2).scroll_vertical = 0
+	main.show_screen("home")
+	await _settle(20)
+	await _shot(out, "08_garage_ru")
+	scroll.scroll_vertical = 900
 	await _settle(10)
-	await _shot(out, "05_garage_ru")
-	main.notify("NOTIFY_NEWER_VERSION")
-	await _settle(15)
-	await _shot(out, "05b_toast_long_ru")
-	main.notify("NOTIFY_NO_CASH")
-	await _settle(15)
-	await _shot(out, "05c_toast_short_ru")
+	await _shot(out, "09_upgrades_ru")
+	main.nav_buttons["missions"].pressed.emit()
+	await _settle(20)
+	await _shot(out, "10_missions_ru")
 	main.nav_buttons["settings"].pressed.emit()
 	await _settle(20)
-	await _shot(out, "06_settings_ru")
-	main.settings_screen.reset_button.pressed.emit()
-	await _settle(20)
-	await _shot(out, "07_reset_dialog_ru")
+	await _shot(out, "11_settings_ru")
+	offset[0] += 9 * 3600
+	GameManager.save_now()
+	GameManager.booted = false
+	main.show_screen("menu")
+	offset[0] += 10 * 3600
+	main.menu.continue_button.pressed.emit()
+	await _settle(30)
+	await _shot(out, "12_offline_capped_ru")
 	LocalizationManager.set_language("en")
 	get_tree().quit()
 

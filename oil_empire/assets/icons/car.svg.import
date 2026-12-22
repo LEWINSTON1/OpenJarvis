@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ckfsq1wcpketv"
-path="res://.godot/imported/02_garage_en.png-aa0f553617318c328797ce7e9c3e12cb.ctex"
+uid="uid://cjil2b1ixq4nc"
+path="res://.godot/imported/car.svg-ef9d48500cea9bc8552d0e55f26aef23.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/screenshots/02_garage_en.png"
-dest_files=["res://.godot/imported/02_garage_en.png-aa0f553617318c328797ce7e9c3e12cb.ctex"]
+source_file="res://assets/icons/car.svg"
+dest_files=["res://.godot/imported/car.svg-ef9d48500cea9bc8552d0e55f26aef23.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

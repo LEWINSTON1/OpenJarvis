@@ -1,0 +1,15 @@
+{
+  "_comment": "Tutorial missions, shown in order. Progress is derived from game state, so it can never be counted twice. condition.type: 'stat' (GameState stat >= target) or 'upgrade_level' (level >= target). reward.cash in USD.",
+  "missions": [
+    { "id": "t_buy_fuel", "title_key": "MIS_BUY_FUEL", "condition": { "type": "stat", "stat": "fuel_purchased_l", "target": 1 }, "reward": { "cash": 20 } },
+    { "id": "t_serve_5", "title_key": "MIS_SERVE_5", "condition": { "type": "stat", "stat": "customers_served", "target": 5 }, "reward": { "cash": 30 } },
+    { "id": "t_dispenser_1", "title_key": "MIS_DISPENSER_1", "condition": { "type": "upgrade_level", "upgrade": "dispenser_speed", "target": 1 }, "reward": { "cash": 40 } },
+    { "id": "t_tank_1", "title_key": "MIS_TANK_1", "condition": { "type": "upgrade_level", "upgrade": "tank_capacity", "target": 1 }, "reward": { "cash": 60 } },
+    { "id": "t_revenue_1000", "title_key": "MIS_REVENUE_1000", "condition": { "type": "stat", "stat": "lifetime_revenue", "target": 1000 }, "reward": { "cash": 80 } },
+    { "id": "t_hire", "title_key": "MIS_HIRE", "condition": { "type": "upgrade_level", "upgrade": "fuel_attendant", "target": 1 }, "reward": { "cash": 100 } },
+    { "id": "t_dispenser_6", "title_key": "MIS_DISPENSER_6", "condition": { "type": "upgrade_level", "upgrade": "dispenser_speed", "target": 6 }, "reward": { "cash": 150 } },
+    { "id": "t_traffic_1", "title_key": "MIS_TRAFFIC_1", "condition": { "type": "upgrade_level", "upgrade": "customer_traffic", "target": 1 }, "reward": { "cash": 200 } },
+    { "id": "t_serve_250", "title_key": "MIS_SERVE_250", "condition": { "type": "stat", "stat": "customers_served", "target": 250 }, "reward": { "cash": 300 } },
+    { "id": "t_profit_5000", "title_key": "MIS_PROFIT_5000", "condition": { "type": "stat", "stat": "lifetime_profit", "target": 5000 }, "reward": { "cash": 500 } }
+  ]
+}

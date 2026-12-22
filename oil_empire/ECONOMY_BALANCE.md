@@ -33,8 +33,10 @@ Invariants (enforced and tested): cash ≥ 0, 0 ≤ fuel ≤ capacity, no NaN/�
 
 | Upgrade | Base cost | Growth | Effect / level | Max | Prerequisite |
 |---|---|---|---|---|---|
-| Fuel dispenser | $40 | ×1.18 | +25 % pump rate | 6 (Phase 1 cap) | — |
+| Fuel dispenser | $40 | ×1.18 | +25 % pump rate | 20 | — |
 | Storage tank | $60 | ×1.22 | +50 L capacity | 20 | Dispenser Lv 1 |
+| Roadside sign (traffic) | $120 | ×1.25 | +20 % arrival rate | 5 | Dispenser Lv 6 |
+| Fuel attendant (employee) | $250 | — | auto-restock below 30 % of the tank; wage $3/min | 1 | Tank Lv 1 |
 
 ### Throughput model (steady state, tank never empty)
 
@@ -56,7 +58,37 @@ Observations:
 * A 150 L tank lasts ≈1.9 min at level 0 and ≈0.9 min at level 6. Manual restocking is the intended Stage 1 pressure; the **first employee** (auto-purchase, Phase 2) and tank upgrades relieve it. This also creates the natural reason to progress.
 * Session target for Stage 1 → Stage 2 transition (Phase 2/3 tuning): ~20–30 min of active play.
 
+### Phase 2: traffic and dispenser together
+
+Arrival interval = 8 s / (1 + 0.2 × sign level). The two upgrades take turns as the bottleneck, so a player who alternates them always gets a gain:
+
+| Dispenser | Sign | Pump L/s | Service s | Arrival every | Customers/min | Gross profit/min |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 1.50 | 16.2 | 8.0 s | 3.70 | $55 |
+| 6 | 0 | 3.75 | 7.7 | 8.0 s | 7.50 | $112 |
+| 6 | 1 | 3.75 | 7.7 | 6.7 s | 7.80 | $117 |
+| 9 | 1 | 4.88 | 6.4 | 6.7 s | 9.00 | $134 |
+| 12 | 2 | 6.00 | 5.6 | 5.7 s | 10.50 | $157 |
+| 15 | 3 | 7.12 | 5.0 | 5.0 s | 12.00 | $179 |
+| 18 | 4 | 8.25 | 4.6 | 4.4 s | 13.08 | $195 |
+| 20 | 5 | 9.00 | 4.4 | 4.0 s | 13.73 | $205 |
+
+* The sign unlocks at dispenser Lv 6, exactly where arrivals become the limit.
+* Even at dispenser Lv 19 with the sign maxed, service (4.47 s) is still slower than arrivals (4.0 s), so no dispenser level is "dead" (checked by `test_shipped_balance_caps_match_bottlenecks`).
+* A fully upgraded garage earns ≈ 3.7× the starting profit; Stage 2 (more stations) takes over from there.
+
+### Fuel attendant
+* $250 (≈ 2–3 min of income when it unlocks), wage $3/min ≈ 3–5 % of gross profit at that stage — cheap convenience; its real value is that the garage keeps selling while the player is away.
+* Wage is an operating expense paid every tick. If cash runs out the attendant stops working (no debt, cash never negative).
+
+### Offline earnings (`garage.json → offline`)
+* Credited in closed form with the same throughput model; capped at **8 h**; absences shorter than 60 s are not reported (gaps over 5 s while running, e.g. a frozen browser tab, are credited silently).
+* Phase 1 of the calculation sells the fuel in the tank. Without an attendant sales stop there (150 L ≈ $105 margin), which is the incentive to hire. With one, phase 2 buys fuel at wholesale and pays wages while cash allows.
+* Clock protection: time is measured from the latest time the game has ever seen; a clock set back gives nothing, and set-back-then-forward cannot pay the same hours twice.
+* Checked against the step simulation: within 5 % over 1 hour (`test_offline_matches_live_simulation`).
+
+### Tutorial missions (`data/missions/tutorial.json`)
+10 missions, $20 → $500, total $1,380. They lead through every Stage 1 action in order (buy fuel → serve → upgrade → tank → hire → sign) and pay roughly one upgrade each.
+
 ## Pending balance work
-* Customer traffic upgrade & employee automation (Phase 2) — recompute the table above.
-* Offline earnings: closed-form using the same throughput model, capped at 8 h and by tank contents/auto-purchase budget.
 * Later stages: crude (bbl) → refinery ratios, logistics capacity, research multipliers, prestige Reputation curve.

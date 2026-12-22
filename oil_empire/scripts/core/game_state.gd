@@ -9,6 +9,8 @@ extends RefCounted
 const STAT_KEYS: Array[String] = [
 	"lifetime_revenue", "lifetime_profit", "liters_sold", "customers_served",
 	"customers_lost", "fuel_purchased_l", "fuel_purchase_spent", "upgrades_bought",
+	"wages_paid", "auto_restocks", "offline_revenue", "offline_seconds", "missions_claimed",
+	"mission_rewards",
 ]
 
 var cash: float = 0.0
@@ -22,6 +24,12 @@ var stats: Dictionary = {}
 var sim: Dictionary = {}
 var play_time_s: float = 0.0
 var created_at_unix: int = 0
+## Wall-clock time the game last ran (unix seconds) and the latest time ever
+## seen. A clock that reads earlier than max_seen_unix was turned back.
+var last_active_unix: int = 0
+var max_seen_unix: int = 0
+## Ids of missions whose reward was collected (each can be claimed once).
+var claimed_missions: Array[String] = []
 
 
 static func new_game(cfg: GameConfig) -> GameState:
@@ -30,6 +38,8 @@ static func new_game(cfg: GameConfig) -> GameState:
 	s.fuel_l = cfg.num("starting_fuel_l")
 	s.fuel_avg_cost = cfg.num("wholesale_price_per_l")
 	s.created_at_unix = int(Time.get_unix_time_from_system())
+	s.last_active_unix = s.created_at_unix
+	s.max_seen_unix = s.created_at_unix
 	s._ensure_defaults()
 	return s
 
@@ -48,6 +58,9 @@ func to_dict() -> Dictionary:
 		"sim": sim.duplicate(true),
 		"play_time_s": play_time_s,
 		"created_at_unix": created_at_unix,
+		"last_active_unix": last_active_unix,
+		"max_seen_unix": max_seen_unix,
+		"claimed_missions": claimed_missions.duplicate(),
 	}
 
 
@@ -60,6 +73,13 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 	s.fuel_avg_cost = _f(d.get("fuel_avg_cost"), cfg.num("wholesale_price_per_l"))
 	s.play_time_s = _f(d.get("play_time_s"), 0.0)
 	s.created_at_unix = int(_f(d.get("created_at_unix"), 0.0))
+	s.last_active_unix = int(_f(d.get("last_active_unix"), 0.0))
+	s.max_seen_unix = int(_f(d.get("max_seen_unix"), float(s.last_active_unix)))
+	var claimed: Variant = d.get("claimed_missions", [])
+	if claimed is Array:
+		for id in claimed:
+			if id is String and not s.claimed_missions.has(id):
+				s.claimed_missions.append(id)
 	var levels: Variant = d.get("upgrade_levels", {})
 	if levels is Dictionary:
 		for id in levels:

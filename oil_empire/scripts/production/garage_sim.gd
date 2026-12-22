@@ -1,7 +1,7 @@
 class_name GarageSim
 extends RefCounted
 ## Deterministic simulation of the Stage 1 garage: customers arrive at a
-## fixed interval, wait in a bounded queue, and are served one at a time by
+## fixed interval (shortened by the traffic upgrade), wait in a bounded queue, and are served one at a time by
 ## the dispenser. Fuel is limited by the tank; sales are booked through
 ## Economy. No randomness: demand follows the configured pattern so the
 ## result is reproducible (and can later be computed analytically offline).
@@ -32,7 +32,7 @@ static func step(state: GameState, cfg: GameConfig, dt: float) -> Array[Dictiona
 	# Split the step at customer arrival times so results do not depend on
 	# the step size (a customer arriving mid-step only gets the remainder).
 	var sim := state.sim
-	var interval := cfg.num("customer_interval_s")
+	var interval := Economy.arrival_interval(state, cfg)
 	var time_left := dt
 	var guard := 0
 	while time_left > Economy.EPS and guard < MAX_ITERATIONS:

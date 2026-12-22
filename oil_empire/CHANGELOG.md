@@ -2,6 +2,26 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [0.2.0] — 2026-12-22 — Phase 2: Stage 1 completion & offline
+
+### Added
+- **Fuel attendant** (first employee, $250): restocks the tank below 30 %, paid $3/min; stops working when unpaid, never causes debt.
+- **Roadside sign** upgrade: +20 % customer arrivals per level (5 levels), unlocks at dispenser Lv 6.
+- **Offline earnings**: closed-form calculation, 8 h cap, summary screen ("Welcome back!"), clock-tamper protection, saved right after crediting. Gaps over 5 s while running (frozen browser tab, background) are credited silently.
+- **Tutorial missions**: 10 missions with cash rewards, Missions tab with a badge, current goal on the home screen. Rewards can be claimed once.
+- **Audio**: `AudioManager` with Music and SFX buses; original synthesized click, cash, pour, upgrade, reward and error sounds, music loop and road ambience (`tools/gen_audio.py`).
+- Settings: music and effects volume, vibration, analytics consent.
+- `AnalyticsManager`: consent-gated (off by default), allow-listed events, identifier-only parameters, pluggable backend; no data leaves the device in this version.
+- Save format v2 with a v1 → v2 migration (old saves load and are credited for time away since they were saved).
+- 45 new tests (113 total), including an offline-vs-live comparison and UI tests for missions, hiring, offline dialog and settings.
+
+### Changed
+- Dispenser level cap raised from 6 to 20 (useful together with the sign).
+- Business stats show wages paid; lifetime profit is net of wages.
+
+### Fixed
+- Found by tests during development: offline formula paid wages that could not have been afforded; missing `COMMON_OK` translation.
+
 ## [0.1.1] — 2026-12-22 — Browser build
 
 ### Added

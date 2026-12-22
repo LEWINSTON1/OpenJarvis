@@ -31,6 +31,19 @@ static func pump_rate(state: GameState, cfg: GameConfig) -> float:
 	return cfg.num("base_pump_rate_lps") * (1.0 + Upgrades.effect_total(state, cfg, "pump_rate_bonus"))
 
 
+## Seconds between customer arrivals: base interval / (1 + traffic bonus).
+static func arrival_interval(state: GameState, cfg: GameConfig) -> float:
+	return cfg.num("customer_interval_s") / (1.0 + Upgrades.effect_total(state, cfg, "arrival_rate_bonus"))
+
+
+static func average_demand(cfg: GameConfig) -> float:
+	var pattern := cfg.demand_pattern()
+	var total := 0.0
+	for v in pattern:
+		total += float(v)
+	return total / maxf(1.0, float(pattern.size()))
+
+
 static func free_tank_space(state: GameState, cfg: GameConfig) -> float:
 	return maxf(0.0, tank_capacity(state, cfg) - state.fuel_l)
 
