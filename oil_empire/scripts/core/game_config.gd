@@ -16,6 +16,7 @@ const EXTRA_FILES := {
 	"res://data/industry/industry.json": ["industry", ""],
 	"res://data/logistics/logistics.json": ["logistics", ""],
 	"res://data/research/research.json": ["research", "projects"],
+	"res://data/economy/market.json": ["market", ""],
 }
 ## Modifier stats that research and reputation may change (see mod()).
 const MOD_STATS: Array[String] = [
@@ -61,6 +62,8 @@ var achievements: Array[Dictionary] = []
 var industry: Dictionary = {}
 ## Stage 5: trucks, depot, fleet upgrades, contracts and regions.
 var logistics: Dictionary = {}
+## Pricing, rivals and the oil exchange (see Market).
+var market: Dictionary = {}
 ## Research projects (tree via "requires").
 var research: Array[Dictionary] = []
 ## Runtime modifiers from research and reputation: stat -> summed bonus.
@@ -188,6 +191,11 @@ func set_modifiers(values: Dictionary) -> void:
 	mods = values.duplicate()
 
 
+## Numeric market parameter (see data/economy/market.json).
+func mk(key: String) -> float:
+	return float(market.get(key, 0.0))
+
+
 ## Numeric value from a logistics sub-section, e.g. log_sub("truck", "capacity_l").
 func log_sub(section: String, key: String) -> float:
 	var d: Variant = logistics.get(section, {})
@@ -277,6 +285,7 @@ func _setup(garage_data: Dictionary, upgrade_list: Array, mission_list: Array = 
 				if c is Dictionary and c.get("type") == "stat":
 					c["run"] = true
 	logistics = extra.get("logistics", {})
+	market = extra.get("market", {})
 	research.clear()
 	for r in extra.get("research", []):
 		if r is Dictionary:

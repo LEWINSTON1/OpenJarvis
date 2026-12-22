@@ -2,6 +2,24 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [0.7.0] — 2026-12-22 — Fuel prices, rivals, oil exchange, refuelling bubble, new music
+
+### Added
+- **Refuelling bubble.** A round bubble over every car being filled, with a green ring that closes as the fuel goes in. At the garage it shows the real fill (liters pumped ÷ liters wanted), so the dispenser upgrade makes it close faster; at stations it runs for the station's real service time (faster with its pump speed upgrade).
+- **Your fuel price** (Home → Fuel price, from stage 1): − / + in 2 % steps between 70 % and 150 % of the standard price; applies to the garage and every station. Shows the price per liter, the effect on customers, and the margin per liter. "Match the rivals' average" button.
+- **Rival companies** (Blue Falcon Fuel, Rocket Gas, Sunny Petrol — fictional): each sets its own price and changes it every 3 minutes of play; the card shows their prices, whether they went up or down, and a dot telling whether you are cheaper. Customers compare: demand = (rivals' average ÷ your price)^2.5, between ×0.25 and ×2.
+- **Moving oil prices:** crude, gasoline and diesel bulk prices change every 2 minutes (±14–18 %); the Industry stock list shows each price's last change.
+- **Oil exchange** (Industry, stage 3+): a price chart of crude and three trading companies (North Star Trading, Gulf Barrel Co., Steppe Oil — fictional) that buy your crude or sell you theirs at their own quotes, a limited amount each period. Green marks a quote better than the market. Buy cheap crude for your refinery, sell when they pay more.
+- All prices are pure functions of the game clock, so they are the same after a reload; time away is credited with the time-weighted average of the prices.
+- **Audio:** a new cheerful music loop (marimba melody, bouncy bass, light drums; replaces the calm loop), birds in the background ambience, and new sounds: a pump bell when a car is full (on Home), a horn when a fuel truck leaves (Industry/Company), a pop when something new appears in the world, coins for sales and trades.
+- 24 tests (253 total): market rules, trades and their limits, save/load, offline averaging, the price card and exchange buttons on real screens, the bubble's fill, and that every sound the code plays exists.
+
+### Changed
+- Reselling crude bought from a trader counts toward revenue goals and Reputation only for the gain over its cost (buying and reselling cannot farm them).
+
+### Fixed
+- Selling oil played no sound (the code asked for a "coins" sound that did not exist).
+
 ## [0.6.0] — 2026-12-22 — Visual pass: a living 3D cartoon world
 
 ### Added

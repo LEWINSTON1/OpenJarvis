@@ -13,6 +13,8 @@ var fields_box: VBoxContainer
 var refinery_box: VBoxContainer
 ## Stage 5: fleet and contracts.
 var logistics_panel: LogisticsPanel
+## Crude oil exchange with other companies.
+var exchange_card: ExchangeCard
 ## Rebuilt parts, refreshed in place: [{kind, ...}]
 var _field_cards: Array = []
 var _buy_field_cards: Dictionary = {}
@@ -51,6 +53,8 @@ func _init() -> void:
 	summary_label = UIFx.label("", "CaptionLabel", true)
 	col.add_child(summary_label)
 	col.add_child(_build_stocks())
+	exchange_card = ExchangeCard.new()
+	col.add_child(exchange_card)
 	refinery_box = VBoxContainer.new()
 	refinery_box.add_theme_constant_override("separation", 12)
 	col.add_child(refinery_box)
@@ -298,7 +302,10 @@ func refresh() -> void:
 		r["stock"].text = "%s · %s / %s" % [tr("RES_" + res.to_upper()), NumberFormat.compact(Industry.stock(st, res)),
 			tr(unit).format({"value": NumberFormat.compact(cap)})]
 		var price_key := "IND_PRICE_BBL" if res == "crude" else "IND_PRICE_L"
-		r["price"].text = tr(price_key).format({"price": NumberFormat.money(Industry.price(cfg, res))})
+		var hist := Market.history(st, cfg, res, 2)
+		var change := (hist[1] / maxf(0.0001, hist[0]) - 1.0) * 100.0
+		var change_text := "" if absf(change) < 0.05 else " · %s%.1f%%" % ["+" if change > 0.0 else "−", absf(change)]
+		r["price"].text = tr(price_key).format({"price": NumberFormat.money(Industry.price(cfg, res))}) + change_text
 		r["auto"].set_pressed_no_signal(bool(ind["auto_sell"][res]))
 		r["sell"].disabled = Industry.stock(st, res) - Industry.product_reserve(st, cfg, res) < 0.01
 	var lv: int = ind["crude_storage_level"]
@@ -314,6 +321,8 @@ func refresh() -> void:
 		var cost := Industry.crude_storage_cost(st, cfg)
 		storage_button.text = NumberFormat.money_short(cost)
 		storage_button.disabled = st.cash + Economy.EPS < cost
+	exchange_card.visible = Progression.has_feature(st, cfg, "oil")
+	exchange_card.refresh()
 	_refresh_fields(st, cfg)
 	_refresh_refinery(st, cfg)
 

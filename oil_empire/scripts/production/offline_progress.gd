@@ -58,7 +58,20 @@ static func mark_active(state: GameState, now_unix: int) -> void:
 ## Computes (does not apply) the result of `seconds` offline for the
 ## garage and every station. Cash is passed from one business unit to the
 ## next, so together they never spend money that does not exist.
+## Prices change every few minutes (Market); the absence is credited with
+## their time-weighted average.
 static func compute(state: GameState, cfg: GameConfig, seconds: float) -> Dictionary:
+	var saved := cfg.mods.duplicate()
+	var t := clampf(seconds if is_finite(seconds) else 0.0, 0.0, max_seconds(cfg))
+	var mods := saved.duplicate()
+	mods.merge(Market.average_modifiers(state, cfg, t), true)
+	cfg.set_modifiers(mods)
+	var result := _compute(state, cfg, seconds)
+	cfg.set_modifiers(saved)
+	return result
+
+
+static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dictionary:
 	var result := {
 		"seconds": 0.0, "liters_sold": 0.0, "revenue": 0.0, "profit": 0.0,
 		"fuel_bought_l": 0.0, "fuel_cost": 0.0, "wages": 0.0, "operating_costs": 0.0,
@@ -237,6 +250,7 @@ static func apply(state: GameState, cfg: GameConfig, r: Dictionary, multiplier: 
 	state.add_stat("offline_revenue", float(r["revenue"]) + bonus)
 	state.add_stat("offline_seconds", float(r["seconds"]))
 	Research.advance(state, cfg, float(r["seconds"]))
+	Market.advance(state, cfg, float(r["seconds"]))
 	# Cars that were waiting at the garage have long gone.
 	state.sim["queue"] = []
 	state.sim["serving"] = {}

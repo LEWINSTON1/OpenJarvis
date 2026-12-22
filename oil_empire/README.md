@@ -16,7 +16,7 @@ Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: 
 |---|---|---|---|
 | ![](docs/screenshots/22_fleet_en.png) | ![](docs/screenshots/23_contracts_en.png) | ![](docs/screenshots/27_company_ru.png) | ![](docs/screenshots/28_prestige_confirm_ru.png) |
 
-## Current status — v0.6.0 (Phase 5 + visual pass)
+## Current status — v0.7.0 (Phase 5 + visual pass + market)
 
 Working and covered by automated tests:
 * Main menu (Play/Continue, New game with confirmation, Settings, language switch).

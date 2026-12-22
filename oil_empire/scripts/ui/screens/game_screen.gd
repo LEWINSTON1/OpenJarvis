@@ -20,6 +20,7 @@ var attendant_label: Label
 var stat_values: Dictionary = {}
 var stat_names: Dictionary = {}
 var content: VBoxContainer
+var pricing_card: PricingCard
 
 
 func _init() -> void:
@@ -95,6 +96,8 @@ func _init() -> void:
 	stage_card = StageCard.new()
 	content.add_child(stage_card)
 	_build_fuel_card()
+	pricing_card = PricingCard.new()
+	content.add_child(pricing_card)
 	content.add_child(UIFx.label("UPGRADES_TITLE", "SectionLabel"))
 	for def in GameManager.config.upgrades:
 		var card := UpgradeCard.new(str(def["id"]), UpgradeCard.icon_for(def))
@@ -206,6 +209,7 @@ func refresh() -> void:
 	if oil:
 		stat_values["STATS_CRUDE_STOCK"].text = tr("UNIT_BBL").format({"value": NumberFormat.compact(st.industry["crude_bbl"])})
 		stat_values["STATS_CRUDE_PRODUCED"].text = tr("UNIT_BBL").format({"value": NumberFormat.compact(st.stat("crude_produced"))})
+	pricing_card.visible = Progression.has_feature(st, cfg, "pricing")
 	attendant_label.visible = Staff.is_hired(st, cfg)
 	attendant_label.text = tr("ATTENDANT_STATUS").format({
 		"cur": "%d%%" % roundi(cfg.sub("employee", "restock_below_ratio") * 100.0)})

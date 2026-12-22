@@ -99,6 +99,8 @@ func _place_camera() -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if WorldHub.instance:
+		WorldHub.instance.active_view = view_id
 	_time += delta
 	var limit: float = view()["pan"]
 	if _drift:
@@ -170,6 +172,7 @@ func _draw_overlay() -> void:
 	var font := get_theme_default_font()
 	var fs := UITheme.FS_LABEL
 	var scale_k := size.y / maxf(viewport.size.y, 1.0)
+	_draw_gauges(hub, scale_k)
 	for f in hub.floaters:
 		var p3: Vector3 = f["pos"]
 		if camera.is_position_behind(p3):
@@ -186,3 +189,56 @@ func _draw_overlay() -> void:
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now).x
 		overlay.draw_string_outline(font, p - Vector2(w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, 8, Color(1, 1, 1, c.a))
 		overlay.draw_string(font, p - Vector2(w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, c)
+
+
+# --- Refuelling bubbles ---------------------------------------------------------
+
+const GAUGE_R := 27.0
+var _gauge_shown := {}
+var _fuel_icon: Texture2D
+
+
+## A round bubble over each car being filled: a green ring that closes as
+## the fuel goes in. Shown values ease toward the game's, so the ring runs
+## smoothly between simulation steps.
+func _draw_gauges(hub: WorldHub, scale_k: float) -> void:
+	if _fuel_icon == null:
+		_fuel_icon = UIFx.icon("fuel")
+	var seen := {}
+	var r := GAUGE_R * clampf(scale_k * 1.4, 0.8, 1.3)
+	for g in hub.gauges:
+		var node: Node3D = g["node"]
+		if not is_instance_valid(node):
+			continue
+		var p3 := node.global_position + Vector3(0, float(g["height"]), 0)
+		if camera.is_position_behind(p3):
+			continue
+		var p := camera.unproject_position(p3) * scale_k
+		if not Rect2(Vector2.ZERO, size).grow(40).has_point(p):
+			continue
+		var id := node.get_instance_id()
+		seen[id] = true
+		var target: float = g["progress"]
+		var shown: float = _gauge_shown.get(id, 0.0)
+		shown = target if target < shown - 0.3 else lerpf(shown, target, 0.35)
+		_gauge_shown[id] = shown
+		_draw_bubble(p, r, shown)
+	for id in _gauge_shown.keys():
+		if not seen.has(id):
+			_gauge_shown.erase(id)
+
+
+func _draw_bubble(p: Vector2, r: float, progress: float) -> void:
+	var o := overlay
+	# Tail pointing at the car, soft shadow, white disc.
+	o.draw_colored_polygon(PackedVector2Array([p + Vector2(-7, r - 4), p + Vector2(7, r - 4), p + Vector2(0, r + 10)]), Color.WHITE)
+	o.draw_circle(p + Vector2(0, 3), r + 2, Color(0.1, 0.15, 0.25, 0.18))
+	o.draw_circle(p, r + 1, Color.WHITE)
+	var ring_r := r - 6.0
+	o.draw_arc(p, ring_r, 0.0, TAU, 40, Color("#E3E8EF"), 7.0, true)
+	if progress > 0.001:
+		var done := progress >= 0.999
+		var c := Color("#2BC36B") if not done else Color("#1FAF5A")
+		o.draw_arc(p, ring_r, -PI * 0.5, -PI * 0.5 + TAU * progress, maxi(8, int(48 * progress)), c, 7.0, true)
+	var icon_size := Vector2.ONE * (r * 0.95)
+	o.draw_texture_rect(_fuel_icon, Rect2(p - icon_size * 0.5, icon_size), false)

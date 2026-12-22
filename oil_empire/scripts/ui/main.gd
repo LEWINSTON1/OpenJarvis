@@ -124,6 +124,9 @@ func _ready() -> void:
 	GameManager.achievements_unlocked.connect(_on_achievements_unlocked)
 	GameManager.customer_served.connect(func(_i: int, _l: float, _r: float) -> void: AudioManager.play_sfx("cash"))
 	GameManager.fuel_purchased.connect(func(_l: float, _c: float) -> void: AudioManager.play_sfx("pour"))
+	GameManager.market_changed.connect(func(what: String) -> void:
+		if what == "trade":
+			AudioManager.play_sfx("coins"))
 	SaveManager.save_failed.connect(func(_e: String) -> void: notify("NOTIFY_SAVE_FAILED"))
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
@@ -259,6 +262,7 @@ func _on_action_failed(reason: String) -> void:
 		Industry.R_EMPTY: "NOTIFY_NOTHING_TO_SELL", Logistics.R_FLEET_FULL: "NOTIFY_FLEET_FULL",
 		Logistics.R_CONTRACTS_FULL: "NOTIFY_CONTRACTS_FULL", Research.R_BUSY: "NOTIFY_RESEARCH_BUSY",
 		Research.R_DONE: "NOTIFY_ALREADY_DONE", Prestige.R_TOO_LOW: "NOTIFY_REPUTATION_TOO_LOW",
+		Market.R_NO_SPACE: "ERR_NO_SPACE", Market.R_NO_STOCK: "ERR_NO_STOCK", Market.R_SOLD_OUT: "ERR_SOLD_OUT",
 	}
 	notify(keys.get(reason, "NOTIFY_INVALID"))
 

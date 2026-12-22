@@ -64,12 +64,21 @@ func sync(celebrate: bool) -> void:
 		_headings.pop_back()
 
 
+## Last seen phase per truck (a departure toots the horn).
+var _phases := {}
+
+
 func tick(dt: float) -> void:
 	var st: GameState = GameManager.state
 	var trucks := Logistics.trucks(st)
 	for i in _trucks.size():
 		if i >= trucks.size():
 			break
+		var phase := str(trucks[i].get("phase", Logistics.IDLE))
+		if phase == Logistics.OUT and _phases.get(i, phase) == Logistics.IDLE \
+				and hub.active_view in ["industry", "company"]:
+			AudioManager.play_sfx("horn")  # off on a delivery
+		_phases[i] = phase
 		var place := truck_place(i, trucks[i])
 		var node := _trucks[i]
 		var pos: Vector3 = place["pos"]

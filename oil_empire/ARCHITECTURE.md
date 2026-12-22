@@ -75,8 +75,9 @@ Rules:
 | Logistics | `Logistics` (pure, step-based; offline steps stations + industry + fleet together, 10 s) + `LogisticsPanel` | ✅ stage 5 |
 | ResearchManager | `Research` (pure) + `CompanyScreen` | ✅ |
 | PrestigeManager | `Prestige` (pure) + `CompanyScreen` + `ConfirmDialog`; `GameManager.activate_prestige` archives the save first | ✅ |
+| (market) | `Market` (pure): your price, rivals, commodity prices, crude traders; `PricingCard`, `ExchangeCard`, `PriceChart` | ✅ 0.7 |
 
-**Modifiers.** Research and Reputation bonuses are summed by `Research.modifiers(state, cfg)` and stored on the config with `GameConfig.set_modifiers()`; the pure modules read them with `cfg.mod(stat)`. `GameManager.refresh_modifiers()` recomputes them whenever a game starts or loads, research completes or a prestige happens (the only places they can change).
+**Modifiers.** Research and Reputation bonuses are summed by `Research.modifiers(state, cfg)` and stored on the config with `GameConfig.set_modifiers()`; the pure modules read them with `cfg.mod(stat)`. `GameManager.refresh_modifiers()` recomputes them whenever a game starts or loads, research completes, a prestige happens, the player changes the fuel price, or the market clock crosses a price period. `Market.modifiers()` adds `price_ratio`, `demand` and `market_crude/gasoline/diesel` to the same dictionary. Offline credit swaps in `Market.average_modifiers()` for the absence, then restores them.
 | ResearchManager / PrestigeManager | — | Phase 5 |
 | AdsManager / BillingManager | — | Phase 6 |
 | (audio) | `AudioManager` autoload | ✅ |

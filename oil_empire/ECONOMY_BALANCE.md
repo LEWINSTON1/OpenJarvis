@@ -148,5 +148,26 @@ Market prices changed in 0.5.0: gasoline $0.62/L, diesel $0.68/L (refined value 
 
 Estimated pace (not play-tested): ≈ $3–5K/min of income in stage 5 → stage 6 after ≈ 15–25 h of play including offline time.
 
+## Market — prices, rivals, oil exchange (`data/economy/market.json`)
+
+**Your price.** One price level r for the network (0.70–1.50, 2 % steps). Garage price = $1.50 × r, station price = type price × r (both × research/Reputation bonuses).
+
+**Customers.** demand = clamp((A / r)^2.5, 0.25, 2.0), where A is the rivals' average price level. Arrival intervals are divided by demand (garage and stations).
+
+- When customers are the limit, profit per minute ∝ r^−2.5 × (price − cost), highest at price = 2.5/1.5 × cost: $1.33 for the garage ($0.80 fuel), r ≈ 0.89. At the standard price profit is within about 2 % of that, so the default stays sound.
+- When pumps are the limit (a queue), more customers cannot be served: raising the price earns more. This is the intended decision.
+- Stations on own supply pay no wholesale: lower prices sell more of your own fuel. Their pumps cap the gain, and the fuel has a market value at the refinery.
+
+**Rivals.** Each rival's level = base × (1 + 0.05·sin(2πk/20) + swing·noise(seed, k)), k = 3-minute period; bases 0.95 / 1.00 / 1.05 average exactly 1, so period 0 is the standard market.
+
+**Commodities.** Bulk price = standard × (1 + swing·(0.65·sin(2πk/cycle) + 0.35·noise)), k = 2-minute period; crude ±18 %, products ±14 %.
+
+**Traders.** Quotes are market × (1 + bias ± swing·noise), per trader, per period. Bids include the Reputation bonus. Each trader takes or sells 60–300 bbl per period (lots of 50 bbl).
+
+- Arbitrage between traders is possible but small and capped by those limits.
+- The gain is real cash, but only the profit counts toward revenue stats and Reputation (a purchase credit offsets resale revenue).
+
+**Offline.** The garage and stations use the time-weighted average demand. Industry uses the average commodity prices.
+
 ## Pending balance work
 * Later stages: crude (bbl) → refinery ratios, logistics capacity, research multipliers, prestige Reputation curve.

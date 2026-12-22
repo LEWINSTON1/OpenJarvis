@@ -6,7 +6,9 @@
       "name_key": "STAGE_1_NAME",
       "cost": 0,
       "conditions": [],
-      "unlocks": []
+      "unlocks": [
+        "pricing"
+      ]
     },
     {
       "n": 2,

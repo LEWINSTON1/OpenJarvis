@@ -33,7 +33,8 @@ static func pump_rate(state: GameState, cfg: GameConfig) -> float:
 
 ## Seconds between customer arrivals: base interval / (1 + traffic bonus).
 static func arrival_interval(state: GameState, cfg: GameConfig) -> float:
-	return cfg.num("customer_interval_s") / (1.0 + Upgrades.effect_total(state, cfg, "arrival_rate_bonus"))
+	return cfg.num("customer_interval_s") / (1.0 + Upgrades.effect_total(state, cfg, "arrival_rate_bonus")) \
+		/ maxf(0.05, 1.0 + cfg.mod("demand"))
 
 
 static func average_demand(cfg: GameConfig) -> float:
@@ -86,9 +87,10 @@ static func fill_tank_cost(state: GameState, cfg: GameConfig) -> float:
 	return snappedf(floorf(free_tank_space(state, cfg) + EPS) * cfg.num("wholesale_price_per_l"), 0.01)
 
 
-## Garage retail price with the reputation bonus.
+## Garage retail price: standard price x your price level (Market) x the
+## reputation bonus.
 static func retail_price(cfg: GameConfig) -> float:
-	return cfg.num("retail_price_per_l") * (1.0 + cfg.mod("revenue"))
+	return cfg.num("retail_price_per_l") * (1.0 + cfg.mod("price_ratio")) * (1.0 + cfg.mod("revenue"))
 
 
 ## Books a completed sale of `liters` from the tank. The caller has already

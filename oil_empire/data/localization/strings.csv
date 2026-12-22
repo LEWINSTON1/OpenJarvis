@@ -363,3 +363,31 @@ UNIT_DURATION_M,{m} min,{m} мин
 SETTINGS_GRAPHICS,Graphics,Графика
 SETTINGS_GRAPHICS_HIGH,High quality,Высокое качество
 SETTINGS_GRAPHICS_HINT,"Shadows and smooth edges. Turn off on a slow phone to save battery.","Тени и сглаженные края. Выключите на слабом телефоне, чтобы экономить заряд."
+PRICE_TITLE,Fuel price,Цена топлива
+PRICE_PER_LITER,{price} / L,{price} / л
+PRICE_LEVEL,{pct}% of the standard price,{pct}% от обычной цены
+PRICE_EFFECT_MORE,Customers: +{pct}% vs. the standard price,Клиентов: +{pct}% к обычному
+PRICE_EFFECT_LESS,Customers: −{pct}% vs. the standard price,Клиентов: −{pct}% к обычному
+PRICE_EFFECT_SAME,Customers: as at the standard price,Клиентов: как при обычной цене
+PRICE_MARGIN,"Margin {margin} per liter (fuel costs you {cost})","Маржа {margin} с литра (топливо обходится в {cost})"
+PRICE_MATCH,Match the rivals' average,Как в среднем у конкурентов
+PRICE_HINT,"Applies to the garage and all your stations. Cheaper than the rivals: more cars, less profit per liter. Dearer: fewer cars. If your pumps already have a queue, a higher price earns more.","Действует в гараже и на всех заправках. Дешевле конкурентов — больше машин, но меньше прибыли с литра. Дороже — машин меньше. Если у колонок уже очередь, выгоднее поднять цену."
+RIVALS_TITLE,Rivals,Конкуренты
+RIVALS_NEXT,They change prices in {time},Сменят цены через {time}
+RIVAL_FALCON,Blue Falcon Fuel,«Синий сокол»
+RIVAL_ROCKET,Rocket Gas,«Ракета-Газ»
+RIVAL_SUNNY,Sunny Petrol,«Солнечный бензин»
+EXCHANGE_TITLE,Oil exchange,Нефтяная биржа
+EXCHANGE_NEXT,New quotes in {time},Новые цены через {time}
+EXCHANGE_PRICE,Crude: {price} per barrel ({change}),Нефть: {price} за баррель ({change})
+EXCHANGE_HINT,"Oil companies buy and sell crude at their own prices, a limited amount each time. Green: better than the market. Buy cheap crude for your refinery, sell when they pay more.","Нефтяные компании покупают и продают нефть по своим ценам, понемногу за раз. Зелёным — выгоднее рынка. Покупайте дешёвую нефть для своего НПЗ и продавайте, когда за неё платят больше."
+EXCHANGE_BUYS,"Buys at {price} · {left} more","Покупает по {price} · ещё {left}"
+EXCHANGE_SELLS,"Sells at {price} · {left} more","Продаёт по {price} · ещё {left}"
+EXCHANGE_SELL,Sell {bbl} bbl,Продать {bbl} барр.
+EXCHANGE_BUY,Buy {bbl} bbl,Купить {bbl} барр.
+TRADER_NORTHSTAR,North Star Trading,«Северная звезда»
+TRADER_GULF,Gulf Barrel Co.,«Залив Баррель»
+TRADER_STEPPE,Steppe Oil,«Степная нефть»
+ERR_NO_SPACE,Not enough storage space,Не хватает места в хранилище
+ERR_NO_STOCK,Nothing to sell,Нечего продавать
+ERR_SOLD_OUT,"This company is done for now, wait for new quotes","Эта компания пока больше не торгует, ждите новых цен"

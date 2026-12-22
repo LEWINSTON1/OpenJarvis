@@ -165,6 +165,8 @@ func _on_served(id: int, _liters: float, revenue: float) -> void:
 	if car == null:
 		return
 	hub.coin(PUMP + Vector3(0, 2.0, 0))
+	if hub.active_view == "home":
+		AudioManager.play_sfx("ding")  # the pump's bell: tank full
 	hub.float_text(PUMP + Vector3(0, 3.2, 0), "+" + NumberFormat.money(revenue), UITheme.SUCCESS)
 	_leave(car, [Vector3(-5.0, 0, PUMP.z), Vector3(-1.5, 0, WorldHub.LANE_IN)])
 
@@ -227,6 +229,19 @@ func tick(dt: float) -> void:
 	if not live or hub.attract:
 		_attract_loop(dt)
 	_update_hose()
+	_update_gauge()
+
+
+## The bubble over the car at the pump: fills as the fuel goes in, so a
+## faster dispenser (upgrades) fills it faster.
+func _update_gauge() -> void:
+	if not live or hub.attract or _pump_car == null or not _pump_car.is_stopped():
+		return
+	var serving: Dictionary = GameManager.state.sim.get("serving", {})
+	if serving.is_empty() or int(serving.get("id", -1)) != _pump_car.id:
+		return
+	var demand := maxf(0.001, float(serving.get("demand", 1.0)))
+	hub.gauge(_pump_car.node, float(serving.get("dispensed", 0.0)) / demand)
 
 
 ## Menu: a customer every few seconds, without the simulation.

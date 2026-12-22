@@ -84,6 +84,7 @@ func tick(dt: float) -> void:
 			_traffic[plot] = {"timer": randf() * 3.0, "cars": []}
 		var tr_state: Dictionary = _traffic[plot]
 		var pumps := Stations.pumps(cfg, station)
+		tr_state["service_s"] = clampf(Stations.service_time(cfg, station) * 0.6, 2.0, 14.0)
 		_serve(plot, tr_state, dt)
 		tr_state["timer"] -= dt
 		if tr_state["timer"] > 0.0:
@@ -113,7 +114,10 @@ func _drive_in(plot: int, tr_state: Dictionary, pump: int, pumps: int) -> void:
 	v.speed = 10.0
 	v.go([Vector3(spot.x - 6.0, 0, WorldHub.LANE_IN), Vector3(spot.x - 2.5, 0, spot.z), spot])
 	hub.add_actor(v, self)
-	tr_state["cars"].append({"v": v, "wait": 2.5 + randf() * 2.0, "pump": pump, "spot": spot})
+	# Filling takes as long as the station's pumps need (faster with the
+	# pump speed upgrade), shortened a little to keep the picture lively.
+	var service := float(tr_state.get("service_s", 4.0))
+	tr_state["cars"].append({"v": v, "wait": service, "total": service, "pump": pump, "spot": spot})
 
 
 func _serve(_plot: int, tr_state: Dictionary, dt: float) -> void:
@@ -127,6 +131,7 @@ func _serve(_plot: int, tr_state: Dictionary, dt: float) -> void:
 			continue
 		if v.is_stopped():
 			c["wait"] -= dt
+			hub.gauge(v.node, 1.0 - float(c["wait"]) / maxf(0.1, float(c["total"])))
 			if c["wait"] <= 0.0:
 				var spot: Vector3 = c["spot"]
 				hub.coin(spot + Vector3(0, 2.0, 0))

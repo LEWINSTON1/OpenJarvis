@@ -37,8 +37,23 @@ func _ready() -> void:
 	GameManager.advance(70.0)
 	await _settle(30)
 	await _shot(out, "04_garage_attendant_en")
+	# A car at the pump with its refuelling bubble.
+	var lot: GarageLot = main.world.garage
+	for i in 120:
+		var serving: Dictionary = GameManager.state.sim["serving"]
+		if lot._pump_car != null and lot._pump_car.is_stopped() and not serving.is_empty() \
+				and float(serving["dispensed"]) > float(serving["demand"]) * 0.35:
+			break
+		await _settle(5)
+	await _shot(out, "04b_refuel_bubble_en")
 	var scroll: ScrollContainer = main.game_screen.find_children("*", "TouchScroll", true, false)[0]
-	scroll.scroll_vertical = 1330
+	GameManager.set_price_ratio(0.9)
+	await _settle(4)
+	_scroll_to(scroll, main.game_screen.pricing_card)
+	await _settle(10)
+	await _shot(out, "04c_pricing_en")
+	GameManager.set_price_ratio(1.0)
+	_scroll_to(scroll, main.game_screen.upgrade_cards[0])
 	await _settle(10)
 	await _shot(out, "05_upgrades_en")
 	scroll.scroll_vertical = 0
@@ -60,7 +75,7 @@ func _ready() -> void:
 	main.show_screen("home")
 	await _settle(20)
 	await _shot(out, "08_garage_ru")
-	scroll.scroll_vertical = 1330
+	_scroll_to(scroll, main.game_screen.pricing_card)
 	await _settle(10)
 	await _shot(out, "09_upgrades_ru")
 	main.nav_buttons["missions"].pressed.emit()
@@ -123,10 +138,17 @@ func _ready() -> void:
 	GameManager.state.cash = 40_000.0
 	await _settle(30)
 	await _shot(out, "18_refinery_en")
+	var iscroll: ScrollContainer = main.industry_screen.get_child(0)
+	GameManager.state.industry["crude_bbl"] = 220.0
+	GameManager.advance(1.0)
+	_scroll_to(iscroll, main.industry_screen.exchange_card)
+	await _settle(15)
+	await _shot(out, "18b_exchange_en")
+	iscroll.scroll_vertical = 0
 	LocalizationManager.set_language("ru")
 	await _settle(20)
 	await _shot(out, "19_industry_ru")
-	main.industry_screen.get_child(0).scroll_vertical = 900
+	_scroll_to(iscroll, main.industry_screen.fields_box)
 	await _settle(15)
 	await _shot(out, "20_fields_ru")
 	main.show_screen("home")
@@ -151,10 +173,10 @@ func _ready() -> void:
 	GameManager.state.cash = 180_000.0
 	main.nav_buttons["industry"].pressed.emit()
 	await _settle(20)
-	main.industry_screen.get_child(0).scroll_vertical = 560
+	_scroll_to(iscroll, main.industry_screen.logistics_panel)
 	await _settle(15)
 	await _shot(out, "22_fleet_en")
-	main.industry_screen.get_child(0).scroll_vertical = 1250
+	iscroll.scroll_vertical += 690
 	await _settle(15)
 	await _shot(out, "23_contracts_en")
 	main.nav_buttons["company"].pressed.emit()
@@ -166,7 +188,7 @@ func _ready() -> void:
 	LocalizationManager.set_language("ru")
 	main.nav_buttons["industry"].pressed.emit()
 	await _settle(20)
-	main.industry_screen.get_child(0).scroll_vertical = 560
+	_scroll_to(iscroll, main.industry_screen.logistics_panel)
 	await _settle(15)
 	await _shot(out, "26_fleet_ru")
 	GameManager.state.stats["liters_delivered"] = 200_000.0
@@ -196,6 +218,10 @@ func _ready() -> void:
 func _settle(frames: int) -> void:
 	for i in frames:
 		await get_tree().process_frame
+
+
+func _scroll_to(scroll: ScrollContainer, c: Control) -> void:
+	scroll.scroll_vertical = int(c.global_position.y - scroll.global_position.y + scroll.scroll_vertical - 150)
 
 
 func _shot(dir: String, name: String) -> void:

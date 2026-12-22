@@ -114,9 +114,12 @@ func test_research_from_company_tab() -> void:
 	assert_eq(Research.current(GameManager.state), "r_marketing")
 	var s: Dictionary = GameManager.state.stations[0]
 	var interval := Stations.arrival_interval(GameManager.config, s)
+	var demand_before := 1.0 + GameManager.config.mod("demand")
 	GameManager.advance(301.0)
 	assert_true(Research.is_done(GameManager.state, "r_marketing"))
-	assert_almost(Stations.arrival_interval(GameManager.config, s), interval / 1.1, 0.0001, "effect applied")
+	# Rivals repriced meanwhile: take the market's share of the change out.
+	var demand_after := 1.0 + GameManager.config.mod("demand")
+	assert_almost(Stations.arrival_interval(GameManager.config, s), interval / 1.1 * demand_before / demand_after, 0.0001, "effect applied")
 	await wait_frames(1)
 	assert_eq(row["button"].text, tr("RESEARCH_DONE"))
 

@@ -68,10 +68,42 @@ def sfx(out):
         wobble = 0.6 + 0.4 * math.sin(2 * math.pi * (18 + 10 * t) * t)
         pour.append(lp * 2.2 * wobble * env(t, 0.05, 0.25, 0.6))
     write(f"{out}/sfx_pour.wav", pour)
+    # Coins: a quick cascade of bright pings (bulk sales, trades).
+    coins = [tone(note(n), 0.22, 0.22, a=0.001, harmonics=(1, .6, .25), decay=0.2)
+             for n in (88, 91, 93, 96, 93, 98)]
+    write(f"{out}/sfx_coins.wav", mix(*coins, offsets=[0.0, 0.05, 0.1, 0.15, 0.2, 0.26]))
+    # Pop: a bubbly upward blip (something new appears in the world).
+    n = int(SR * 0.16); pop = []
+    for i in range(n):
+        t = i / SR
+        f = 380 + 1500 * (t / 0.16) ** 0.6
+        pop.append(0.55 * math.sin(2 * math.pi * f * t) * env(t, 0.004, 0.14, 0.16))
+    write(f"{out}/sfx_pop.wav", pop)
+    # Horn: a friendly two-note "beep-beep" of a fuel truck.
+    def honk(f, dur):
+        out_h = []
+        for i in range(int(SR * dur)):
+            t = i / SR
+            v = sum(h * (1 if math.sin(2 * math.pi * f * k * t) > 0 else -1) for k, h in ((1, .5), (2, .2)))
+            out_h.append(0.45 * v * env(t, 0.01, dur - 0.02, dur))
+        return out_h
+    write(f"{out}/sfx_horn.wav", mix(honk(330, 0.14), honk(392, 0.2), offsets=[0, 0.19]))
+    # Ding: the pump's bell when a car is full.
+    write(f"{out}/sfx_ding.wav", tone(note(96), 0.45, 0.25, a=0.001, harmonics=(1, .3, .12, .05), decay=0.42))
 
 
-def ambient(out, seconds=12.0):
-    """Distant road hum: low brown noise with slow swells, seamless loop."""
+def chirp(f0, f1, dur, amp):
+    out_c = []; ph = 0.0
+    for i in range(int(SR * dur)):
+        t = i / SR
+        f = f0 + (f1 - f0) * (t / dur)
+        ph += 2 * math.pi * f / SR
+        out_c.append(amp * math.sin(ph) * math.sin(math.pi * t / dur) ** 2)
+    return out_c
+
+
+def ambient(out, seconds=16.0):
+    """Distant road hum with slow swells and a few birds, seamless loop."""
     n = int(SR * seconds); b = 0.0; raw = []
     for i in range(n):
         b = 0.995 * b + 0.02 * rng.uniform(-1, 1)
@@ -83,29 +115,97 @@ def ambient(out, seconds=12.0):
     raw = raw[:n - fade]
     m = len(raw)
     out_s = [v * (0.7 + 0.3 * math.sin(2 * math.pi * i / m * 2)) for i, v in enumerate(raw)]
+    # Birds: short chirp phrases here and there (kept off the loop seam).
+    peak = max(abs(v) for v in out_s)
+    for _ in range(7):
+        at = rng.uniform(0.5, m / SR - 2.0)
+        base = rng.uniform(2600, 4200)
+        for j in range(rng.randint(2, 4)):
+            c = chirp(base, base * rng.uniform(1.15, 1.5), rng.uniform(0.05, 0.09), peak * 0.22)
+            s0 = int((at + j * rng.uniform(0.09, 0.14)) * SR)
+            for i, v in enumerate(c):
+                if s0 + i < m:
+                    out_s[s0 + i] += v
     write(f"{out}/ambient_road.wav", out_s)
 
 
+def drum_kick():
+    n = int(SR * 0.22); out_k = []; ph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = 150 * math.exp(-t * 18) + 45
+        ph += 2 * math.pi * f / SR
+        out_k.append(0.55 * math.sin(ph) * math.exp(-t * 14))
+    return out_k
+
+
+def drum_noise(dur, decay, amp, hp):
+    out_n = []; prev = 0.0; lp = 0.0
+    for i in range(int(SR * dur)):
+        t = i / SR
+        w = rng.uniform(-1, 1)
+        lp += hp * (w - lp)
+        out_n.append(amp * (w - lp) * math.exp(-t * decay))
+    return out_n
+
+
+def marimba(freq, dur, amp):
+    """Wooden mallet: fundamental + a quickly fading 4th harmonic."""
+    out_m = []
+    for i in range(int(SR * dur)):
+        t = i / SR
+        v = math.sin(2 * math.pi * freq * t) * math.exp(-t * 5.5) \
+            + 0.35 * math.sin(2 * math.pi * freq * 4 * t) * math.exp(-t * 22)
+        out_m.append(amp * v * min(1.0, t / 0.002))
+    return out_m
+
+
 def music(out):
-    """Calm 16-bar loop: soft pad chords + gentle plucked arpeggio, 96 BPM."""
-    bpm = 96; beat = 60 / bpm; bars = 8
-    prog = [(57, [0, 3, 7, 10]), (53, [0, 4, 7, 11]), (48, [0, 4, 7, 11]), (55, [0, 4, 7, 10])]  # Am7 Fmaj7 Cmaj7 G7
+    """Cheerful 16-bar loop for a cartoon tycoon: bouncy bass, marimba
+    melody, off-beat chord plucks and light drums. 112 BPM, C major."""
+    bpm = 112; beat = 60 / bpm; bars = 16
     total = int(SR * beat * 4 * bars)
     track = [0.0] * total
     def add(samples, at):
-        s = int(at * SR)
+        s0 = int(at * SR)
         for i, v in enumerate(samples):
-            if s + i < total: track[s + i] += v
+            j = (s0 + i) % total  # wrap tails into the start: seamless loop
+            track[j] += v
+    # C  Am  F  G | C  Em  F  G  (twice, second time with a lift)
+    prog = [(48, [0, 4, 7]), (45, [0, 3, 7]), (41, [0, 4, 7]), (43, [0, 4, 7]),
+            (48, [0, 4, 7]), (40, [0, 3, 7]), (41, [0, 4, 7]), (43, [0, 4, 7, 10])]
+    kick = drum_kick(); snare = drum_noise(0.16, 22, 0.32, 0.25); hat = drum_noise(0.05, 70, 0.12, 0.7)
+    scale = [0, 2, 4, 7, 9, 12, 14, 16]   # C major pentatonic, two octaves
+    mrng = random.Random(7)
+    motif = [mrng.choice(range(len(scale))) for _ in range(8)]
     for bar in range(bars):
-        root, ints = prog[bar % 4]
+        root, ints = prog[bar % 8]
         t0 = bar * 4 * beat
-        for iv in ints:  # pad
-            add(tone(note(root + iv), 4 * beat, 0.06, a=0.4, harmonics=(1, .15), decay=4 * beat), t0)
-        add(tone(note(root - 12), 4 * beat, 0.12, a=0.05, harmonics=(1, .3), decay=4 * beat), t0)  # bass
-        pattern = [0, 2, 1, 3, 2, 1, 3, 2]
-        for k, p in enumerate(pattern):  # eighth-note arpeggio
-            add(tone(note(root + 12 + ints[p]), 0.5, 0.07, a=0.003, harmonics=(1, .5, .2), decay=0.45), t0 + k * beat / 2)
-    write(f"{out}/music_garage.wav", track)
+        # Bass: root on 1 and 3, fifth on the "and" of 2 and 4.
+        for k, (off, iv) in enumerate([(0, 0), (1.5, 7), (2, 0), (3.5, 7)]):
+            add(tone(note(root - 12 + iv), beat * 0.45, 0.20, a=0.004, harmonics=(1, .45, .15), decay=beat * 0.4), t0 + off * beat)
+        # Off-beat chord plucks.
+        for off in (0.5, 1.5, 2.5, 3.5):
+            for iv in ints:
+                add(tone(note(root + 12 + iv), beat * 0.3, 0.035, a=0.003, harmonics=(1, .5, .3, .1), decay=beat * 0.28), t0 + off * beat)
+        # Melody: a motif that answers itself; rests now and then.
+        phrase = motif if bar % 2 == 0 else [m + (1 if bar % 4 == 1 else -1) for m in motif]
+        for k in range(8):
+            if (bar % 4 == 3 and k >= 6) or (k % 4 == 3 and mrng.random() < 0.35):
+                continue
+            deg = max(0, min(len(scale) - 1, phrase[k]))
+            lift = 12 if bar >= 8 else 0
+            add(marimba(note(60 + scale[deg] + lift), beat * 0.9, 0.16), t0 + k * beat / 2)
+        # Drums
+        for b in range(4):
+            if b in (0, 2):
+                add(kick, t0 + b * beat)
+            else:
+                add(snare, t0 + b * beat)
+            add(hat, t0 + b * beat + beat / 2)
+        if bar % 4 == 3:
+            add(snare, t0 + 3.75 * beat)
+    write(f"{out}/music_main.wav", track)
 
 
 if __name__ == "__main__":

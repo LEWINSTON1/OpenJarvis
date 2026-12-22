@@ -31,6 +31,9 @@ signal contract_event(type: String, contract_id: String)
 signal research_started(research_id: String)
 signal research_completed(research_id: String)
 signal prestige_done(points: int)
+## Prices moved (rivals or commodity quotes), your price changed, or a
+## trade with an oil company went through.
+signal market_changed(what: String)
 ## Emitted after time away was credited (see OfflineProgress.compute).
 ## `show` is false for short gaps (e.g. a few seconds in the background).
 signal offline_report(result: Dictionary, show: bool)
@@ -162,8 +165,9 @@ func _credit_time_away(min_seconds: float) -> void:
 		result["capped"] = e["capped"]
 		var researching := Research.current(state)
 		OfflineProgress.apply(state, config, result)
+		refresh_modifiers()  # research may be done; the market has moved on
+		market_changed.emit("prices")
 		if not researching.is_empty() and Research.is_done(state, researching):
-			refresh_modifiers()
 			research_completed.emit(researching)
 		var show := float(e["seconds"]) >= config.sub("offline", "min_seconds")
 		if show:
@@ -204,6 +208,9 @@ func _periodic_checks() -> void:
 func _tick(dt: float) -> void:
 	_clock += dt
 	state.play_time_s += dt
+	if Market.advance(state, config, dt):
+		refresh_modifiers()
+		market_changed.emit("prices")
 	for ev in Staff.step(state, config, dt):
 		auto_restocked.emit(ev["liters"], ev["cost"])
 	var other_revenue := Stations.step(state, config, dt) + Industry.step(state, config, dt) \
@@ -433,7 +440,30 @@ func _industry_action(r: Dictionary, what: String) -> bool:
 
 ## Research and Reputation bonuses -> config modifiers read by the modules.
 func refresh_modifiers() -> void:
-	config.set_modifiers(Research.modifiers(state, config))
+	var mods := Research.modifiers(state, config)
+	mods.merge(Market.modifiers(state, config), true)
+	config.set_modifiers(mods)
+
+
+## Sets the fuel price level for the garage and every station (see Market).
+func set_price_ratio(ratio: float) -> float:
+	var r := Market.set_price_ratio(state, config, ratio)
+	refresh_modifiers()
+	market_changed.emit("price")
+	return r
+
+
+## Buys crude from / sells crude to oil company `index` (one lot).
+func trade_crude(index: int, side: String) -> bool:
+	var r := Market.trade(state, config, index, side, config.mk("trade_lot_bbl"))
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	if side == Market.SIDE_SELL:
+		_income_log.append([_clock, r["cash"]])
+	market_changed.emit("trade")
+	resources_changed.emit()
+	return true
 
 
 func buy_truck() -> bool:

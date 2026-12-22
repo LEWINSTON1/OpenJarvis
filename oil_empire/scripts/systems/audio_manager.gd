@@ -10,12 +10,16 @@ const SOUNDS := {
 	"pour": "res://assets/audio/sfx_pour.wav",
 	"reward": "res://assets/audio/sfx_reward.wav",
 	"error": "res://assets/audio/sfx_error.wav",
+	"coins": "res://assets/audio/sfx_coins.wav",
+	"pop": "res://assets/audio/sfx_pop.wav",
+	"horn": "res://assets/audio/sfx_horn.wav",
+	"ding": "res://assets/audio/sfx_ding.wav",
 }
-const MUSIC := "res://assets/audio/music_garage.wav"
+const MUSIC := "res://assets/audio/music_main.wav"
 const AMBIENT := "res://assets/audio/ambient_road.wav"
 const POOL_SIZE := 6
 ## Minimum seconds between two plays of the same effect (avoids stacking).
-const MIN_GAP := {"cash": 0.25, "click": 0.04}
+const MIN_GAP := {"cash": 0.25, "click": 0.04, "coins": 0.3, "pop": 0.3, "horn": 6.0, "ding": 0.6}
 
 var _streams: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []

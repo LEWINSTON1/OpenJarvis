@@ -62,7 +62,8 @@ static func pump_rate(cfg: GameConfig, station: Dictionary, override: Dictionary
 
 static func arrival_interval(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
 	return float(type_def(cfg, station).get("customer_interval_s", 1.0)) \
-		/ (1.0 + effect(cfg, station, "arrival_rate_bonus", override) + cfg.mod("station_traffic"))
+		/ (1.0 + effect(cfg, station, "arrival_rate_bonus", override) + cfg.mod("station_traffic")) \
+		/ maxf(0.05, 1.0 + cfg.mod("demand"))
 
 
 static func tank_capacity(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
@@ -91,7 +92,7 @@ static func operating_cost_per_second(cfg: GameConfig, station: Dictionary, over
 ## Retail price with research and reputation bonuses.
 static func retail_price(cfg: GameConfig, station: Dictionary) -> float:
 	return float(type_def(cfg, station).get("retail_price_per_l", 0.0)) \
-		* (1.0 + cfg.mod("station_price")) * (1.0 + cfg.mod("revenue"))
+		* (1.0 + cfg.mod("station_price")) * (1.0 + cfg.mod("price_ratio")) * (1.0 + cfg.mod("revenue"))
 
 
 ## Margin per liter. A station supplied by your own trucks pays no

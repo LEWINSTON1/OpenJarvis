@@ -15,6 +15,7 @@ const STAT_KEYS: Array[String] = [
 	"diesel_produced_l", "industry_revenue",
 	"liters_delivered", "deliveries", "contracts_completed", "contracts_expired", "contract_revenue",
 	"research_completed", "prestiges", "reputation_earned",
+	"crude_bought", "crude_purchase_spent",
 ]
 
 var cash: float = 0.0
@@ -53,6 +54,9 @@ var research: Dictionary = {}
 ## at the start of the current run (stage requirements count from there).
 var reputation: float = 0.0
 var run_start: Dictionary = {}
+## Pricing and oil exchange, see Market.empty(): game clock, your price
+## level, trader deals this period.
+var market: Dictionary = {}
 
 
 static func new_game(cfg: GameConfig) -> GameState:
@@ -93,6 +97,7 @@ func to_dict() -> Dictionary:
 		"research": research.duplicate(true),
 		"reputation": reputation,
 		"run_start": run_start.duplicate(),
+		"market": market.duplicate(true),
 	}
 
 
@@ -152,6 +157,7 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 	s.industry = Industry.parse(d.get("industry", {}))
 	s.logistics = Logistics.parse(d.get("logistics", {}), s.stations.size())
 	s.research = Research.parse(d.get("research", {}))
+	s.market = Market.parse(d.get("market", {}))
 	s.reputation = maxf(0.0, floorf(_f(d.get("reputation"), 0.0)))
 	var rs: Variant = d.get("run_start", {})
 	if rs is Dictionary:
@@ -191,6 +197,8 @@ func _ensure_defaults() -> void:
 		logistics = Logistics.empty()
 	if research.is_empty():
 		research = Research.empty()
+	if market.is_empty():
+		market = Market.empty()
 
 
 static func _parse_sim(raw: Variant) -> Dictionary:

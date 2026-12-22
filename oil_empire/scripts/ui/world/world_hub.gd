@@ -32,6 +32,12 @@ var sun: DirectionalLight3D
 var actors: Array = []
 ## Floating texts: {pos: Vector3, text, color, t}. Windows draw them.
 var floaters: Array[Dictionary] = []
+## Refuelling gauges drawn over the cars this frame: {node, progress (0..1),
+## height}. Rebuilt every frame by the areas (see gauge()).
+var gauges: Array[Dictionary] = []
+## The view the player is looking at (set by the visible WorldWindow), so
+## local sounds play only where they can be seen.
+var active_view := ""
 
 var garage: GarageLot
 var stations: StationsArea
@@ -123,6 +129,7 @@ func remove_actor(actor: Actors.Actor) -> void:
 
 func pop_in(node: Node3D, confetti: bool = true) -> void:
 	add_actor(Actors.Pop.new(node))
+	AudioManager.play_sfx("pop")
 	if confetti:
 		add_actor(Actors.Burst.new(world_root, node.global_position + Vector3(0, 3, 0), 26))
 
@@ -133,6 +140,12 @@ func burst(at: Vector3, count: int = 18) -> void:
 
 func coin(at: Vector3) -> void:
 	add_actor(Actors.Coin.new(world_root, at))
+
+
+## Shows a refuelling bubble over `node` this frame; `progress` 0..1.
+func gauge(node: Node3D, progress: float, height: float = 3.4) -> void:
+	if is_instance_valid(node):
+		gauges.append({"node": node, "progress": clampf(progress, 0.0, 1.0), "height": height})
 
 
 func float_text(at: Vector3, text: String, color: Color) -> void:
@@ -149,6 +162,7 @@ func _process(delta: float) -> void:
 	for f in floaters:
 		f["t"] += dt
 	floaters = floaters.filter(func(f: Dictionary) -> bool: return f["t"] < 1.5)
+	gauges.clear()
 	_traffic_timer -= dt
 	if _traffic_timer <= 0.0:
 		_traffic_timer = 1.6 + randf() * 2.2

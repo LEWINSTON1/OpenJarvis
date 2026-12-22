@@ -375,7 +375,7 @@ static func price(cfg: GameConfig, resource: String) -> float:
 			base = cfg.ind_sub("market", "gasoline_per_l")
 		"diesel":
 			base = cfg.ind_sub("market", "diesel_per_l")
-	return base * (1.0 + cfg.mod("revenue"))
+	return base * (1.0 + cfg.mod("market_" + resource)) * (1.0 + cfg.mod("revenue"))
 
 
 ## Sells `amount` (clamped to stock) at the bulk market price. Returns revenue.
@@ -393,9 +393,10 @@ static func sell(state: GameState, cfg: GameConfig, resource: String, amount: fl
 			state.industry["diesel_l"] = float(state.industry["diesel_l"]) - qty
 	var revenue := qty * price(cfg, resource)
 	Economy.add_cash(state, revenue)
-	state.add_stat("industry_revenue", revenue)
-	state.add_stat("lifetime_revenue", revenue)
-	state.add_stat("lifetime_profit", revenue)  # running costs are booked as operating costs
+	var counted := Market.book_crude_sale(state, cfg, qty, revenue) if resource == "crude" else revenue
+	state.add_stat("industry_revenue", counted)
+	state.add_stat("lifetime_revenue", counted)
+	state.add_stat("lifetime_profit", counted)  # running costs are booked as operating costs
 	return revenue
 
 

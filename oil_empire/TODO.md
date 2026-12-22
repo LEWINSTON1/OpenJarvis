@@ -70,3 +70,5 @@
 - Only up to 6 trucks are drawn (the depot holds up to 10); the rest are counted in the Fleet card.
 - Trucks returning from a trip that started before the game was loaded drive back from the east.
 - Tested on desktop Linux (headless + Xvfb software rendering) only; not yet on a physical Android device.
+- Market: rivals are simulated as price levels only (no stations of theirs on the map). Offline credit uses average prices over the absence (exact for linear parts, an approximation where a station runs out of fuel mid-way).
+- Sound: all sounds are synthesized by `tools/gen_audio.py`; not checked on phone speakers yet.
