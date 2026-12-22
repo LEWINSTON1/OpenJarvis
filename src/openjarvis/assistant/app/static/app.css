@@ -182,3 +182,16 @@ h3 { color: var(--dim); font-weight: 500; margin: 22px 0 10px; }
 .chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 3px 6px 3px 12px; display: flex; gap: 6px; align-items: center; }
 .chip button { background: none; border: 0; color: var(--dim); padding: 0 4px; }
 .chip button:hover { color: var(--bad); }
+
+/* security */
+.checks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.check { display: grid; grid-template-columns: 26px 1fr; gap: 2px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; }
+.check .mark { font-weight: 700; grid-row: span 3; }
+.check.ok .mark { color: #4fd18b; }
+.check.warn { border-color: #b9892f; }
+.check.warn .mark { color: #f0b54a; }
+.check.info .mark { color: var(--cyan); }
+.check .detail { color: var(--dim); font-size: 13px; word-break: break-word; }
+.check .fix { font-size: 13px; }
+.check .fix code { background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
+.check button { justify-self: start; margin-top: 4px; background: #0d4a63; border: 1px solid var(--cyan); border-radius: 7px; padding: 3px 10px; font-size: 13px; }

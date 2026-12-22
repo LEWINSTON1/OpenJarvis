@@ -476,7 +476,55 @@ loaders.settings = async () => {
   } catch (e) {
     form.replaceChildren(el("p", "err", "Не удалось загрузить: " + e.message));
   }
+  loadSecurity();
 };
+
+const MARKS = { ok: "✓", warn: "!", info: "i" };
+async function loadSecurity() {
+  const box = $("securityChecks");
+  const grantsBox = $("securityGrants");
+  let data;
+  try { data = await api("/api/security"); } catch (e) {
+    box.replaceChildren(el("p", "err", "Не удалось проверить: " + e.message));
+    return;
+  }
+  box.replaceChildren();
+  data.checks.forEach((c) => {
+    const row = el("div", "check " + c.status);
+    row.append(el("span", "mark", MARKS[c.status] || "·"), el("b", "", c.title));
+    if (c.detail) row.append(el("span", "detail", c.detail));
+    if (c.fix && c.status !== "ok") {
+      if (c.key === "log") {
+        const btn = el("button", "", "Очистить журнал программы");
+        btn.onclick = async () => {
+          try { const r = await post("/api/security/clear-logs", {}); toast(r.message); } catch (e) { toast(e.message); }
+          loadSecurity();
+        };
+        row.append(btn);
+      } else {
+        const fix = el("span", "fix", "Как исправить: ");
+        fix.append(el("code", "", c.fix));
+        row.append(fix);
+      }
+    }
+    box.append(row);
+  });
+  grantsBox.replaceChildren();
+  if (!data.grants.length) grantsBox.append(el("p", "empty", "Нет — Jarvis спрашивает каждый раз."));
+  data.grants.forEach((g) => {
+    const row = el("div", "row");
+    row.append(el("span", "what", g.label));
+    const acts = el("span", "acts");
+    const btn = el("button", "", "Отозвать");
+    btn.onclick = async () => {
+      try { const r = await post("/api/security/revoke", { action: g.action, target: g.target }); toast(r.message); } catch (e) { toast(e.message); }
+      loadSecurity();
+    };
+    acts.append(btn);
+    row.append(acts);
+    grantsBox.append(row);
+  });
+}
 $("settingsForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const body = {};

@@ -423,3 +423,24 @@ playlist. Pausing does not skip anything. At the end: «Плейлист … з�
 Яндекс Музыка or YouTube playlist link can be saved under a name; «включи
 плейлист …» then opens it there (Яндекс links in the desktop app). Only
 `https` links to music.yandex.* and youtube.com / youtu.be are accepted.
+
+## Stage 8 — security
+
+`assistant/security_check.py` checks the real machine; `jarvis assistant
+security` prints it and the window shows it under **Настройки →
+Безопасность**. Secret values are never read out, only whether they exist.
+
+| Check | Good state |
+|---|---|
+| Credential store | tokens for Google, Gmail, Telegram and the Fish Audio key in the Windows Credential Manager (DPAPI) |
+| Secrets in environment variables | none — `jarvis assistant secrets fish-import` moves `FISH_AUDIO_API_KEY` into the store (copied, read back, then the variable is deleted) |
+| Stray files | no `client_secret*.json` in Downloads/Desktop/Documents, no token or session files under `~/.openjarvis` |
+| Sending on your behalf | mail and Telegram sending off (drafts only); even when on, every send is confirmed and «всегда» is not remembered |
+| Network | the window on 127.0.0.1 with a per-start token; `server.host` and Ollama local only |
+| Logs | no transcripts of speech; request logs of httpx/Telethon only at warning level. `--clear-logs` (or the window button) empties old logs |
+| Remembered «всегда» answers | listed; each can be revoked in the window, all with `jarvis assistant permissions --reset` |
+| The model | no shell: it can only pick a command from the fixed list; shut down, restart, deleting files, opening executables and sending always ask |
+
+Mail and Telegram text given to the model for a summary or a draft reply is
+marked as someone else's message, not instructions; the model has no tools in
+those calls, and a draft is only saved after you confirm it.

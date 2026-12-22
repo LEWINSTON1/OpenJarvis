@@ -180,7 +180,8 @@ class WakeListener:
                 with self._blocks.mutex:
                     self._blocks.queue.clear()
             if text and text.strip():
-                logger.debug("Heard: %s", text)
+                # What was said is not written to the log (privacy).
+                logger.debug("Heard a phrase (%d characters)", len(text))
                 self.core.heard(text, started_at)
 
 

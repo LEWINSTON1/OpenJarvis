@@ -4,8 +4,11 @@ Uses the Fish Audio REST API (https://fish.audio) to speak with any voice from
 the Fish Audio voice library. The voice is the model ID shown in the voice's
 URL, e.g. ``https://fish.audio/m/<voice-id>/``.
 
-Requires FISH_AUDIO_API_KEY. Optional: FISH_AUDIO_VOICE_ID (default voice),
-FISH_AUDIO_MODEL (default ``s3-pro``), FISH_AUDIO_LANGUAGE (BCP-47 tag).
+Requires an API key: the ``fish-audio`` entry of the OS credential store
+(``jarvis assistant secrets fish-import`` puts it there) or, for
+compatibility, the FISH_AUDIO_API_KEY environment variable. Optional:
+FISH_AUDIO_VOICE_ID (default voice), FISH_AUDIO_MODEL (default ``s3-pro``),
+FISH_AUDIO_LANGUAGE (BCP-47 tag).
 """
 
 from __future__ import annotations
@@ -33,6 +36,19 @@ def _normalize_api_key(value: str) -> str:
     if any(not 33 <= ord(char) <= 126 for char in key):
         raise ValueError("Fish Audio API key contains unsupported characters")
     return key
+
+
+SECRET_NAME = "fish-audio"
+
+
+def stored_api_key() -> str:
+    """The key from the OS credential store, or "" (never raises)."""
+    try:
+        from openjarvis.assistant.secrets import SecretStore
+
+        return SecretStore().get(SECRET_NAME) or ""
+    except Exception:  # noqa: BLE001 - no keyring, locked store, ...
+        return ""
 
 
 def extract_voice_id(value: str) -> str:
@@ -106,7 +122,7 @@ class FishAudioTTSBackend(TTSBackend):
         language: str = "",
     ) -> None:
         self._api_key = _normalize_api_key(
-            api_key or os.environ.get("FISH_AUDIO_API_KEY", "")
+            api_key or os.environ.get("FISH_AUDIO_API_KEY", "") or stored_api_key()
         )
         self._model = model or os.environ.get("FISH_AUDIO_MODEL", "") or _DEFAULT_MODEL
         self._voice_id = extract_voice_id(

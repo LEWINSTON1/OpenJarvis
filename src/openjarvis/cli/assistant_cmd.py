@@ -646,3 +646,104 @@ def telegram_disconnect() -> None:
         "Telegram отключён на этом компьютере. Чтобы завершить сеанс и на "
         "стороне Telegram: Настройки → Устройства → завершите сеанс «Jarvis»."
     )
+
+
+# -- stage 8: security --------------------------------------------------------
+
+_MARK = {
+    "ok": "[green]✓[/green]",
+    "warn": "[yellow]![/yellow]",
+    "info": "[cyan]i[/cyan]",
+}
+
+
+@assistant.command("security")
+@click.option(
+    "--clear-logs",
+    is_flag=True,
+    help="Empty Jarvis's own log files (old versions wrote what was heard there).",
+)
+def security_cmd(clear_logs: bool) -> None:
+    """Check how keys, permissions and logs are kept."""
+    from openjarvis.assistant import security_check
+    from openjarvis.core.config import DEFAULT_CONFIG_DIR, load_config
+
+    if clear_logs:
+        count = security_check.clear_logs(DEFAULT_CONFIG_DIR / "logs")
+        click.echo(f"Очищено файлов журнала: {count}.")
+    config = load_config()
+    router = _router(False)
+    try:
+        checks = security_check.run_checks(config=config, db=router.db)
+    finally:
+        router.db.close()
+    console = Console()
+    for c in checks:
+        console.print(f"{_MARK[c.status]} {escape(c.title)}")
+        if c.detail:
+            console.print(f"    {escape(c.detail)}", style="dim")
+        if c.fix and c.status != "ok":
+            console.print(f"    → {escape(c.fix)}")
+    warnings = sum(c.status == "warn" for c in checks)
+    console.print("\nЗамечаний нет." if not warnings else f"\nЗамечаний: {warnings}.")
+
+
+@assistant.group()
+def secrets() -> None:
+    """Keys in the Windows credential store (values are never shown)."""
+
+
+@secrets.command("status")
+def secrets_status() -> None:
+    """Which keys are saved (yes / no)."""
+    from openjarvis.assistant import security_check
+    from openjarvis.assistant.secrets import SecretStore
+
+    store = SecretStore()
+    for name, label in security_check.KNOWN_SECRETS.items():
+        click.echo(f"{label}: {'сохранён' if store.get(name) else 'нет'}")
+    for name in security_check.SECRET_ENV:
+        if security_check.user_env_value(name):
+            click.echo(f"Внимание: {name} есть в переменных среды (открытый вид).")
+
+
+@secrets.command("fish-import")
+def secrets_fish_import() -> None:
+    """Move the Fish Audio key from FISH_AUDIO_API_KEY into the credential store.
+
+    The key is copied, read back to make sure it is stored, and only then is
+    the environment variable removed. The key itself is never printed.
+    """
+    import os
+
+    from openjarvis.assistant import security_check
+    from openjarvis.assistant.secrets import SecretStore
+    from openjarvis.speech.fish_audio_tts import SECRET_NAME
+
+    value = security_check.user_env_value("FISH_AUDIO_API_KEY") or os.environ.get(
+        "FISH_AUDIO_API_KEY", ""
+    )
+    store = SecretStore()
+    if not value:
+        if store.get(SECRET_NAME):
+            click.echo("Ключ Fish Audio уже в защищённом хранилище.")
+            return
+        raise click.ClickException(
+            "Переменной FISH_AUDIO_API_KEY нет, и в хранилище ключа тоже нет."
+        )
+    store.set(SECRET_NAME, value.strip())
+    if store.get(SECRET_NAME) != value.strip():
+        raise click.ClickException(
+            "Не удалось сохранить ключ в хранилище; переменная не тронута."
+        )
+    if not security_check.remove_user_env("FISH_AUDIO_API_KEY"):
+        raise click.ClickException(
+            "Ключ сохранён в хранилище, но переменную удалить не удалось. "
+            "Удалите её вручную: [Environment]::SetEnvironmentVariable("
+            "'FISH_AUDIO_API_KEY', $null, 'User')"
+        )
+    click.echo(
+        "Готово: ключ Fish Audio перенесён в Диспетчер учётных данных Windows, "
+        "переменная FISH_AUDIO_API_KEY удалена. Перезапустите Jarvis "
+        "(uv run jarvis app restart), а открытые окна PowerShell закройте."
+    )

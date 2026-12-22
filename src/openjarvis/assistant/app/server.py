@@ -51,6 +51,7 @@ class Services:
     config_path: Optional[Path] = None
     load_config: Optional[Callable[[], Any]] = None
     quit: Optional[Callable[[], None]] = None
+    app_home: Optional[Path] = None  # ~/.openjarvis; None: the default
     _cache: Dict[str, tuple] = field(default_factory=dict)
 
     def cached(self, key: str, seconds: float, fn: Callable[[], Any]) -> Any:
@@ -449,6 +450,63 @@ def create_app(services: Services, token: str, port: int = 0):
     @app.get("/api/log")
     def action_log(limit: int = 100):
         return {"actions": router.db.recent_actions(min(max(limit, 1), 500))}
+
+    # -- security (stage 8) --------------------
+
+    def _home() -> Path:
+        if services.app_home is not None:
+            return services.app_home
+        from openjarvis.core.config import get_config_dir
+
+        return get_config_dir()
+
+    @app.get("/api/security")
+    def security():
+        from openjarvis.assistant import security_check
+
+        config = services.load_config() if services.load_config else None
+
+        def run():
+            checks = security_check.run_checks(
+                config=config, db=router.db, app_home=_home()
+            )
+            grants = [
+                {**g, "label": security_check.describe_grant(g)}
+                for g in security_check.list_grants(router.db)
+            ]
+            return {"checks": [c.to_dict() for c in checks], "grants": grants}
+
+        return services.cached("security", 5, run)
+
+    @app.post("/api/security/revoke")
+    def security_revoke(payload: dict = Body(...)):
+        from openjarvis.assistant import security_check
+
+        action = str(payload.get("action") or "")
+        target = str(payload.get("target") or "")
+        if not action:
+            raise HTTPException(400, "action required")
+        ok = security_check.revoke_grant(router.db, action, target)
+        router.db.log_action(
+            source="app",
+            utterance="отозвать разрешение",
+            action="revoke_permission",
+            params={"action": action, "target": target},
+            level="safe",
+            decision="allowed",
+            success=ok,
+            result="revoked" if ok else "not found",
+        )
+        services._cache.pop("security", None)
+        return {"ok": ok, "message": "Разрешение отозвано." if ok else "Не найдено."}
+
+    @app.post("/api/security/clear-logs")
+    def security_clear_logs():
+        from openjarvis.assistant import security_check
+
+        count = security_check.clear_logs(_home() / "logs")
+        services._cache.pop("security", None)
+        return {"ok": True, "message": f"Журнал программы очищен ({count})."}
 
     @app.get("/api/settings")
     def settings():

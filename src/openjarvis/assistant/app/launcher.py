@@ -355,7 +355,7 @@ class _Quiet:
     """A console for speak(): the app shows everything in its window."""
 
     def print(self, *args: Any, **kwargs: Any) -> None:
-        logger.debug("speech: %s", " ".join(str(a) for a in args))
+        logger.debug("speech output (%d parts)", len(args))
 
 
 def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
@@ -787,6 +787,10 @@ def _setup_logging() -> None:
     root.addHandler(handler)
     root.setLevel(logging.INFO)
     logging.getLogger("openjarvis.assistant.app").setLevel(logging.DEBUG)
+    # Request lines carry mail ids and search queries, Telethon's carry
+    # connection details: keep only their warnings.
+    for noisy in ("httpx", "httpcore", "telethon", "faster_whisper", "urllib3"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
 def _no_console_streams() -> None:
