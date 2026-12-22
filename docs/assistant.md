@@ -351,3 +351,36 @@ reported; set `assistant.telegram_include_bots = true` to include bots.
 Long replies: only the first `speech.max_spoken_sentences` (4) are spoken, the
 full text stays on screen. `speech.barge_in = false` turns off listening for
 «стоп».
+
+## The J.A.R.V.I.S. app (`jarvis app`)
+
+One background process instead of a console chat: always listening for
+«Джарвис», a window with sections, a tray icon, autostart at logon.
+
+```
+uv run jarvis app              # start (or open the window if running)
+uv run jarvis app install      # Start-menu + desktop shortcuts, autostart
+uv run jarvis app uninstall    # remove shortcuts and autostart
+uv run jarvis app autostart on|off|status
+uv run jarvis app --here       # run in this console, for debugging
+```
+
+**Parts** (`src/openjarvis/assistant/app/`):
+
+| File | What it does |
+|---|---|
+| `core.py` | `JarvisCore`: one worker thread for every turn, reminder and greeting, so nothing talks over anything else. Commands first, then the model (with the last 16 messages of context). Confirmations ("да / нет / всегда") are answered by voice or with buttons in the window; no answer in 20 s means "no". |
+| `wake.py` | `WakeListener`: one microphone stream; an adaptive energy detector cuts phrases; each phrase is transcribed on the GPU. «Джарвис, …» is a command; «Джарвис» alone → «Да, сэр?» and the next phrase (8 s) is the command; while he talks «стоп» stops him. A phrase that began while he was talking only counts as «стоп» or «Джарвис, …» (his own voice from the speakers). Known Whisper hallucinations in silence are dropped. Audio is never written to disk. |
+| `activity.py` | Stage 6. Foreground program, running game, idle time (`GetLastInputInfo`), uptime. Stores time per program per day and game/video sessions — names and durations only. Break reminders wait for a pause: the game is not in front, or no input for 20 s; if none comes for 45 min, a silent toast instead. Away after 10 min idle; the first input after that → «С возвращением, сэр» plus news. |
+| `server.py` | Local web API for the window. 127.0.0.1 only, random token per start (passed in the URL fragment, never in a log), Host check against DNS rebinding, no CORS. Settings that allow sending mail/Telegram cannot be changed from the window. |
+| `static/` | The window: Главная (state, conversation, Стоп, questions), Расписание, Почта, Telegram, Активность, Журнал, Настройки. All data is inserted as text, never as HTML. |
+| `launcher.py` | Builds everything, single instance (`~/.openjarvis/app.json`), Edge/Chrome `--app` window with its own profile, tray icon (pystray), shortcuts, autostart via `HKCU\…\Run` (no admin rights). Log: `~/.openjarvis/logs/app.log`. |
+
+**Greeting.** At start: «Добрый вечер, сэр. Джарвис к вашим услугам.» + today's
+plan once a day + «Чем займёмся?», then he listens 8 s without the wake word.
+After being away ≥ 10 min: «С возвращением, сэр.» + unread mail / Telegram.
+
+**Limits.** A PC that is switched off cannot start itself; Jarvis starts at
+logon. Waking from sleep on a timer is a BIOS / power-plan setting.
+
+**Database.** Migration 4 adds `activity_daily` and `activity_sessions`.

@@ -1,0 +1,741 @@
+"""Start the J.A.R.V.I.S. app: brain, ears, window, tray icon, autostart.
+
+``python -m openjarvis.assistant.app.launcher`` (or ``jarvis app``) starts
+everything in one process. A second start does not start a second Jarvis: it
+just opens the window of the one already running.
+
+Autostart uses the per-user ``Run`` key (HKCU), so it needs no admin rights
+and only starts Jarvis for this Windows user.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import secrets
+import socket
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Any, Callable, List, Optional
+
+from openjarvis.core.paths import get_config_dir
+
+logger = logging.getLogger(__name__)
+
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_NAME = "JarvisAssistant"
+_GREETING = re.compile(r"^(Доброе утро|Добрый день|Добрый вечер|Доброй ночи)!\s*")
+
+
+def app_dir() -> Path:
+    path = get_config_dir()
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def instance_file() -> Path:
+    return app_dir() / "app.json"
+
+
+# -- single instance --------------------
+
+
+def running_instance() -> Optional[dict]:
+    """The Jarvis already running for this user, if any."""
+    try:
+        info = json.loads(instance_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    try:
+        import httpx
+
+        response = httpx.get(
+            f"http://127.0.0.1:{info['port']}/api/state?after=999999999",
+            headers={"X-Jarvis-Token": info["token"]},
+            timeout=1.5,
+        )
+        if response.status_code == 200:
+            return info
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def free_port(preferred: int = 8765) -> int:
+    for port in (preferred, 0):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            try:
+                sock.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return sock.getsockname()[1]
+    raise RuntimeError("no free port")
+
+
+# -- window --------------------
+
+
+def find_browser() -> Optional[str]:
+    """Edge ships with Windows 11; Chrome as a fallback."""
+    candidates = []
+    for base in (
+        os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"),
+        os.environ.get("PROGRAMFILES", r"C:\Program Files"),
+        os.environ.get("LOCALAPPDATA", ""),
+    ):
+        if not base:
+            continue
+        candidates += [
+            Path(base) / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+            Path(base) / "Google" / "Chrome" / "Application" / "chrome.exe",
+        ]
+    for path in candidates:
+        if path.is_file():
+            return str(path)
+    return None
+
+
+def open_window(port: int, token: str) -> bool:
+    url = f"http://127.0.0.1:{port}/#t={token}"
+    browser = find_browser()
+    if browser is None:
+        import webbrowser
+
+        return webbrowser.open(url)
+    profile = app_dir() / "app-window"
+    try:
+        subprocess.Popen(  # noqa: S603 - fixed program, our own URL
+            [
+                browser,
+                f"--app={url}",
+                f"--user-data-dir={profile}",
+                "--window-size=1200,800",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-extensions",
+                "--disable-features=Translate",
+            ],
+            close_fds=True,
+        )
+        return True
+    except OSError:
+        logger.warning("Could not open the window", exc_info=True)
+        return False
+
+
+# -- icon, shortcuts, autostart --------------------
+
+
+def make_icon_image(size: int = 64, active: bool = True):
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    cyan = (56, 214, 255, 255) if active else (110, 130, 150, 255)
+    pad = size // 16
+    draw.ellipse([pad, pad, size - pad, size - pad], fill=(5, 20, 36, 255))
+    draw.ellipse(
+        [pad, pad, size - pad, size - pad], outline=cyan, width=max(2, size // 14)
+    )
+    inner = size // 3
+    draw.ellipse([inner, inner, size - inner, size - inner], fill=cyan)
+    mid = size // 5
+    draw.ellipse(
+        [mid, mid, size - mid, size - mid], outline=cyan, width=max(1, size // 32)
+    )
+    return image
+
+
+def icon_file() -> Path:
+    path = app_dir() / "jarvis.ico"
+    if not path.exists():
+        make_icon_image(256).save(
+            path, sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (256, 256)]
+        )
+    return path
+
+
+def gui_command() -> List[str]:
+    """How to start the app without a console window."""
+    exe = Path(sys.executable)
+    pythonw = exe.with_name("pythonw.exe")
+    python = str(pythonw if pythonw.exists() else exe)
+    return [python, "-m", "openjarvis.assistant.app.launcher"]
+
+
+def _quote(parts: List[str]) -> str:
+    return subprocess.list2cmdline(parts)
+
+
+def set_autostart(enabled: bool) -> None:
+    if sys.platform != "win32":
+        raise RuntimeError("Автозапуск настраивается только в Windows.")
+    import winreg
+
+    with winreg.OpenKey(
+        winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE
+    ) as key:
+        if enabled:
+            command = _quote(gui_command() + ["--autostart"])
+            winreg.SetValueEx(key, RUN_NAME, 0, winreg.REG_SZ, command)
+        else:
+            try:
+                winreg.DeleteValue(key, RUN_NAME)
+            except FileNotFoundError:
+                pass
+
+
+def autostart_enabled() -> bool:
+    if sys.platform != "win32":
+        return False
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+            winreg.QueryValueEx(key, RUN_NAME)
+            return True
+    except OSError:
+        return False
+
+
+def _shortcut_dirs() -> List[Path]:
+    appdata = os.environ.get("APPDATA", "")
+    dirs = []
+    if appdata:
+        dirs.append(Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs")
+    desktop = Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop"
+    if desktop.is_dir():
+        dirs.append(desktop)
+    return dirs
+
+
+def create_shortcuts() -> List[Path]:
+    """J.A.R.V.I.S. in the Start menu and on the desktop."""
+    if sys.platform != "win32":
+        raise RuntimeError("Ярлыки создаются только в Windows.")
+    command = gui_command()
+    icon = icon_file()
+    made = []
+    for folder in _shortcut_dirs():
+        link = folder / "J.A.R.V.I.S..lnk"
+        # PowerShell's WScript.Shell is the stock way to write a .lnk.
+        # Paths go in through environment variables, never into the script.
+        script = (
+            "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:J_LINK);"
+            "$s.TargetPath=$env:J_TARGET;$s.Arguments=$env:J_ARGS;"
+            "$s.WorkingDirectory=$env:J_DIR;$s.IconLocation=$env:J_ICON;"
+            "$s.Description='J.A.R.V.I.S.';$s.Save()"
+        )
+        env = dict(
+            os.environ,
+            J_LINK=str(link),
+            J_TARGET=command[0],
+            J_ARGS=_quote(command[1:]),
+            J_DIR=str(Path.cwd()),
+            J_ICON=str(icon),
+        )
+        subprocess.run(  # noqa: S603
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+            env=env,
+            check=True,
+            capture_output=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        made.append(link)
+    return made
+
+
+def remove_shortcuts() -> None:
+    for folder in _shortcut_dirs():
+        link = folder / "J.A.R.V.I.S..lnk"
+        if link.exists():
+            link.unlink()
+
+
+# -- tray --------------------
+
+
+def run_tray(core: Any, open_win: Callable[[], None], quit_app: Callable[[], None]):
+    """Tray icon with a menu; blocks until Выход. ``None`` if unavailable."""
+    try:
+        import pystray
+    except Exception:  # noqa: BLE001
+        return None
+
+    def toggle_listen(icon, item):  # noqa: ANN001
+        core.listening_enabled = not core.listening_enabled
+        icon.icon = make_icon_image(64, core.listening_enabled)
+
+    def toggle_voice(icon, item):  # noqa: ANN001
+        core.voice_enabled = not core.voice_enabled
+
+    def stop(icon, item):  # noqa: ANN001
+        core.stop_speaking()
+
+    def leave(icon, item):  # noqa: ANN001
+        icon.stop()
+        quit_app()
+
+    menu = pystray.Menu(
+        pystray.MenuItem("Открыть J.A.R.V.I.S.", lambda i, _: open_win(), default=True),
+        pystray.MenuItem("Остановить речь", stop),
+        pystray.MenuItem(
+            "Слушать «Джарвис»", toggle_listen, checked=lambda _: core.listening_enabled
+        ),
+        pystray.MenuItem(
+            "Отвечать голосом", toggle_voice, checked=lambda _: core.voice_enabled
+        ),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Выход", leave),
+    )
+    icon = pystray.Icon("jarvis", make_icon_image(64), "J.A.R.V.I.S.", menu)
+    icon.run()
+    return icon
+
+
+# -- building the app --------------------
+
+
+class _Quiet:
+    """A console for speak(): the app shows everything in its window."""
+
+    def print(self, *args: Any, **kwargs: Any) -> None:
+        logger.debug("speech: %s", " ".join(str(a) for a in args))
+
+
+def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
+    """Make every part; nothing is started yet."""
+    from openjarvis.assistant.app.activity import ActivityMonitor, ActivitySettings
+    from openjarvis.assistant.app.core import JarvisCore
+    from openjarvis.assistant.db import AssistantDB
+    from openjarvis.assistant.router import CommandRouter
+    from openjarvis.cli.chat_cmd import ASSISTANT_NOTE
+
+    tz = config.assistant.timezone or "Asia/Yerevan"
+    router = CommandRouter(
+        AssistantDB(config.assistant.db_path or None),
+        confirm=lambda q: None,  # replaced by the core
+        source="app",
+        tz=tz,
+    )
+    acfg = config.assistant
+    router.mail_allow_send = bool(getattr(acfg, "mail_allow_send", False))
+    router.telegram_allow_send = bool(getattr(acfg, "telegram_allow_send", False))
+
+    # the language model
+    generate = None
+    interpreter = None
+    model = ""
+    try:
+        from openjarvis.engine import get_engine
+        from openjarvis.intelligence import register_builtin_models
+
+        register_builtin_models()
+        resolved = get_engine(config, None)
+        if resolved is not None:
+            engine_name, engine = resolved
+            from openjarvis.cli._model_switch import variant_preset_model
+
+            model = (
+                variant_preset_model(config, "chat")
+                or getattr(config.intelligence, "default_model", "")
+                or ""
+            ).strip()
+            if model:
+                from openjarvis.assistant.comms_commands import complete_with
+                from openjarvis.assistant.interpreter import (
+                    CommandInterpreter,
+                    engine_generate,
+                )
+
+                def generate(messages, _engine=engine, _model=model):  # noqa: ANN001
+                    result = _engine.generate(messages, model=_model)
+                    return (
+                        result.get("content", "")
+                        if isinstance(result, dict)
+                        else str(result)
+                    )
+
+                interpreter = CommandInterpreter(engine_generate(engine, model))
+                router.complete = complete_with(engine, model)
+    except Exception:  # noqa: BLE001
+        logger.warning("Language model unavailable", exc_info=True)
+
+    # voice
+    session = None
+    speaker = None
+    if voice:
+        from openjarvis.cli._voice_chat import VoiceSession, speak
+
+        session = VoiceSession(config)
+        quiet = _Quiet()
+
+        def speaker(text: str) -> None:
+            speak(text, quiet, session, listen=False, keyboard=False)
+
+    from openjarvis.assistant.notify import toast
+
+    core = JarvisCore(
+        router,
+        generate=generate,
+        interpreter=interpreter,
+        speaker=speaker,
+        system_prompt=ASSISTANT_NOTE,
+        tz=tz,
+        toast=toast,
+    )
+    core.model_name = model
+    core.listening_enabled = listen
+
+    reminders = getattr(config, "reminders", None)
+    settings = ActivitySettings()
+    for name in ("game_minutes", "video_minutes", "repeat_minutes", "break_minutes"):
+        value = getattr(reminders, name, None)
+        if isinstance(value, (int, float)) and value > 0:
+            setattr(settings, name, int(value))
+    activity = ActivityMonitor(router.db, settings=settings, tz=tz)
+    breaks_on = bool(getattr(reminders, "enabled", True))
+    return {
+        "router": router,
+        "core": core,
+        "session": session,
+        "activity": activity,
+        "breaks_on": breaks_on,
+        "interpreter": interpreter,
+    }
+
+
+def _connect_services(router: Any, config: Any) -> dict:
+    out: dict = {"calendar": None, "watcher": None}
+    acfg = config.assistant
+    tz = router.personal.tz
+    try:
+        from openjarvis.assistant.google_calendar import GoogleCalendar
+
+        calendar = GoogleCalendar(tz=tz)
+        if calendar.connected:
+            router.calendar = calendar
+            out["calendar"] = calendar
+    except Exception:  # noqa: BLE001
+        logger.debug("Google Calendar unavailable", exc_info=True)
+    try:
+        from openjarvis.assistant.gmail import Gmail
+
+        mail = Gmail(tz=tz)
+        if mail.connected:
+            router.mail = mail
+    except Exception:  # noqa: BLE001
+        logger.debug("Gmail unavailable", exc_info=True)
+    try:
+        from openjarvis.assistant.telegram_user import TelegramUser
+
+        telegram = TelegramUser(tz=tz)
+        telegram.include_bots = bool(getattr(acfg, "telegram_include_bots", False))
+        if telegram.connected:
+            router.telegram = telegram
+    except Exception:  # noqa: BLE001
+        logger.debug("Telegram unavailable", exc_info=True)
+    if router.mail is not None or router.telegram is not None:
+        from openjarvis.assistant.comms_watch import CommsWatcher
+
+        out["watcher"] = CommsWatcher(
+            router.db,
+            mail=router.mail if getattr(acfg, "mail_notify", True) else None,
+            telegram=router.telegram
+            if getattr(acfg, "telegram_notify", True)
+            else None,
+            every_minutes=float(getattr(acfg, "comms_check_minutes", 5)),
+        )
+    return out
+
+
+def _next_item(router: Any) -> str:
+    from datetime import datetime
+
+    tz = router.personal.tz
+    now = datetime.now(tz)
+    best = None
+    for item in router.personal.list(limit=300):
+        if item.kind == "note" or item.due_at is None:
+            continue
+        due = item.local_due(tz)
+        if due < now and not item.recurrence:
+            continue
+        if due < now:
+            continue
+        if best is None or due < best[0]:
+            best = (due, item.title)
+    if best is None:
+        return ""
+    due, title = best
+    when = (
+        due.strftime("%H:%M")
+        if due.date() == now.date()
+        else due.strftime("%d.%m %H:%M")
+    )
+    return f"{when} {title}"
+
+
+def run(
+    *,
+    window: bool = True,
+    voice: bool = True,
+    listen: bool = True,
+    autostart: bool = False,
+) -> int:
+    from openjarvis.core.config import load_config
+
+    _setup_logging()
+    existing = running_instance()
+    if existing is not None:
+        if window:
+            open_window(existing["port"], existing["token"])
+        return 0
+
+    config = load_config()
+    parts = build(config, voice=voice, listen=listen)
+    core = parts["core"]
+    router = parts["router"]
+    activity = parts["activity"]
+    services = _connect_services(router, config)
+
+    from openjarvis.assistant.scheduler import ReminderScheduler
+
+    scheduler = ReminderScheduler(router.personal, calendar=services["calendar"])
+    watcher = services["watcher"]
+    counts = {"mail": 0, "telegram": 0}
+    stop = threading.Event()
+
+    # the window's live tiles
+    from openjarvis.assistant.app.server import Services, create_app
+
+    srv = Services(
+        core=core,
+        router=router,
+        activity=activity,
+        calendar=services["calendar"],
+        config_path=_config_path(),
+        load_config=load_config,
+    )
+    core.extra_state["activity"] = lambda: srv.cached("activity", 5, activity.today)
+    core.extra_state["next"] = lambda: srv.cached(
+        "next", 30, lambda: _next_item(router)
+    )
+    core.extra_state["counts"] = lambda: dict(counts)
+
+    # background: programs list, speech models
+    threading.Thread(
+        target=router.registry.ensure_fresh, name="jarvis-apps", daemon=True
+    ).start()
+    if parts["session"] is not None:
+        parts["session"].warm_up()
+    if parts["interpreter"] is not None:
+        threading.Thread(
+            target=parts["interpreter"].warm_up, name="jarvis-warmup", daemon=True
+        ).start()
+
+    core.start()
+
+    # greeting
+    def greet_now(returning: bool = False) -> None:
+        summary = None
+        if not returning:
+            try:
+                summary = scheduler.startup_summary(
+                    lambda span: router._do_agenda("", span)
+                )
+            except Exception:  # noqa: BLE001
+                logger.debug("Startup summary failed", exc_info=True)
+            if summary:
+                summary = _GREETING.sub("", summary)
+        else:
+            news = []
+            if counts["mail"]:
+                news.append(f"новых писем: {counts['mail']}")
+            if counts["telegram"]:
+                news.append(f"чатов с новыми сообщениями: {counts['telegram']}")
+            if news:
+                summary = "Пока вас не было: " + ", ".join(news) + "."
+        core.greet(summary, returning=returning)
+
+    greet_now()
+
+    # reminders, mail, Telegram, activity
+    def background() -> None:
+        last_counts = 0.0
+        while not stop.is_set():
+            try:
+                for notice in scheduler.check():
+                    core.announce(notice.text, title=notice.title)
+            except Exception:  # noqa: BLE001
+                logger.debug("Reminder check failed", exc_info=True)
+            if watcher is not None:
+                try:
+                    for notice in watcher.check():
+                        core.announce(notice.text, title=notice.title)
+                except Exception:  # noqa: BLE001
+                    logger.debug("Mail/Telegram check failed", exc_info=True)
+            if time.monotonic() - last_counts > 180:
+                last_counts = time.monotonic()
+                _refresh_counts(router, counts)
+            try:
+                for event in activity.tick():
+                    if event.kind == "returned" and event.minutes >= 1:
+                        greet_now(returning=True)
+                    elif event.kind == "break" and parts["breaks_on"]:
+                        core.announce(event.text, title="Перерыв")
+                    elif event.kind == "break_silent" and parts["breaks_on"]:
+                        from openjarvis.assistant.notify import toast
+
+                        toast("Перерыв", event.text)
+                        core.log("notice", event.text)
+            except Exception:  # noqa: BLE001
+                logger.debug("Activity tick failed", exc_info=True)
+            stop.wait(5)
+        activity.flush()
+
+    threading.Thread(target=background, name="jarvis-background", daemon=True).start()
+
+    # ears
+    listener = None
+    if parts["session"] is not None:
+        listener = _start_listener(core, parts["session"])
+
+    # stop hotkey (Ctrl+Alt+S) from any program
+    try:
+        from openjarvis.speech.interrupt import start_global_hotkey
+
+        start_global_hotkey(getattr(config.speech, "stop_hotkey", "ctrl+alt+s"))
+    except Exception:  # noqa: BLE001
+        logger.debug("Hotkey unavailable", exc_info=True)
+
+    # web server
+    port = free_port()
+    token = secrets.token_urlsafe(24)
+    web = create_app(srv, token, port)
+    server = _start_server(web, port)
+    instance_file().write_text(
+        json.dumps({"port": port, "token": token, "pid": os.getpid()}), encoding="utf-8"
+    )
+
+    def open_win() -> None:
+        open_window(port, token)
+
+    done = threading.Event()
+
+    def quit_app() -> None:
+        stop.set()
+        core.shutdown()
+        if listener is not None:
+            listener.stop()
+        server.should_exit = True
+        done.set()
+
+    if window and not autostart:
+        open_win()
+    elif window and autostart:
+        # At logon the desktop is still loading: open a bit later.
+        threading.Timer(8.0, open_win).start()
+
+    icon = run_tray(core, open_win, quit_app)
+    if icon is None:
+        try:
+            while not done.wait(1.0):
+                pass
+        except KeyboardInterrupt:
+            quit_app()
+    try:
+        instance_file().unlink()
+    except OSError:
+        pass
+    return 0
+
+
+def _refresh_counts(router: Any, counts: dict) -> None:
+    try:
+        if router.mail is not None and router.mail.connected:
+            counts["mail"] = len(router.mail.unread(limit=50))
+    except Exception:  # noqa: BLE001
+        logger.debug("Mail count failed", exc_info=True)
+    try:
+        if router.telegram is not None and router.telegram.connected:
+            counts["telegram"] = len(router.telegram.unread(limit=50, per_chat=1))
+    except Exception:  # noqa: BLE001
+        logger.debug("Telegram count failed", exc_info=True)
+
+
+def _start_listener(core: Any, session: Any):
+    from openjarvis.assistant.app.wake import WakeListener, stt_transcriber
+
+    def start() -> None:
+        try:
+            backend = session.get_stt_backend()
+        except Exception:  # noqa: BLE001
+            backend = None
+        if backend is None:
+            core.log("system", "Распознавание речи недоступно: команды только текстом.")
+            return
+        listener.transcribe = stt_transcriber(backend, session.get_stt_language())
+        listener.start()
+
+    listener = WakeListener(core, transcribe=lambda wav: "")
+    threading.Thread(target=start, name="jarvis-ears-start", daemon=True).start()
+    return listener
+
+
+def _start_server(web: Any, port: int):
+    import uvicorn
+
+    config = uvicorn.Config(
+        web, host="127.0.0.1", port=port, log_level="warning", access_log=False
+    )
+    server = uvicorn.Server(config)
+    server.install_signal_handlers = lambda: None  # not the main thread
+    threading.Thread(target=server.run, name="jarvis-web", daemon=True).start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.05)
+    return server
+
+
+def _config_path() -> Path:
+    from openjarvis.core.config import DEFAULT_CONFIG_DIR
+
+    return Path(os.environ.get("OPENJARVIS_CONFIG", DEFAULT_CONFIG_DIR / "config.toml"))
+
+
+def _setup_logging() -> None:
+    from logging.handlers import RotatingFileHandler
+
+    folder = app_dir() / "logs"
+    folder.mkdir(parents=True, exist_ok=True)
+    handler = RotatingFileHandler(
+        folder / "app.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8"
+    )
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    )
+    root = logging.getLogger()
+    root.addHandler(handler)
+    root.setLevel(logging.INFO)
+    logging.getLogger("openjarvis.assistant.app").setLevel(logging.DEBUG)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    return run(
+        window="--no-window" not in args,
+        voice="--no-voice" not in args,
+        listen="--no-listen" not in args,
+        autostart="--autostart" in args,
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main())

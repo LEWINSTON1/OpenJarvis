@@ -1,0 +1,333 @@
+"""Local web API and page for the J.A.R.V.I.S. window.
+
+Security:
+- listens on 127.0.0.1 only;
+- every API call needs the ``X-Jarvis-Token`` header with a random token
+  made at start-up and passed to the window in its URL. Web sites open in a
+  browser cannot read it and cannot send that header to another origin
+  (no CORS is allowed), so they cannot control Jarvis;
+- the Host header must be 127.0.0.1/localhost (blocks DNS rebinding);
+- settings that widen permissions (sending mail or Telegram) cannot be
+  changed from the window: only with ``jarvis config set`` by hand.
+"""
+
+from __future__ import annotations
+
+import hmac
+import logging
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
+
+STATIC = Path(__file__).parent / "static"
+
+# Settings the window may change: key -> (type, min, max)
+EDITABLE: Dict[str, tuple] = {
+    "reminders.enabled": (bool, None, None),
+    "reminders.game_minutes": (int, 15, 600),
+    "reminders.video_minutes": (int, 15, 600),
+    "reminders.repeat_minutes": (int, 5, 240),
+    "reminders.break_minutes": (int, 1, 120),
+    "speech.max_spoken_sentences": (int, 0, 20),
+    "speech.barge_in": (bool, None, None),
+    "assistant.mail_notify": (bool, None, None),
+    "assistant.telegram_notify": (bool, None, None),
+    "assistant.telegram_include_bots": (bool, None, None),
+    "assistant.comms_check_minutes": (int, 1, 120),
+}
+
+
+@dataclass
+class Services:
+    core: Any
+    router: Any
+    activity: Any = None
+    calendar: Any = None
+    config_path: Optional[Path] = None
+    load_config: Optional[Callable[[], Any]] = None
+    _cache: Dict[str, tuple] = field(default_factory=dict)
+
+    def cached(self, key: str, seconds: float, fn: Callable[[], Any]) -> Any:
+        hit = self._cache.get(key)
+        if hit and time.monotonic() - hit[0] < seconds:
+            return hit[1]
+        value = fn()
+        self._cache[key] = (time.monotonic(), value)
+        return value
+
+
+def write_config_value(path: Path, key: str, value: Any) -> None:
+    import tomlkit
+
+    doc = (
+        tomlkit.parse(path.read_text(encoding="utf-8"))
+        if path.exists()
+        else tomlkit.document()
+    )
+    current = doc
+    parts = key.split(".")
+    for part in parts[:-1]:
+        if part not in current:
+            current.add(part, tomlkit.table())
+        current = current[part]
+    current[parts[-1]] = value
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(tomlkit.dumps(doc), encoding="utf-8")
+
+
+def coerce_setting(key: str, value: Any) -> Any:
+    if key not in EDITABLE:
+        raise ValueError(f"Эту настройку нельзя менять из окна: {key}")
+    kind, low, high = EDITABLE[key]
+    if kind is bool:
+        if isinstance(value, bool):
+            return value
+        return str(value).lower() in ("1", "true", "yes", "да", "on")
+    number = int(value)
+    if low is not None and number < low or high is not None and number > high:
+        raise ValueError(f"{key}: допустимо от {low} до {high}")
+    return number
+
+
+def _item(item: Any, tz: Any, now: datetime) -> Dict[str, Any]:
+    due = item.local_due(tz)
+    return {
+        "id": item.id,
+        "kind": item.kind,
+        "title": item.title,
+        "details": item.details,
+        "due": due.isoformat() if due else None,
+        "due_text": (
+            (due.strftime("%d.%m") if item.all_day or item.kind == "birthday"
+             else due.strftime("%d.%m %H:%M"))
+            if due else ""
+        ),
+        "recurrence": item.recurrence,
+        "overdue": bool(due and due < now and not item.recurrence),
+    }  # fmt: skip
+
+
+def create_app(services: Services, token: str, port: int = 0):
+    from fastapi import Body, FastAPI, HTTPException, Request
+    from fastapi.responses import FileResponse, JSONResponse
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    core = services.core
+    router = services.router
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        host = (request.headers.get("host") or "").split(":")[0]
+        if host not in ("127.0.0.1", "localhost"):
+            return JSONResponse({"error": "forbidden host"}, status_code=403)
+        if request.url.path.startswith("/api/"):
+            given = request.headers.get("x-jarvis-token", "")
+            if not hmac.compare_digest(given, token):
+                return JSONResponse({"error": "unauthorized"}, status_code=401)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Frame-Options"] = "DENY"
+        return response
+
+    @app.get("/")
+    def index():
+        return FileResponse(STATIC / "index.html")
+
+    @app.get("/static/{name}")
+    def static(name: str):
+        path = (STATIC / name).resolve()
+        if path.parent != STATIC.resolve() or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path)
+
+    # -- conversation --------------------------------------------------------
+
+    @app.get("/api/state")
+    def state(after: int = 0):
+        return core.state(after)
+
+    @app.post("/api/say")
+    def say(payload: dict = Body(...)):
+        core.submit(str(payload.get("text", ""))[:2000], "window")
+        return {"ok": True}
+
+    @app.post("/api/stop")
+    def stop():
+        core.stop_speaking()
+        return {"ok": True}
+
+    @app.post("/api/answer")
+    def answer(payload: dict = Body(...)):
+        return {"ok": core.answer(str(payload.get("text", ""))[:200])}
+
+    @app.post("/api/toggle")
+    def toggle(payload: dict = Body(...)):
+        if "listening" in payload:
+            core.listening_enabled = bool(payload["listening"])
+        if "voice" in payload:
+            core.voice_enabled = bool(payload["voice"]) and core._speaker is not None
+        return {"listening": core.listening_enabled, "voice": core.voice_enabled}
+
+    # -- schedule ------------------------------------------------------------
+
+    @app.get("/api/agenda")
+    def agenda():
+        personal = router.personal
+        tz = personal.tz
+        now = datetime.now(tz)
+        groups: Dict[str, List[Dict[str, Any]]] = {}
+        for item in personal.list(limit=300):
+            if item.kind == "note":
+                continue
+            groups.setdefault(item.kind, []).append(_item(item, tz, now))
+        calendar: List[Dict[str, Any]] = []
+        cal = services.calendar
+        if cal is not None and getattr(cal, "connected", False):
+            for event in cal.events(now, now + timedelta(days=7)):
+                start = event.start.astimezone(tz)
+                calendar.append(
+                    {
+                        "title": event.title,
+                        "due_text": start.strftime(
+                            "%d.%m" if event.all_day else "%d.%m %H:%M"
+                        ),
+                        "location": event.location,
+                    }
+                )
+        return {"groups": groups, "calendar": calendar}
+
+    @app.post("/api/items/{item_id}/done")
+    def item_done(item_id: int):
+        item = router.personal.complete(item_id)
+        router.db.log_action(
+            source="window", utterance="", action="complete_item",
+            params={"id": item_id}, level="safe", decision="allowed",
+            success=item is not None, result=item.title if item else "",
+        )  # fmt: skip
+        return {"ok": item is not None}
+
+    @app.delete("/api/items/{item_id}")
+    def item_delete(item_id: int):
+        # The window asks "Удалить …?" before calling this.
+        item = router.personal.get(item_id)
+        ok = router.personal.delete(item_id)
+        router.db.log_action(
+            source="window", utterance="", action="delete_item",
+            params={"id": item_id}, level="confirm", decision="confirmed",
+            success=ok, result=item.title if item else "",
+        )  # fmt: skip
+        return {"ok": ok}
+
+    # -- mail and Telegram ------------------------------------------------------
+
+    @app.get("/api/mail")
+    def mail():
+        account = getattr(router, "mail", None)
+        if account is None or not account.connected:
+            return {"connected": False, "letters": []}
+
+        def load():
+            return [
+                {
+                    "n": i,
+                    "sender": m.sender,
+                    "email": m.sender_email,
+                    "subject": m.subject,
+                    "snippet": m.snippet,
+                    "date": m.date.strftime("%d.%m %H:%M") if m.date else "",
+                }
+                for i, m in enumerate(account.unread(limit=20), 1)
+            ]
+
+        try:
+            return {"connected": True, "letters": services.cached("mail", 60, load)}
+        except Exception as exc:  # noqa: BLE001
+            return {"connected": True, "letters": [], "error": str(exc)}
+
+    @app.get("/api/telegram")
+    def telegram():
+        tg = getattr(router, "telegram", None)
+        if tg is None or not tg.connected:
+            return {"connected": False, "chats": []}
+
+        def load():
+            return [
+                {
+                    "n": i,
+                    "title": chat.title,
+                    "unread": chat.unread,
+                    "group": chat.is_group,
+                    "last": chat.messages[-1].text if chat.messages else "",
+                }
+                for i, chat in enumerate(tg.unread(limit=20, per_chat=1), 1)
+            ]
+
+        try:
+            return {"connected": True, "chats": services.cached("tg", 60, load)}
+        except Exception as exc:  # noqa: BLE001
+            return {"connected": True, "chats": [], "error": str(exc)}
+
+    # -- activity, log, settings ------------------------------------------------
+
+    @app.get("/api/activity")
+    def activity():
+        monitor = services.activity
+        if monitor is None:
+            return {"available": False}
+        return {"available": True, "today": monitor.today(), "week": monitor.week()}
+
+    @app.get("/api/log")
+    def action_log(limit: int = 100):
+        return {"actions": router.db.recent_actions(min(max(limit, 1), 500))}
+
+    @app.get("/api/settings")
+    def settings():
+        config = services.load_config() if services.load_config else None
+        values: Dict[str, Any] = {}
+        for key in EDITABLE:
+            section, name = key.split(".", 1)
+            values[key] = getattr(getattr(config, section, None), name, None)
+        locked = {
+            "assistant.mail_allow_send": getattr(
+                getattr(config, "assistant", None), "mail_allow_send", False
+            ),
+            "assistant.telegram_allow_send": getattr(
+                getattr(config, "assistant", None), "telegram_allow_send", False
+            ),
+            "speech.stop_hotkey": getattr(
+                getattr(config, "speech", None), "stop_hotkey", ""
+            ),
+        }
+        return {"values": values, "locked": locked}
+
+    @app.post("/api/settings")
+    def save_settings(payload: dict = Body(...)):
+        if services.config_path is None:
+            raise HTTPException(400, "no config file")
+        saved = {}
+        for key, value in payload.items():
+            try:
+                typed = coerce_setting(key, value)
+            except (ValueError, TypeError) as exc:
+                raise HTTPException(400, str(exc)) from exc
+            write_config_value(services.config_path, key, typed)
+            saved[key] = typed
+            if services.activity is not None and key.startswith("reminders."):
+                name = key.split(".", 1)[1]
+                if hasattr(services.activity.settings, name):
+                    setattr(services.activity.settings, name, typed)
+        router.db.log_action(
+            source="window", utterance="", action="settings",
+            params=saved, level="safe", decision="allowed", success=True,
+            result="",
+        )  # fmt: skip
+        return {"ok": True, "saved": saved}
+
+    return app
+
+
+__all__ = ["EDITABLE", "Services", "coerce_setting", "create_app", "write_config_value"]

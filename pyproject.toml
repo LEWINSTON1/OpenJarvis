@@ -131,6 +131,11 @@ assistant = [
     "windows-toasts>=1.1; sys_platform == 'win32'",
     # Personal Telegram account (MTProto, pure Python).
     "telethon>=1.40",
+    # The J.A.R.V.I.S. app: local web UI, tray icon.
+    "fastapi>=0.110",
+    "uvicorn>=0.30",
+    "pystray>=0.19; sys_platform == 'win32'",
+    "pillow>=10",
 ]
 desktop = [
     "setuptools>=84.1.0",

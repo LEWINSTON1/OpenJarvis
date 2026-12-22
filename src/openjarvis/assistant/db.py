@@ -105,6 +105,26 @@ MIGRATIONS: List[str] = [
         text        TEXT NOT NULL DEFAULT ''
     );
     """,
+    # 4 — activity: time per program per day and game/video sessions.
+    #     Only program names and durations; no window titles, no content.
+    """
+    CREATE TABLE activity_daily (
+        day         TEXT    NOT NULL,       -- local date, YYYY-MM-DD
+        app         TEXT    NOT NULL,
+        kind        TEXT    NOT NULL DEFAULT 'app',  -- app | game | video
+        seconds     INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, app)
+    );
+    CREATE TABLE activity_sessions (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind        TEXT    NOT NULL,       -- game | video
+        app         TEXT    NOT NULL,
+        started_at  TEXT    NOT NULL,       -- UTC
+        ended_at    TEXT    NOT NULL,
+        seconds     INTEGER NOT NULL
+    );
+    CREATE INDEX idx_activity_sessions_started ON activity_sessions(started_at);
+    """,
 ]
 
 

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<aside class="nav">
+  <div class="brand">
+    <div class="core-mini" id="coreMini"></div>
+    <div><b>J.A.R.V.I.S.</b><small id="brandStatus">подключение…</small></div>
+  </div>
+  <button data-page="home" class="active">◉ Главная</button>
+  <button data-page="agenda">▦ Расписание</button>
+  <button data-page="mail">✉ Почта <span class="badge" id="mailBadge"></span></button>
+  <button data-page="telegram">➤ Telegram <span class="badge" id="tgBadge"></span></button>
+  <button data-page="activity">◔ Активность</button>
+  <button data-page="log">☰ Журнал</button>
+  <button data-page="settings">⚙ Настройки</button>
+  <div class="nav-foot">
+    <label class="switch"><input type="checkbox" id="listenToggle"><span></span> Слушать «Джарвис»</label>
+    <label class="switch"><input type="checkbox" id="voiceToggle"><span></span> Отвечать голосом</label>
+  </div>
+</aside>
+
+<main>
+  <!-- Главная -->
+  <section id="page-home" class="page active">
+    <div class="hero">
+      <div class="reactor" id="reactor">
+        <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+        <div class="glow"></div>
+      </div>
+      <div class="hero-text">
+        <h1 id="statusText">Ожидаю</h1>
+        <p id="statusHint">Скажите «Джарвис» или напишите ниже.</p>
+        <button class="stop" id="stopBtn" title="Остановить речь (Ctrl+Alt+S)">■ Стоп</button>
+      </div>
+      <div class="tiles">
+        <div class="tile"><small>Сегодня за ПК</small><b id="tileToday">—</b></div>
+        <div class="tile"><small>Из них игры</small><b id="tileGames">—</b></div>
+        <div class="tile"><small>Сейчас</small><b id="tileNow">—</b></div>
+        <div class="tile"><small>Ближайшее</small><b id="tileNext">—</b></div>
+      </div>
+    </div>
+    <div class="question" id="question" hidden>
+      <span id="questionText"></span>
+      <button data-answer="да">Да</button>
+      <button data-answer="всегда">Всегда</button>
+      <button data-answer="нет" class="ghost">Нет</button>
+    </div>
+    <div class="feed" id="feed"></div>
+    <form class="input" id="sayForm" autocomplete="off">
+      <input id="sayInput" placeholder="Напишите команду или вопрос…" maxlength="2000">
+      <button type="submit">Отправить</button>
+    </form>
+  </section>
+
+  <!-- Расписание -->
+  <section id="page-agenda" class="page">
+    <h2>Расписание</h2>
+    <div class="cols" id="agendaCols"></div>
+    <p class="hint">Добавлять удобнее голосом: «напомни завтра в 9 позвонить маме», «добавь задачу купить хлеб», «у Ани день рождения 1 января».</p>
+  </section>
+
+  <!-- Почта -->
+  <section id="page-mail" class="page">
+    <h2>Почта <button class="small" data-refresh="mail">Обновить</button></h2>
+    <div id="mailList" class="list"></div>
+    <p class="hint">«кратко письмо 2», «ответь на письмо 1 …» — ответ сохраняется черновиком, сам Jarvis не отправляет.</p>
+  </section>
+
+  <!-- Telegram -->
+  <section id="page-telegram" class="page">
+    <h2>Telegram <button class="small" data-refresh="telegram">Обновить</button></h2>
+    <div id="tgList" class="list"></div>
+    <p class="hint">«что пишет мама», «ответь маме в телеграме …» — ответ кладётся черновиком в чат.</p>
+  </section>
+
+  <!-- Активность -->
+  <section id="page-activity" class="page">
+    <h2>Активность</h2>
+    <div class="tiles wide" id="actTiles"></div>
+    <h3>Программы сегодня</h3>
+    <div id="actApps" class="bars"></div>
+    <h3>Последние дни</h3>
+    <div id="actWeek" class="bars"></div>
+    <p class="hint">Учитываются только названия программ и время. Экран, звук и нажатия клавиш не записываются.</p>
+  </section>
+
+  <!-- Журнал -->
+  <section id="page-log" class="page">
+    <h2>Журнал действий <button class="small" data-refresh="log">Обновить</button></h2>
+    <table class="log"><thead><tr><th>Время</th><th>Действие</th><th>Что</th><th>Решение</th><th></th></tr></thead><tbody id="logRows"></tbody></table>
+  </section>
+
+  <!-- Настройки -->
+  <section id="page-settings" class="page">
+    <h2>Настройки</h2>
+    <form id="settingsForm" class="settings"></form>
+    <div id="lockedSettings" class="locked"></div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

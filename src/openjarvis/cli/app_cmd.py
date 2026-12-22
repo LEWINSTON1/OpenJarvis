@@ -1,0 +1,109 @@
+"""``jarvis app`` — the J.A.R.V.I.S. app (window, tray icon, voice)."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+
+import click
+
+
+@click.group(invoke_without_command=True)
+@click.option("--here", is_flag=True, help="Run in this console (for debugging).")
+@click.option("--no-window", is_flag=True, help="Start without opening the window.")
+@click.option("--no-voice", is_flag=True, help="No speech: text only.")
+@click.option("--no-listen", is_flag=True, help="Do not listen for «Джарвис».")
+@click.pass_context
+def app(
+    ctx: click.Context, here: bool, no_window: bool, no_voice: bool, no_listen: bool
+):
+    """Start J.A.R.V.I.S.: one background Jarvis with a window and a tray icon.
+
+    \b
+      jarvis app            start (or open the window if already running)
+      jarvis app install    Start-menu and desktop shortcuts + autostart
+      jarvis app uninstall  remove shortcuts and autostart
+    """
+    if ctx.invoked_subcommand is not None:
+        return
+    from openjarvis.assistant.app import launcher
+
+    flags = []
+    if no_window:
+        flags.append("--no-window")
+    if no_voice:
+        flags.append("--no-voice")
+    if no_listen:
+        flags.append("--no-listen")
+    if here:
+        sys.exit(launcher.main(flags))
+    existing = launcher.running_instance()
+    if existing is not None:
+        if not no_window:
+            launcher.open_window(existing["port"], existing["token"])
+        click.echo("J.A.R.V.I.S. уже запущен — открываю окно.")
+        return
+    command = launcher.gui_command() + flags
+    kwargs = {}
+    if sys.platform == "win32":
+        kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED, NEW_GROUP
+    subprocess.Popen(command, close_fds=True, **kwargs)  # noqa: S603
+    click.echo(
+        "J.A.R.V.I.S. запускается. Окно откроется само, значок — у часов. "
+        "Это окно консоли можно закрыть."
+    )
+
+
+@app.command("install")
+@click.option("--no-autostart", is_flag=True, help="Only shortcuts.")
+def install(no_autostart: bool) -> None:
+    """Shortcuts in the Start menu and on the desktop; start at logon."""
+    from openjarvis.assistant.app import launcher
+
+    links = launcher.create_shortcuts()
+    for link in links:
+        click.echo(f"Ярлык: {link}")
+    if not no_autostart:
+        launcher.set_autostart(True)
+        click.echo("Автозапуск при входе в Windows: включён.")
+
+
+@app.command("uninstall")
+def uninstall() -> None:
+    """Remove the shortcuts and autostart (your data stays)."""
+    from openjarvis.assistant.app import launcher
+
+    launcher.remove_shortcuts()
+    launcher.set_autostart(False)
+    click.echo("Ярлыки и автозапуск удалены. Данные Jarvis не тронуты.")
+
+
+@app.command("autostart")
+@click.argument("state", type=click.Choice(["on", "off", "status"]))
+def autostart(state: str) -> None:
+    """Start Jarvis when you log in to Windows: on / off / status."""
+    from openjarvis.assistant.app import launcher
+
+    if state == "status":
+        click.echo("включён" if launcher.autostart_enabled() else "выключен")
+        return
+    launcher.set_autostart(state == "on")
+    click.echo("Автозапуск " + ("включён." if state == "on" else "выключен."))
+
+
+@app.command("status")
+def status() -> None:
+    """Is Jarvis running?"""
+    from openjarvis.assistant.app import launcher
+
+    info = launcher.running_instance()
+    if info is None:
+        click.echo("Не запущен.")
+    else:
+        click.echo(f"Запущен (процесс {info.get('pid')}, порт {info['port']}).")
+    click.echo(
+        "Автозапуск: " + ("включён" if launcher.autostart_enabled() else "выключен")
+    )
+
+
+__all__ = ["app"]

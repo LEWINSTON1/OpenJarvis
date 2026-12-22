@@ -324,8 +324,19 @@ def record_voice(
         return None
 
 
-def speak(text: str, console: Any, session: VoiceSession | None = None) -> None:
-    """Synthesize and play text, reusing a healthy backend for the session."""
+def speak(
+    text: str,
+    console: Any,
+    session: VoiceSession | None = None,
+    *,
+    listen: bool = True,
+    keyboard: bool = True,
+) -> None:
+    """Synthesize and play text, reusing a healthy backend for the session.
+
+    While speaking, «стоп» on the microphone (*listen*) or a key press
+    (*keyboard*) stops it. The app passes ``listen=False``: its own
+    always-on listener already hears «стоп»."""
     from openjarvis.speech.voice_io import play_wav
 
     active_session = session or VoiceSession()
@@ -342,8 +353,8 @@ def speak(text: str, console: Any, session: VoiceSession | None = None) -> None:
 
     text = _limit_spoken(text, active_session.get_max_spoken_sentences())
     chunks = _split_for_speech(text)
-    transcribe = active_session.barge_in_transcriber()
-    with interruptible(SPEECH_STOP, transcribe=transcribe):
+    transcribe = active_session.barge_in_transcriber() if listen else None
+    with interruptible(SPEECH_STOP, transcribe=transcribe, keyboard=keyboard):
         _speak_chunks(chunks, console, active_session, play_wav)
     if SPEECH_STOP.is_set():
         console.print("[dim]Остановлено.[/dim]")

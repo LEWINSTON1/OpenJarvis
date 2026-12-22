@@ -1,0 +1,373 @@
+"use strict";
+// J.A.R.V.I.S. window. All data is inserted with textContent: letters and
+// messages are never interpreted as HTML.
+
+const token = (() => {
+  const m = location.hash.match(/t=([\w-]+)/);
+  if (m) {
+    sessionStorage.setItem("jt", m[1]);
+    history.replaceState(null, "", location.pathname);
+  }
+  return sessionStorage.getItem("jt") || "";
+})();
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { "X-Jarvis-Token": token, "Content-Type": "application/json", ...(opts.headers || {}) },
+  });
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { msg = (await res.json()).detail || msg; } catch (e) { /* not json */ }
+    throw new Error(msg);
+  }
+  return res.json();
+}
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+const $ = (id) => document.getElementById(id);
+
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => (t.hidden = true), 3500);
+}
+
+function minutesText(m) {
+  m = Math.max(0, Math.round(m || 0));
+  const h = Math.floor(m / 60), r = m % 60;
+  return h ? `${h} ч ${r} мин` : `${r} мин`;
+}
+
+// -- navigation ----------------------------------------------------------------
+const loaders = {};
+let page = "home";
+document.querySelectorAll(".nav > button").forEach((b) =>
+  b.addEventListener("click", () => show(b.dataset.page))
+);
+function show(name) {
+  page = name;
+  document.querySelectorAll(".nav > button").forEach((b) => b.classList.toggle("active", b.dataset.page === name));
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + name));
+  if (loaders[name]) loaders[name]();
+}
+document.querySelectorAll("[data-refresh]").forEach((b) =>
+  b.addEventListener("click", () => loaders[b.dataset.refresh](true))
+);
+
+// -- home: live state ----------------------------------------------------------
+const STATUS = {
+  idle: ["Ожидаю", "Скажите «Джарвис» или напишите ниже."],
+  listening: ["Слушаю", "Говорите, сэр."],
+  thinking: ["Думаю", "Секунду…"],
+  speaking: ["Говорю", "Скажите «стоп» или нажмите кнопку, чтобы остановить."],
+};
+const WHO = { user: "Вы", jarvis: "Джарвис", notice: "Напоминание", system: "" };
+let lastId = 0;
+let online = false;
+
+function addEntry(e) {
+  const box = $("feed");
+  const msg = el("div", "msg " + e.who);
+  const label = WHO[e.who] ? `${WHO[e.who]} · ${e.at}` : e.at;
+  msg.append(el("small", "", label), document.createTextNode(e.text));
+  box.append(msg);
+  while (box.children.length > 200) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+
+async function poll() {
+  try {
+    const s = await api("/api/state?after=" + lastId);
+    online = true;
+    s.log.forEach((e) => { addEntry(e); lastId = Math.max(lastId, e.id); });
+    const [title, hint] = STATUS[s.status] || STATUS.idle;
+    $("statusText").textContent = title;
+    $("statusHint").textContent = s.listening ? hint : "Слушание выключено. Пишите команды ниже.";
+    $("brandStatus").textContent = title.toLowerCase();
+    const r = $("reactor");
+    r.className = "reactor " + s.status + (s.listening ? "" : " off");
+    $("listenToggle").checked = s.listening;
+    $("voiceToggle").checked = s.voice;
+    const q = s.question;
+    $("question").hidden = !q;
+    if (q) $("questionText").textContent = q.text;
+    if (s.activity) {
+      $("tileToday").textContent = minutesText(s.activity.total_minutes);
+      $("tileGames").textContent = minutesText(s.activity.game_minutes);
+      $("tileNow").textContent = s.activity.away ? "вас нет за ПК" : (s.activity.foreground || "—");
+    }
+    if (s.next !== undefined) $("tileNext").textContent = s.next || "ничего";
+    if (s.counts) {
+      $("mailBadge").textContent = s.counts.mail || "";
+      $("tgBadge").textContent = s.counts.telegram || "";
+    }
+  } catch (e) {
+    if (online) addEntry({ who: "system", at: "", text: "Нет связи с Jarvis: " + e.message });
+    online = false;
+    $("brandStatus").textContent = "нет связи";
+  }
+  setTimeout(poll, 700);
+}
+
+$("sayForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const input = $("sayInput");
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  try { await post("/api/say", { text }); } catch (e) { toast(e.message); }
+});
+$("stopBtn").addEventListener("click", () => post("/api/stop").catch((e) => toast(e.message)));
+document.querySelectorAll("[data-answer]").forEach((b) =>
+  b.addEventListener("click", () => post("/api/answer", { text: b.dataset.answer }))
+);
+$("listenToggle").addEventListener("change", (e) => post("/api/toggle", { listening: e.target.checked }));
+$("voiceToggle").addEventListener("change", (e) => post("/api/toggle", { voice: e.target.checked }));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") post("/api/stop");
+});
+
+// -- agenda ------------------------------------------------------------------------
+const KINDS = { reminder: "Напоминания", event: "События", task: "Задачи", birthday: "Дни рождения" };
+const REPEAT = { daily: "каждый день", weekly: "каждую неделю", monthly: "каждый месяц", yearly: "каждый год" };
+
+function itemRow(item) {
+  const row = el("div", "row" + (item.overdue ? " overdue" : ""));
+  row.append(el("span", "when", item.due_text || "без даты"));
+  const what = el("span", "what", item.title);
+  const extra = [item.details, REPEAT[item.recurrence]].filter(Boolean).join(" · ");
+  if (extra) what.append(el("small", "", extra));
+  row.append(what);
+  const acts = el("span", "acts");
+  if (item.kind === "task" || item.kind === "reminder") {
+    const done = el("button", "", "✓");
+    done.title = "Готово";
+    done.onclick = async () => { await post(`/api/items/${item.id}/done`); loaders.agenda(); };
+    acts.append(done);
+  }
+  const del = el("button", "", "✕");
+  del.title = "Удалить";
+  del.onclick = async () => {
+    if (!confirm(`Удалить «${item.title}»?`)) return;
+    await api(`/api/items/${item.id}`, { method: "DELETE" });
+    loaders.agenda();
+  };
+  acts.append(del);
+  row.append(acts);
+  return row;
+}
+
+loaders.agenda = async () => {
+  const box = $("agendaCols");
+  try {
+    const data = await api("/api/agenda");
+    box.replaceChildren();
+    const cal = el("div", "card");
+    cal.append(el("h4", "", "Google Календарь · 7 дней"));
+    if (!data.calendar.length) cal.append(el("div", "empty", "Событий нет"));
+    data.calendar.forEach((ev) => {
+      const row = el("div", "row");
+      row.append(el("span", "when", ev.due_text));
+      const what = el("span", "what", ev.title);
+      if (ev.location) what.append(el("small", "", ev.location));
+      row.append(what);
+      cal.append(row);
+    });
+    Object.entries(KINDS).forEach(([kind, title]) => {
+      const card = el("div", "card");
+      card.append(el("h4", "", title));
+      const items = data.groups[kind] || [];
+      if (!items.length) card.append(el("div", "empty", "Пусто"));
+      items.forEach((it) => card.append(itemRow(it)));
+      box.append(card);
+    });
+    box.append(cal);
+  } catch (e) {
+    box.replaceChildren(el("p", "err", "Не удалось загрузить: " + e.message));
+  }
+};
+
+// -- mail and Telegram -----------------------------------------------------------
+loaders.mail = async () => {
+  const box = $("mailList");
+  box.replaceChildren(el("div", "empty", "Загружаю…"));
+  try {
+    const data = await api("/api/mail");
+    box.replaceChildren();
+    if (!data.connected) {
+      box.append(el("p", "empty", "Gmail не подключён. Подключение: uv run jarvis assistant mail connect"));
+      return;
+    }
+    if (data.error) box.append(el("p", "err", data.error));
+    if (!data.letters.length && !data.error) box.append(el("p", "empty", "Новых писем нет."));
+    data.letters.forEach((m) => {
+      const row = el("div", "row");
+      row.append(el("span", "n", m.n));
+      const what = el("span", "what", `${m.sender}: ${m.subject || "(без темы)"}`);
+      what.append(el("small", "", m.snippet));
+      row.append(what, el("span", "when", m.date));
+      const acts = el("span", "acts");
+      const brief = el("button", "", "Кратко");
+      brief.onclick = () => { post("/api/say", { text: `кратко письмо ${m.n}` }); show("home"); };
+      acts.append(brief);
+      row.append(acts);
+      box.append(row);
+    });
+  } catch (e) {
+    box.replaceChildren(el("p", "err", "Не удалось загрузить: " + e.message));
+  }
+};
+
+loaders.telegram = async () => {
+  const box = $("tgList");
+  box.replaceChildren(el("div", "empty", "Загружаю…"));
+  try {
+    const data = await api("/api/telegram");
+    box.replaceChildren();
+    if (!data.connected) {
+      box.append(el("p", "empty", "Telegram не подключён. Подключение: uv run jarvis assistant telegram connect"));
+      return;
+    }
+    if (data.error) box.append(el("p", "err", data.error));
+    if (!data.chats.length && !data.error) box.append(el("p", "empty", "Новых сообщений нет."));
+    data.chats.forEach((c) => {
+      const row = el("div", "row");
+      row.append(el("span", "n", c.unread));
+      const what = el("span", "what", c.title + (c.group ? " (группа)" : ""));
+      what.append(el("small", "", c.last));
+      row.append(what);
+      const acts = el("span", "acts");
+      const read = el("button", "", "Пересказать");
+      read.onclick = () => { post("/api/say", { text: `кратко что пишет ${c.title}` }); show("home"); };
+      acts.append(read);
+      row.append(acts);
+      box.append(row);
+    });
+  } catch (e) {
+    box.replaceChildren(el("p", "err", "Не удалось загрузить: " + e.message));
+  }
+};
+
+// -- activity ----------------------------------------------------------------------
+function bar(label, minutes, max, kind) {
+  const row = el("div", "bar");
+  const track = el("div", "track");
+  const fill = el("div", "fill " + (kind || ""));
+  fill.style.width = Math.max(2, Math.round((100 * minutes) / Math.max(max, 1))) + "%";
+  track.append(fill);
+  row.append(el("span", "", label), track, el("span", "", minutesText(minutes)));
+  return row;
+}
+
+loaders.activity = async () => {
+  try {
+    const data = await api("/api/activity");
+    if (!data.available) {
+      $("actTiles").replaceChildren(el("p", "empty", "Монитор активности выключен."));
+      return;
+    }
+    const t = data.today;
+    const tiles = [
+      ["За компьютером сегодня", minutesText(t.total_minutes)],
+      ["В играх", minutesText(t.game_minutes)],
+      ["Видео", minutesText(t.video_minutes)],
+      ["Компьютер включён", minutesText(t.uptime_minutes)],
+      ["Без действий", t.away ? "вас нет" : `${t.idle_seconds} с`],
+    ];
+    Object.values(t.sessions || {}).forEach((s) =>
+      tiles.push([s.app === "video" ? "Видео сейчас" : "Игра сейчас", `${s.app === "video" ? "" : s.app + " · "}${minutesText(s.minutes)}`])
+    );
+    $("actTiles").replaceChildren(...tiles.map(([k, v]) => {
+      const tile = el("div", "tile");
+      tile.append(el("small", "", k), el("b", "", v));
+      return tile;
+    }));
+    const max = Math.max(1, ...t.apps.map((a) => a.minutes));
+    $("actApps").replaceChildren(...(t.apps.length ? t.apps.map((a) => bar(a.app, a.minutes, max, a.kind)) : [el("div", "empty", "Пока ничего")]));
+    const wmax = Math.max(1, ...data.week.map((d) => d.total_minutes));
+    $("actWeek").replaceChildren(...data.week.map((d) => bar(d.day.split("-").reverse().slice(0, 2).join("."), d.total_minutes, wmax)));
+  } catch (e) {
+    $("actTiles").replaceChildren(el("p", "err", "Не удалось загрузить: " + e.message));
+  }
+};
+
+// -- log -----------------------------------------------------------------------------
+const DECISION = { allowed: "разрешено", confirmed: "подтверждено", granted: "всегда", denied: "отказ", blocked: "запрещено" };
+loaders.log = async () => {
+  try {
+    const data = await api("/api/log?limit=150");
+    $("logRows").replaceChildren(...data.actions.map((a) => {
+      const tr = el("tr");
+      const when = new Date(a.ts).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      const params = (() => { try { return Object.values(JSON.parse(a.params || "{}")).join(", "); } catch (e) { return ""; } })();
+      tr.append(el("td", "", when), el("td", "", a.action), el("td", "", a.utterance || params),
+        el("td", "", DECISION[a.decision] || a.decision), el("td", a.success ? "ok" : "no", a.success ? "✓" : "✕"));
+      return tr;
+    }));
+  } catch (e) {
+    $("logRows").replaceChildren(el("tr", "err", "Не удалось загрузить: " + e.message));
+  }
+};
+
+// -- settings ------------------------------------------------------------------------
+const LABELS = {
+  "reminders.enabled": "Напоминать о перерывах",
+  "reminders.game_minutes": "Перерыв после игры, минут",
+  "reminders.video_minutes": "Перерыв после видео, минут",
+  "reminders.repeat_minutes": "Повторять напоминание через, минут",
+  "reminders.break_minutes": "Перерыв считается от, минут",
+  "speech.max_spoken_sentences": "Сколько предложений говорить вслух (0 — всё)",
+  "speech.barge_in": "Останавливаться на «стоп» голосом",
+  "assistant.mail_notify": "Говорить о новых письмах",
+  "assistant.telegram_notify": "Говорить о новых сообщениях Telegram",
+  "assistant.telegram_include_bots": "Показывать сообщения ботов",
+  "assistant.comms_check_minutes": "Проверять почту и Telegram каждые, минут",
+};
+loaders.settings = async () => {
+  const form = $("settingsForm");
+  try {
+    const data = await api("/api/settings");
+    form.replaceChildren();
+    Object.entries(LABELS).forEach(([key, label]) => {
+      const value = data.values[key];
+      form.append(el("label", "", label));
+      const input = el("input");
+      input.name = key;
+      if (typeof value === "boolean") { input.type = "checkbox"; input.checked = value; }
+      else { input.type = "number"; input.value = value ?? ""; }
+      form.append(input);
+    });
+    const save = el("button", "save", "Сохранить");
+    save.type = "submit";
+    form.append(save);
+    const locked = $("lockedSettings");
+    locked.replaceChildren(
+      el("p", "", `Отправка писем без черновика: ${data.locked["assistant.mail_allow_send"] ? "включена" : "выключена"}. ` +
+        `Отправка в Telegram: ${data.locked["assistant.telegram_allow_send"] ? "включена" : "выключена"}.`),
+      el("p", "", "Эти разрешения нельзя менять из окна, только вручную командой jarvis config set — чтобы ни сайт, ни ошибка модели не могли их включить."),
+      el("p", "", `Остановить речь из любой программы: ${data.locked["speech.stop_hotkey"] || "—"}.`)
+    );
+  } catch (e) {
+    form.replaceChildren(el("p", "err", "Не удалось загрузить: " + e.message));
+  }
+};
+$("settingsForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const body = {};
+  ev.target.querySelectorAll("input").forEach((i) => {
+    body[i.name] = i.type === "checkbox" ? i.checked : Number(i.value);
+  });
+  try { await post("/api/settings", body); toast("Сохранено"); } catch (e) { toast(e.message); }
+});
+
+poll();
+setInterval(() => { if (page !== "home" && loaders[page] && page !== "settings") loaders[page](); }, 60000);
