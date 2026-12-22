@@ -362,6 +362,8 @@ uv run jarvis app              # start (or open the window if running)
 uv run jarvis app install      # Start-menu + desktop shortcuts, autostart
 uv run jarvis app uninstall    # remove shortcuts and autostart
 uv run jarvis app autostart on|off|status
+uv run jarvis app stop          # quit (same as Выход in the tray)
+uv run jarvis app restart       # after an update
 uv run jarvis app --here       # run in this console, for debugging
 ```
 

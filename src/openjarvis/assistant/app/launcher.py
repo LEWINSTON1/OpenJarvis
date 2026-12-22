@@ -66,6 +66,29 @@ def running_instance() -> Optional[dict]:
     return None
 
 
+def stop_instance(timeout: float = 10.0) -> bool:
+    """Ask the running Jarvis to quit; True once it is gone."""
+    info = running_instance()
+    if info is None:
+        return True
+    import httpx
+
+    try:
+        httpx.post(
+            f"http://127.0.0.1:{info['port']}/api/quit",
+            headers={"X-Jarvis-Token": info["token"]},
+            timeout=3.0,
+        )
+    except Exception:  # noqa: BLE001
+        return False
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if running_instance() is None:
+            return True
+        time.sleep(0.3)
+    return False
+
+
 def free_port(preferred: int = 8765) -> int:
     for port in (preferred, 0):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
@@ -280,7 +303,12 @@ def remove_shortcuts() -> None:
 # -- tray --------------------
 
 
-def run_tray(core: Any, open_win: Callable[[], None], quit_app: Callable[[], None]):
+def run_tray(
+    core: Any,
+    open_win: Callable[[], None],
+    quit_app: Callable[[], None],
+    holder: Optional[List[Any]] = None,
+):
     """Tray icon with a menu; blocks until Выход. ``None`` if unavailable."""
     try:
         import pystray
@@ -314,6 +342,8 @@ def run_tray(core: Any, open_win: Callable[[], None], quit_app: Callable[[], Non
         pystray.MenuItem("Выход", leave),
     )
     icon = pystray.Icon("jarvis", make_icon_image(64), "J.A.R.V.I.S.", menu)
+    if holder is not None:
+        holder[0] = icon
     icon.run()
     return icon
 
@@ -528,6 +558,7 @@ def run(
     scheduler = ReminderScheduler(router.personal, calendar=services["calendar"])
     watcher = services["watcher"]
     counts = {"mail": 0, "telegram": 0}
+    missed: List[str] = []  # notices that came while the user was away
     stop = threading.Event()
 
     # the window's live tiles
@@ -572,14 +603,12 @@ def run(
                 logger.debug("Startup summary failed", exc_info=True)
             if summary:
                 summary = _GREETING.sub("", summary)
-        else:
-            news = []
-            if counts["mail"]:
-                news.append(f"новых писем: {counts['mail']}")
-            if counts["telegram"]:
-                news.append(f"чатов с новыми сообщениями: {counts['telegram']}")
-            if news:
-                summary = "Пока вас не было: " + ", ".join(news) + "."
+        elif missed:
+            summary = "Пока вас не было: " + " ".join(missed)
+            if len(summary) > 300:
+                summary = f"Пока вас не было, пришло уведомлений: {len(missed)}."
+                summary += " Они в окне Jarvis."
+            missed.clear()
         core.greet(summary, returning=returning)
 
     greet_now()
@@ -596,7 +625,15 @@ def run(
             if watcher is not None:
                 try:
                     for notice in watcher.check():
-                        core.announce(notice.text, title=notice.title)
+                        if activity.away:
+                            # Nobody to hear it: toast now, tell on return.
+                            from openjarvis.assistant.notify import toast
+
+                            toast(notice.title, notice.text)
+                            core.log("notice", notice.text)
+                            missed.append(notice.text)
+                        else:
+                            core.announce(notice.text, title=notice.title)
                 except Exception:  # noqa: BLE001
                     logger.debug("Mail/Telegram check failed", exc_info=True)
             if time.monotonic() - last_counts > 180:
@@ -646,6 +683,7 @@ def run(
         open_window(port, token)
 
     done = threading.Event()
+    icon_ref: List[Any] = [None]
 
     def quit_app() -> None:
         stop.set()
@@ -655,13 +693,14 @@ def run(
         server.should_exit = True
         done.set()
 
+    srv.quit = lambda: (icon_ref[0].stop() if icon_ref[0] else None, quit_app())
     if window and not autostart:
         open_win()
     elif window and autostart:
         # At logon the desktop is still loading: open a bit later.
         threading.Timer(8.0, open_win).start()
 
-    icon = run_tray(core, open_win, quit_app)
+    icon = run_tray(core, open_win, quit_app, icon_ref)
     if icon is None:
         try:
             while not done.wait(1.0):
@@ -678,7 +717,8 @@ def run(
 def _refresh_counts(router: Any, counts: dict) -> None:
     try:
         if router.mail is not None and router.mail.connected:
-            counts["mail"] = len(router.mail.unread(limit=50))
+            letters = len(router.mail.unread(limit=50))
+            counts["mail"] = "50+" if letters >= 50 else letters
     except Exception:  # noqa: BLE001
         logger.debug("Mail count failed", exc_info=True)
     try:

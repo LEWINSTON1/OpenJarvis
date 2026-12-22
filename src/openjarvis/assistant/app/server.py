@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -49,6 +50,7 @@ class Services:
     calendar: Any = None
     config_path: Optional[Path] = None
     load_config: Optional[Callable[[], Any]] = None
+    quit: Optional[Callable[[], None]] = None
     _cache: Dict[str, tuple] = field(default_factory=dict)
 
     def cached(self, key: str, seconds: float, fn: Callable[[], Any]) -> Any:
@@ -163,6 +165,13 @@ def create_app(services: Services, token: str, port: int = 0):
     @app.post("/api/answer")
     def answer(payload: dict = Body(...)):
         return {"ok": core.answer(str(payload.get("text", ""))[:200])}
+
+    @app.post("/api/quit")
+    def quit_app():
+        if services.quit is None:
+            raise HTTPException(400, "quit is not available")
+        threading.Timer(0.3, services.quit).start()
+        return {"ok": True}
 
     @app.post("/api/toggle")
     def toggle(payload: dict = Body(...)):

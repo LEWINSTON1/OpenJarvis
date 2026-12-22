@@ -460,3 +460,10 @@ def test_api_mail_when_not_connected(web) -> None:
     client, *_ = web
     assert client.get("/api/mail").json() == {"connected": False, "letters": []}
     assert client.get("/api/telegram").json() == {"connected": False, "chats": []}
+
+
+def test_api_quit(web) -> None:
+    client, core, env, _ = web
+    from openjarvis.assistant.app.server import Services  # noqa: F401
+
+    assert client.post("/api/quit").status_code == 400  # not wired in tests

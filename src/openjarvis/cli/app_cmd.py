@@ -86,6 +86,31 @@ def autostart(state: str) -> None:
     click.echo("Автозапуск " + ("включён." if state == "on" else "выключен."))
 
 
+@app.command("stop")
+def stop() -> None:
+    """Quit the running Jarvis (same as Выход in the tray menu)."""
+    from openjarvis.assistant.app import launcher
+
+    if launcher.running_instance() is None:
+        click.echo("J.A.R.V.I.S. не запущен.")
+        return
+    if launcher.stop_instance():
+        click.echo("J.A.R.V.I.S. остановлен.")
+    else:
+        click.echo("Не удалось остановить. Закройте его через значок у часов → Выход.")
+
+
+@app.command("restart")
+@click.pass_context
+def restart(ctx: click.Context) -> None:
+    """Stop and start again (after an update)."""
+    from openjarvis.assistant.app import launcher
+
+    launcher.stop_instance()
+    launcher.start_detached([])
+    click.echo("J.A.R.V.I.S. перезапускается.")
+
+
 @app.command("status")
 def status() -> None:
     """Is Jarvis running?"""
