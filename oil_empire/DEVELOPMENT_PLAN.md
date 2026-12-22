@@ -47,7 +47,7 @@ Every phase ends with: full test run, headless smoke run, a rendered screenshot 
 - Audio bus layout, button/upgrade/cash SFX, ambient loop, music & SFX volume settings.
 - Tutorial missions (first `MissionManager` slice).
 
-### Phase 3 — Stage 2 Fuel Business
+### Phase 3 — Stage 2 Fuel Business ✅
 - Multiple dispensers & tanks, additional stations (`Stations` tab), auto-purchase contracts, employees.
 - `ProgressionManager` with stage unlock conditions; navigation reveals tabs as stages unlock.
 - Daily missions, first achievements.

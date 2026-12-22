@@ -1,0 +1,14 @@
+{
+  "_comment": "Business stages. A stage opens when every condition is met AND the player pays its cost. Conditions use the same types as missions (see scripts/progression/conditions.gd). 'unlocks' lists features the UI reveals.",
+  "stages": [
+    { "n": 1, "name_key": "STAGE_1_NAME", "cost": 0, "conditions": [], "unlocks": [] },
+    {
+      "n": 2, "name_key": "STAGE_2_NAME", "desc_key": "STAGE_2_DESC", "cost": 1000,
+      "conditions": [
+        { "type": "stat", "stat": "lifetime_revenue", "target": 4000 },
+        { "type": "upgrade_level", "upgrade": "dispenser_speed", "target": 6 }
+      ],
+      "unlocks": ["stations"]
+    }
+  ]
+}

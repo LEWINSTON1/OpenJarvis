@@ -132,3 +132,37 @@ func test_apply_clears_waiting_cars_and_records_stats() -> void:
 	assert_eq(st.sim["queue"].size(), 0)
 	assert_almost(st.stat("offline_seconds"), 600.0)
 	assert_almost(st.stat("offline_revenue"), r["revenue"])
+
+
+func test_stations_earn_offline_and_match_live() -> void:
+	st.stage = 2
+	st.cash = 5000.0
+	Stations.buy(st, cfg, "small")
+	var live := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())), cfg)
+	live.fuel_l = 0.0  # compare stations only
+	st.fuel_l = 0.0
+	for i in 36000:
+		Stations.step(live, cfg, 0.1)
+	var r := OfflineProgress.compute(st, cfg, 3600.0)
+	assert_eq(r["stations"].size(), 1)
+	OfflineProgress.apply(st, cfg, r)
+	# Live play keeps the tank topped up, offline buys what is sold: compare
+	# cash plus the value of the fuel in the tank.
+	var worth_off: float = st.cash + st.stations[0]["fuel_l"] * 0.8
+	var worth_live: float = live.cash + live.stations[0]["fuel_l"] * 0.8
+	assert_le(absf(worth_off - worth_live) / worth_live, 0.02, "offline %.0f vs live %.0f" % [worth_off, worth_live])
+	assert_almost(st.stat("liters_sold"), live.stat("liters_sold"), live.stat("liters_sold") * 0.01)
+	assert_almost(st.stat("operating_costs"), live.stat("operating_costs"), 1.0)
+	assert_ge(st.stations[0]["fuel_l"], 0.0)
+
+
+func test_stations_without_cash_stop_safely() -> void:
+	st.stage = 2
+	st.cash = 1000.0
+	Stations.buy(st, cfg, "small")
+	st.stations[0]["fuel_l"] = 0.0
+	st.fuel_l = 0.0
+	var r := OfflineProgress.compute(st, cfg, 3600.0)
+	assert_almost(r["liters_sold"], 0.0)
+	OfflineProgress.apply(st, cfg, r)
+	assert_ge(st.cash, 0.0)

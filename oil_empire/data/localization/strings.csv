@@ -121,3 +121,66 @@ SETTINGS_ANALYTICS,Share anonymous usage stats,Отправлять аноним
 SETTINGS_ANALYTICS_HINT,"Off by default. Only gameplay events, no personal data. Nothing is sent yet in this version.","По умолчанию выключено. Только игровые события, без личных данных. В этой версии ничего не отправляется."
 NOTIFY_HIRED,{name} hired,{name}: нанят
 UNIT_WAGE,{value}/min,{value}/мин
+STAGE_2_NAME,Fuel Business,Топливный бизнес
+STAGE_2_DESC,"Open real gas stations: several pumps, automatic fuel supply and staff.","Открывайте настоящие заправки: несколько колонок, автозакупка топлива и персонал."
+STAGE_NEXT,Next: stage {n},Далее: этап {n}
+STAGE_OPEN,Open for {cost},Открыть за {cost}
+COND_STAT_LIFETIME_REVENUE,Sales revenue,Выручка от продаж
+COND_STAT_CUSTOMERS_SERVED,Customers served,Обслужено клиентов
+COND_STAT_LIFETIME_PROFIT,Profit,Прибыль
+COND_UPGRADE,{name}: level,{name}: уровень
+COND_STAGE,Business stage,Этап бизнеса
+COND_STATIONS,Stations owned,Заправок во владении
+NAV_STATIONS,Stations,Заправки
+STATIONS_TITLE,Gas stations,Заправки
+STATIONS_SUMMARY,Stations: {n} · net profit {profit}/min,Заправок: {n} · чистая прибыль {profit}/мин
+STATION_ROADSIDE,Roadside station,Придорожная заправка
+STATION_ROADSIDE_DESC,A small station on a country road.,Небольшая заправка у загородной дороги.
+STATION_HIGHWAY,Highway station,Заправка на трассе
+STATION_HIGHWAY_DESC,Busy traffic and bigger tanks to fill.,Плотный поток и большие баки.
+STATION_CITY,City station,Городская заправка
+STATION_CITY_DESC,Constant flow of cars at premium prices.,Непрерывный поток машин и высокие цены.
+STATION_STATS,Pumps: {pumps} · {cust} customers/min · {profit}/min,Колонок: {pumps} · {cust} клиентов/мин · {profit}/мин
+STATION_PREVIEW,{pumps} pumps · about {profit}/min,{pumps} колонки · около {profit}/мин
+STATION_REQUIRES,Requires: {name},Нужно: {name}
+STATION_BUY,Buy,Купить
+STATION_STATUS_OK,Open,Работает
+STATION_STATUS_NO_FUEL,No fuel,Нет топлива
+STATION_STATUS_NO_CASH,No cash,Нет денег
+SUPG_PUMPS,Extra pump,Доп. колонка
+SUPG_SPEED,Fast pumps,Быстрые колонки
+SUPG_TRAFFIC,Advertising,Реклама
+SUPG_STORAGE,Storage,Хранилище
+SUPG_EFFECT_PROFIT,Profit: {cur} › {next} /min,Прибыль: {cur} › {next} /мин
+SUPG_EFFECT_PROFIT_MAX,Profit: {cur} /min,Прибыль: {cur} /мин
+SUPG_EFFECT_TANK,Tank: {cur} › {next},Бак: {cur} › {next}
+SUPG_EFFECT_TANK_MAX,Tank: {cur},Бак: {cur}
+DAILY_TITLE,Daily missions,Ежедневные задания
+DAILY_RESETS_IN,New missions in {h} h {m} min,Новые задания через {h} ч {m} мин
+DAILY_SERVE,Serve {n} customers,Обслужите {n} клиентов
+DAILY_SELL,Sell {n} of fuel,Продайте {n} топлива
+DAILY_REVENUE,Earn {n} in sales,Заработайте {n} на продажах
+DAILY_UPGRADES,Buy {n} upgrades,Купите {n} улучшения
+DAILY_RESTOCK,Buy {n} of fuel,Закупите {n} топлива
+MIS_TUTORIAL_TITLE,Getting started,Обучение
+ACH_TITLE,Achievements,Достижения
+ACH_REV_10K,Earn $10K in sales,Выручка $10K
+ACH_REV_100K,Earn $100K in sales,Выручка $100K
+ACH_REV_1M,Earn $1M in sales,Выручка $1M
+ACH_CUST_1K,"Serve 1,000 customers","Обслужите 1,000 клиентов"
+ACH_CUST_10K,"Serve 10,000 customers","Обслужите 10,000 клиентов"
+ACH_LITERS_100K,Sell 100K L of fuel,Продайте 100K л топлива
+ACH_STAGE_2,Reach stage 2,Дойдите до 2 этапа
+ACH_STATION_1,Buy your first station,Купите первую заправку
+ACH_STATION_3,Own 3 stations,Владейте 3 заправками
+ACH_UPGRADES_50,Buy 50 upgrades,Купите 50 улучшений
+ACH_DAILY_10,Complete 10 daily missions,Выполните 10 ежедневных заданий
+NOTIFY_STAGE_UNLOCKED,Stage {n} open: {name},Открыт этап {n}: {name}
+NOTIFY_STAGE_NOT_READY,Requirements not met yet,Условия ещё не выполнены
+NOTIFY_STATION_BOUGHT,{name} is open!,{name}: открыта!
+NOTIFY_STATION_OWNED,You already own this station,Эта заправка уже ваша
+NOTIFY_ACHIEVEMENT,Achievement: {name},Достижение: {name}
+NOTIFY_ACHIEVEMENTS,{n} achievements unlocked,Открыто достижений: {n}
+OFFLINE_BODY_BUSINESS,Your business kept working for {time}.,Ваш бизнес работал без вас {time}.
+OFFLINE_OPERATING,Station costs,Расходы заправок
+STATS_OPERATING,Station costs,Расходы заправок

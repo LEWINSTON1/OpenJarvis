@@ -1,0 +1,11 @@
+{
+  "_comment": "Daily missions: 'count' templates are picked per calendar day (deterministic from the day number). Progress = stat growth since the day started. target/reward are lists indexed by business stage (1-based; the last value is used for higher stages).",
+  "count": 3,
+  "templates": [
+    { "id": "d_serve", "title_key": "DAILY_SERVE", "stat": "customers_served", "target": [60, 400], "reward": [60, 500] },
+    { "id": "d_sell", "title_key": "DAILY_SELL", "stat": "liters_sold", "target": [1500, 12000], "reward": [60, 500] },
+    { "id": "d_revenue", "title_key": "DAILY_REVENUE", "stat": "lifetime_revenue", "target": [2000, 18000], "reward": [80, 600] },
+    { "id": "d_upgrades", "title_key": "DAILY_UPGRADES", "stat": "upgrades_bought", "target": [3, 5], "reward": [50, 400] },
+    { "id": "d_restock", "title_key": "DAILY_RESTOCK", "stat": "fuel_purchased_l", "target": [1000, 10000], "reward": [50, 400] }
+  ]
+}

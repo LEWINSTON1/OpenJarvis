@@ -1,9 +1,18 @@
 class_name MissionsScreen
 extends Control
-## All tutorial missions with their progress and Claim buttons.
+## Daily missions (with the time to the next reset), tutorial missions and
+## achievements. Finished tutorials move below the achievements.
 
 var cards: Array[MissionCard] = []
+var daily_cards: Array[MissionCard] = []
+var achievement_cards: Array[MissionCard] = []
 var summary_label: Label
+var daily_reset_label: Label
+var _col: VBoxContainer
+var _tutorial_box: VBoxContainer
+var _tutorial_title: Label
+var _achievement_box: VBoxContainer
+var _daily_box: VBoxContainer
 
 
 func _init() -> void:
@@ -20,22 +29,49 @@ func _init() -> void:
 	pad.add_theme_constant_override("margin_top", 24)
 	pad.add_theme_constant_override("margin_bottom", 24)
 	scroll.add_child(pad)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 14)
-	pad.add_child(col)
-	col.add_child(UIFx.label("MIS_TITLE", "TitleLabel"))
+	_col = VBoxContainer.new()
+	_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_col.add_theme_constant_override("separation", 14)
+	pad.add_child(_col)
+	_col.add_child(UIFx.label("MIS_TITLE", "TitleLabel"))
+
+	_daily_box = _section("DAILY_TITLE")
+	daily_reset_label = UIFx.label("", "CaptionLabel")
+	_daily_box.add_child(daily_reset_label)
+	var cfg: GameConfig = GameManager.config
+	for i in int(cfg.daily.get("count", 0)):
+		var card := MissionCard.new("", false, MissionCard.KIND_DAILY)
+		daily_cards.append(card)
+		_daily_box.add_child(card)
+
+	_tutorial_box = _section("MIS_TUTORIAL_TITLE")
+	_tutorial_title = _tutorial_box.get_child(0)
 	summary_label = UIFx.label("", "CaptionLabel", true)
-	col.add_child(summary_label)
-	for m in GameManager.config.missions:
+	_tutorial_box.add_child(summary_label)
+	for m in cfg.missions:
 		var card := MissionCard.new(str(m["id"]))
 		cards.append(card)
-		col.add_child(card)
+		_tutorial_box.add_child(card)
+
+	_achievement_box = _section("ACH_TITLE")
+	for a in cfg.achievements:
+		var card := MissionCard.new(str(a["id"]), false, MissionCard.KIND_MISSION, "trophy")
+		achievement_cards.append(card)
+		_achievement_box.add_child(card)
+
+
+func _section(title_key: String) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.add_child(UIFx.label(title_key, "SectionLabel"))
+	_col.add_child(box)
+	return box
 
 
 func _ready() -> void:
 	GameManager.resources_changed.connect(refresh)
 	GameManager.game_started.connect(refresh)
+	GameManager.daily_refreshed.connect(refresh)
 	GameManager.mission_claimed.connect(func(_id: String, _c: float) -> void: refresh())
 	refresh()
 
@@ -47,5 +83,17 @@ func _notification(what: int) -> void:
 
 func refresh() -> void:
 	var st: GameState = GameManager.state
+	var cfg: GameConfig = GameManager.config
+	var picks: Array = st.daily.get("picks", [])
+	_daily_box.visible = not picks.is_empty()
+	for i in daily_cards.size():
+		daily_cards[i].mission_id = str(picks[i]) if i < picks.size() else ""
+		daily_cards[i].refresh()
+	var left := Daily.seconds_to_reset(GameManager.clock.call(), GameManager.tz_bias_min)
+	daily_reset_label.text = tr("DAILY_RESETS_IN").format({"h": left / 3600, "m": (left % 3600) / 60})
 	summary_label.text = tr("MIS_SUMMARY").format({
-		"done": st.claimed_missions.size(), "total": GameManager.config.missions.size()})
+		"done": cards.filter(func(c: MissionCard) -> bool: return Missions.is_claimed(st, c.mission_id)).size(),
+		"total": cfg.missions.size()})
+	# Finished tutorial goes to the bottom.
+	var tutorial_done := Missions.current(st, cfg).is_empty()
+	_col.move_child(_tutorial_box, _col.get_child_count() - 1 if tutorial_done else 2)

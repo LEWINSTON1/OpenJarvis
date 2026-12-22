@@ -15,7 +15,7 @@ const ALLOWED_EVENTS: Array[String] = [
 	"session_start", "session_end", "tutorial_mission_claimed", "tutorial_complete",
 	"first_upgrade", "upgrade_purchased", "first_employee", "offline_reward",
 	"rewarded_ad_completed", "first_station", "first_oil_well", "first_refinery",
-	"prestige", "retention_day",
+	"prestige", "retention_day", "stage_unlocked", "daily_mission_claimed",
 ]
 const MAX_BUFFER := 200
 const IDENT := "^[a-z0-9_]{1,40}$"

@@ -62,10 +62,48 @@ static func missions() -> Array:
 	]
 
 
+## Phase 3 data in file format: 2 stages, 2 station types, 2 station
+## upgrades, 2 daily templates (1 per day), 2 achievements.
+static func extra() -> Dictionary:
+	return {
+		"stages": [
+			{"n": 1, "name_key": "STAGE_1_NAME", "cost": 0, "conditions": [], "unlocks": []},
+			{"n": 2, "name_key": "STAGE_2_NAME", "cost": 500, "unlocks": ["stations"],
+				"conditions": [{"type": "stat", "stat": "lifetime_revenue", "target": 1000}]},
+		],
+		"stations": {
+			"service_overhead_s": 2.0, "restock_below_ratio": 0.3, "max_pumps": 4,
+			"types": [
+				{"id": "small", "name_key": "STATION_ROADSIDE", "desc_key": "STATION_ROADSIDE_DESC",
+					"price": 1000, "requires": "", "base_pumps": 2, "pump_rate_lps": 2.0,
+					"customer_interval_s": 4.0, "avg_demand_l": 20.0, "retail_price_per_l": 1.5,
+					"tank_capacity_l": 1000, "operating_cost_per_min": 6.0, "operating_cost_per_pump_min": 3.0},
+				{"id": "big", "name_key": "STATION_HIGHWAY", "desc_key": "STATION_HIGHWAY_DESC",
+					"price": 5000, "requires": "small", "base_pumps": 3, "pump_rate_lps": 3.0,
+					"customer_interval_s": 3.0, "avg_demand_l": 30.0, "retail_price_per_l": 1.6,
+					"tank_capacity_l": 2000, "operating_cost_per_min": 20.0, "operating_cost_per_pump_min": 5.0},
+			],
+			"upgrades": [
+				{"id": "pumps", "name_key": "SUPG_PUMPS", "stat": "extra_pumps", "per_level": 1, "max_level": 4, "cost_factor": 0.5, "growth": 1.5},
+				{"id": "traffic", "name_key": "SUPG_TRAFFIC", "stat": "arrival_rate_bonus", "per_level": 0.25, "max_level": 5, "cost_factor": 0.2, "growth": 1.3},
+				{"id": "storage", "name_key": "SUPG_STORAGE", "stat": "tank_capacity_bonus", "per_level": 0.5, "max_level": 3, "cost_factor": 0.1, "growth": 1.2},
+			],
+		},
+		"daily": {"count": 1, "templates": [
+			{"id": "d_serve", "title_key": "DAILY_SERVE", "stat": "customers_served", "target": [10, 50], "reward": [30, 200]},
+			{"id": "d_sell", "title_key": "DAILY_SELL", "stat": "liters_sold", "target": [100, 500], "reward": [40, 300]},
+		]},
+		"achievements": [
+			{"id": "a_stage", "title_key": "ACH_STAGE_2", "condition": {"type": "stage", "target": 2}, "reward": {"cash": 100}},
+			{"id": "a_station", "title_key": "ACH_STATION_1", "condition": {"type": "stations_owned", "target": 1}, "reward": {"cash": 50}},
+		],
+	}
+
+
 static func config(overrides: Dictionary = {}) -> GameConfig:
 	var g := garage()
 	g.merge(overrides, true)
-	return GameConfig.from_data(g, upgrades(), missions())
+	return GameConfig.from_data(g, upgrades(), missions(), extra())
 
 
 static func state(cfg: GameConfig) -> GameState:

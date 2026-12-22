@@ -21,24 +21,29 @@
 - [x] Vibration on taps (Android, optional setting)
 - [x] Save format v2 with v1 → v2 migration; 113 automated tests
 
-## Phase 3 — Stage 2 Fuel Business
-- [ ] ProgressionManager, stage unlock conditions, navigation tabs appear progressively
-- [ ] Multiple dispensers/tanks, employees, additional stations (Stations tab)
-- [ ] Daily missions, first achievements
+## Phase 3 — Stage 2 Fuel Business ✅ (2026-12-22)
+- [x] ProgressionManager (`Progression`): data-driven stages, unlock conditions + cost, tabs appear progressively
+- [x] Gas stations with several pumps, tanks, automatic fuel purchases, operating costs (Stations tab)
+- [x] Station upgrades (pumps, speed, advertising, storage)
+- [x] Daily missions, achievements
+- [x] Offline earnings for stations; save v3 + migration; 151 tests
 
 ## Phase 4 — Oil extraction & refinery (Industry tab)
 ## Phase 5 — Logistics, research tree, prestige (Company tab)
 ## Phase 6 — AdMob rewarded ads, Play Billing, consent (UMP), analytics backend (Shop tab)
 ## Phase 7 — Android release: SDK, export preset, adaptive icon, signing, AAB, store listing EN/RU, privacy policy, Data safety
 
-## Known limitations (as of Phase 2)
+## Known limitations (as of Phase 3)
 - Android build not produced: Android SDK cannot be downloaded in the current environment (`dl.google.com` blocked). No `export_presets.cfg` yet (will be created and verified together with the SDK).
 - Offline earnings use the average customer (closed form), so they can differ from live play by a few percent. With an attendant, fuel left in the tank after an absence is approximate.
 - Rewarded "double offline earnings" is not offered yet: it needs the AdMob plugin (Phase 6). `OfflineProgress.apply` already accepts a multiplier.
 - Audio is not verified by ear: tests check buses, volumes and persistence; the browser plays sound only after the first tap.
 - Vibration was not tested on a device.
 - Simulation keeps running while the menu/settings are open (intended idle behaviour) but is paused when the app is closed.
-- Only Home, Missions and Settings tabs exist; other tabs from the spec appear with their stages.
+- Tabs so far: Home, Stations (stage 2), Missions, Settings. Industry, Research, Company and Shop appear with their stages.
+- Stations are not drawn as isometric scenes yet: they run on the steady-state model and are shown as cards. The garage keeps its car-by-car simulation and has a single dispenser (multiple pumps exist at stations).
+- After an absence a station's tank holds about what it held before (offline buys what is sold); live play keeps it topped up. Totals agree within 2 %.
+- Daily missions: moving the device clock forward brings the next day's set early (offline credit for the jump stays capped at 8 h).
 - Number formatting uses "$1,234 / 12.3K" for both languages (not locale-specific grouping).
 - Cars visually overlap briefly when many events happen at once (e.g. after a long frame); gameplay is unaffected.
 - Tested on desktop Linux (headless + Xvfb software rendering) only; not yet on a physical Android device.

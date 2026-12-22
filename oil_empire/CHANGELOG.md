@@ -2,6 +2,23 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [0.3.0] — 2026-12-22 — Phase 3: Stage 2 Fuel Business
+
+### Added
+- **Business stages** (`data/progression/stages.json`, `Progression`): stage 2 "Fuel Business" opens at $4,000 sales revenue + dispenser Lv 6, for $1,000. Home shows a card with the requirements and their progress. Tabs appear with their stage (Stations from stage 2).
+- **Gas stations** (`data/stations/stations.json`, `Stations`): Roadside ($2,500), Highway ($15,000) and City ($50,000), each needing the previous one. 2–4 pumps (up to 6), automatic fuel purchases at wholesale, operating costs per minute. A station that cannot pay its costs closes for the moment ("No cash"); cash never goes negative.
+- Station upgrades: extra pump, fast pumps, advertising (traffic), storage. Each shows its effect on the station's profit per minute, in red when it would not help.
+- **Daily missions**: 3 per day from 5 templates, targets and rewards by stage, reset at local midnight, claim once per day, protected against clock changes.
+- **Achievements**: 11 long-term goals (revenue, customers, liters, stage, stations, upgrades, daily missions), announced when reached, reward claimed once.
+- Missions tab: Daily / Getting started / Achievements sections; finished tutorial moves to the bottom.
+- Offline earnings include stations (shared cash, closed form per business unit).
+- Save format v3 with a v2 → v3 migration.
+- 38 new tests (151 total).
+
+### Changed
+- `OfflineProgress` uses one two-phase calculation for the garage and every station.
+- Lifetime profit in stats is net of wages and station costs.
+
 ## [0.2.0] — 2026-12-22 — Phase 2: Stage 1 completion & offline
 
 ### Added

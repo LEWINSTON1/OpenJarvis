@@ -87,3 +87,14 @@ func test_v1_save_migrates_to_current() -> void:
 	assert_eq(st["claimed_missions"], [])
 	assert_eq(st["last_active_unix"], 0)
 	assert_eq(r["saved_at"], 1_700_000_000, "envelope time kept for offline credit")
+
+
+func test_v2_save_migrates_to_v3() -> void:
+	var v2 := {"state": {"cash": 10.0, "claimed_missions": ["t_buy_fuel"], "last_active_unix": 5}}
+	var r := SaveCodec.decode(SaveCodec.encode(v2, 1, 2))
+	assert_true(r["ok"], "migrated: %s" % r["error"])
+	var st: Dictionary = r["data"]["state"]
+	assert_eq(st["stage"], 1)
+	assert_eq(st["stations"], [])
+	assert_eq(st["claimed_missions"], ["t_buy_fuel"], "kept")
+	assert_eq(st["last_active_unix"], 5, "v2 data untouched")

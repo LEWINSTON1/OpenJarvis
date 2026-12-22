@@ -40,7 +40,7 @@ func test_placeholders_match_between_languages() -> void:
 
 func test_keys_referenced_in_code_exist() -> void:
 	var keys := _keys()
-	var rx := RegEx.create_from_string("\"((?:MENU|COMMON|STAGE|HUD|FUEL|BTN|UPG|STATS|NAV|SETTINGS|LANG|NOTIFY|UNIT|GAME|MIS|OFFLINE|ATTENDANT)_[A-Z0-9_]+)\"")
+	var rx := RegEx.create_from_string("\"((?:MENU|COMMON|STAGE|HUD|FUEL|BTN|UPG|STATS|NAV|SETTINGS|LANG|NOTIFY|UNIT|GAME|MIS|OFFLINE|ATTENDANT|COND|STATION|STATIONS|SUPG|DAILY|ACH)_[A-Z0-9_]+)\"")
 	var missing: Array[String] = []
 	for dir in CODE_DIRS:
 		for path in _files(dir):
@@ -62,9 +62,26 @@ func test_keys_referenced_in_data_exist() -> void:
 		for field in ["name_key", "desc_key", "action_key", "maxed_key"]:
 			if def.has(field) and not keys.has(str(def[field])):
 				missing.append(str(def[field]))
-	for m in cfg.missions:
+	for m in cfg.missions + cfg.achievements + cfg.daily.get("templates", []):
 		if not keys.has(str(m["title_key"])):
 			missing.append(str(m["title_key"]))
+	for st in cfg.stages:
+		for field in ["name_key", "desc_key"]:
+			if st.has(field) and not keys.has(str(st[field])):
+				missing.append(str(st[field]))
+		for c in st.get("conditions", []):
+			if c["type"] == "stat" and not keys.has("COND_STAT_" + str(c["stat"]).to_upper()):
+				missing.append("COND_STAT_" + str(c["stat"]).to_upper())
+	for t in cfg.station_types():
+		for field in ["name_key", "desc_key"]:
+			if not keys.has(str(t[field])):
+				missing.append(str(t[field]))
+	for u in cfg.station_upgrades():
+		if not keys.has(str(u["name_key"])):
+			missing.append(str(u["name_key"]))
+	for status in [Stations.STATUS_OK, Stations.STATUS_NO_CASH, Stations.STATUS_NO_FUEL]:
+		if not keys.has("STATION_STATUS_" + status.to_upper()):
+			missing.append("STATION_STATUS_" + status.to_upper())
 	assert_eq(missing, [] as Array[String], "undefined keys in data files")
 
 

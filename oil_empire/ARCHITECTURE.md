@@ -28,14 +28,19 @@ Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 referen
 │ economy/    Economy   (prices, purchases, sales, sanitizing, formulas)            │
 │ economy/    Staff     (attendant wages + auto-restock)                            │
 │ progression/Upgrades  (cost, prerequisites, purchase, effect aggregation)         │
-│ progression/Missions  (progress from state, claim-once rewards)                   │
+│ progression/Missions  (tutorial + achievements, claim-once rewards)               │
+│ progression/Daily     (daily set per local day, baseline progress)                │
+│ progression/Progression (stages, unlock conditions, features)                     │
+│ progression/Conditions  (shared condition evaluation)                             │
+│ production/ Stations  (steady-state gas stations, upgrades, purchases)            │
 │ production/ GarageSim (deterministic customer/dispenser simulation)               │
 │ production/ OfflineProgress (closed-form time away, clock-tamper guards)          │
 │ systems/    SaveCodec (envelope, checksum, versions, migrations) · NumberFormat   │
 └───────────────────────────────────────────────────────────────────────────────────┘
                 ▲
                 │ JSON
-          data/ economy/garage.json · upgrades/garage_upgrades.json · missions/tutorial.json
+          data/ economy/garage.json · upgrades/garage_upgrades.json · missions/*.json
+                · progression/stages.json · stations/stations.json
                 · localization/strings.csv
 ```
 
@@ -58,7 +63,9 @@ Rules:
 | OfflineManager | `OfflineProgress` (pure) driven by `GameManager` | ✅ (garage) |
 | MissionManager | `Missions` (pure) + `MissionCard` / `MissionsScreen` | ✅ tutorial; daily missions in Phase 3 |
 | AnalyticsManager | `AnalyticsManager` autoload | ✅ layer; no provider until Phase 6 |
-| ProgressionManager / AchievementManager | — | Phase 3 |
+| ProgressionManager | `Progression` + `Conditions` (pure), `StageCard` | ✅ stages 1–2 |
+| AchievementManager | `Missions` (achievements share the claim store) | ✅ |
+| ProductionManager (stations) | `Stations` (pure) + `StationsScreen` | ✅ stage 2 |
 | ResearchManager / PrestigeManager | — | Phase 5 |
 | AdsManager / BillingManager | — | Phase 6 |
 | (audio) | `AudioManager` autoload | ✅ |

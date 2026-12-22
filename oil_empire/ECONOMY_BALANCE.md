@@ -90,5 +90,32 @@ Arrival interval = 8 s / (1 + 0.2 × sign level). The two upgrades take turns as
 ### Tutorial missions (`data/missions/tutorial.json`)
 10 missions, $20 → $500, total $1,380. They lead through every Stage 1 action in order (buy fuel → serve → upgrade → tank → hire → sign) and pay roughly one upgrade each.
 
+## Stage 2 — Fuel Business (`data/stations/stations.json`)
+
+Opens at $4,000 lifetime sales + dispenser Lv 6, costs $1,000 (≈ 8–10 min of a Lv-6 garage). Stations buy at the garage wholesale price ($0.80/L).
+
+| Station | Price | Pumps | Pump L/s | Arrival every | Avg fill | Retail | Costs/min | Net profit/min | Payback |
+|---|---|---|---|---|---|---|---|---|---|
+| Roadside | $2,500 | 2 | 2.5 | 6.0 s | 30 L | $1.50 | $10 + $5/pump | $154 | 16 min |
+| Highway | $15,000 | 3 | 3.0 | 4.0 s | 40 L | $1.60 | $25 + $8/pump | $315 | 48 min |
+| City | $50,000 | 4 | 4.0 | 2.0 s | 30 L | $1.70 | $50 + $10/pump | $558 | 90 min |
+
+Model: customers/s = min(1/interval, pumps / (2.5 s + fill / pump rate)). Upgrades (cost = station price × factor × growth^level):
+
+| Upgrade | Effect / level | Max | Factor | Growth |
+|---|---|---|---|---|
+| Extra pump | +1 pump (6 total max) | 4 | 0.6 | ×1.6 |
+| Fast pumps | +20 % pump rate | 15 | 0.15 | ×1.2 |
+| Advertising | +20 % arrivals | 10 | 0.2 | ×1.3 |
+| Storage | +50 % tank | 8 | 0.1 | ×1.25 |
+
+Pumps/speed and advertising take turns as the bottleneck (like the garage's dispenser and sign). Each upgrade row shows the profit change, in red when zero or negative (e.g. a pump added while arrivals are the limit costs $5/min more and earns nothing). Fully upgraded: Roadside ≈ $590/min, Highway ≈ $1,370/min, City ≈ $2,110/min.
+
+### Daily missions (`data/missions/daily.json`)
+3 of 5 templates per day; stage 1 targets ≈ 10–15 min of play for $50–80 each, stage 2 ≈ $400–600.
+
+### Achievements (`data/missions/achievements.json`)
+11 goals, $250 → $20,000; the larger ones mark milestones of stage 2 (3 stations, $1M sales).
+
 ## Pending balance work
 * Later stages: crude (bbl) → refinery ratios, logistics capacity, research multipliers, prestige Reputation curve.

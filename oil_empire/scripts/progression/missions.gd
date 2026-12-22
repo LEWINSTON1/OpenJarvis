@@ -1,6 +1,6 @@
 class_name Missions
 extends RefCounted
-## Tutorial missions. Progress is read from the game state (stats, upgrade
+## Tutorial missions and achievements. Progress is read from the game state (stats, upgrade
 ## levels), never counted separately, so it cannot drift or double count.
 ## A reward can be claimed exactly once: the id is recorded in
 ## GameState.claimed_missions before the cash is paid.
@@ -11,30 +11,25 @@ const R_NOT_DONE := "not_done"
 const R_CLAIMED := "already_claimed"
 
 
+## Tutorial mission or achievement by id (they share one id space).
 static func get_def(cfg: GameConfig, id: String) -> Dictionary:
 	for m in cfg.missions:
 		if m["id"] == id:
 			return m
-	return {}
+	return cfg.get_achievement(id)
 
 
 ## Current value towards the target (not clamped).
 static func progress(state: GameState, m: Dictionary) -> float:
-	var c: Dictionary = m["condition"]
-	match str(c["type"]):
-		"stat":
-			return state.stat(str(c["stat"]))
-		"upgrade_level":
-			return float(Upgrades.level(state, str(c["upgrade"])))
-	return 0.0
+	return Conditions.progress(state, m["condition"])
 
 
 static func target(m: Dictionary) -> float:
-	return float(m["condition"]["target"])
+	return Conditions.target(m["condition"])
 
 
 static func is_complete(state: GameState, m: Dictionary) -> bool:
-	return progress(state, m) >= target(m) - Economy.EPS
+	return Conditions.is_met(state, m["condition"])
 
 
 static func is_claimed(state: GameState, id: String) -> bool:
@@ -75,7 +70,18 @@ static func current(state: GameState, cfg: GameConfig) -> Dictionary:
 
 static func claimable_count(state: GameState, cfg: GameConfig) -> int:
 	var n := 0
-	for m in cfg.missions:
+	for m in cfg.missions + cfg.achievements:
 		if not is_claimed(state, m["id"]) and is_complete(state, m):
 			n += 1
 	return n
+
+
+## Achievements completed since they were last announced; marks them seen.
+static func newly_unlocked_achievements(state: GameState, cfg: GameConfig) -> Array[String]:
+	var out: Array[String] = []
+	for a in cfg.achievements:
+		var id: String = a["id"]
+		if not state.seen_achievements.has(id) and is_complete(state, a):
+			state.seen_achievements.append(id)
+			out.append(id)
+	return out

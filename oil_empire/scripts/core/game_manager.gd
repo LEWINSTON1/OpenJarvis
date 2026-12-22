@@ -15,6 +15,12 @@ signal fuel_purchased(liters: float, cost: float)
 signal auto_restocked(liters: float, cost: float)
 signal upgrade_purchased(upgrade_id: String, new_level: int)
 signal mission_claimed(mission_id: String, cash: float)
+signal daily_claimed(mission_id: String, cash: float)
+signal daily_refreshed
+signal achievements_unlocked(ids: Array[String])
+signal stage_unlocked(stage: int)
+signal station_bought(index: int)
+signal station_upgraded(index: int, upgrade_id: String, new_level: int)
 ## Emitted after time away was credited (see OfflineProgress.compute).
 ## `show` is false for short gaps (e.g. a few seconds in the background).
 signal offline_report(result: Dictionary, show: bool)
@@ -29,6 +35,8 @@ const FIXED_STEP := 0.1
 ## wall-clock time are credited by OfflineProgress instead.
 const MAX_FRAME_DELTA := 0.5
 const AUTOSAVE_INTERVAL_S := 30.0
+## How often achievements and the daily rollover are checked (seconds).
+const CHECK_INTERVAL_S := 1.0
 
 var config: GameConfig
 var state: GameState
@@ -41,6 +49,9 @@ var clock := func() -> int: return int(Time.get_unix_time_from_system())
 
 var _accum := 0.0
 var _autosave_timer := 0.0
+var _check_timer := 0.0
+## Minutes east of UTC used for the daily reset (injectable for tests).
+var tz_bias_min := Daily.local_bias_minutes()
 var _clock := 0.0
 ## [[clock_time, revenue], ...] within the income window.
 var _income_log: Array = []
@@ -78,16 +89,20 @@ func continue_game() -> void:
 			load_notice.emit.call_deferred("newer_version")
 		elif not str(r["error"]).is_empty():
 			load_notice.emit.call_deferred("load_failed")
+	Progression.sanitize(state, config)
 	_begin()
 	if loaded:
 		_credit_time_away(-1.0)
+	_periodic_checks()
 
 
 ## Starts over. The previous save is archived first, never silently lost.
 func start_new_game() -> void:
 	SaveManager.archive_current("before-new-game")
 	state = GameState.new_game(config)
+	OfflineProgress.mark_active(state, clock.call())
 	_begin()
+	_periodic_checks()
 	save_now()
 
 
@@ -116,6 +131,10 @@ func _process(delta: float) -> void:
 		stepped = true
 	if stepped:
 		resources_changed.emit()
+	_check_timer += delta
+	if _check_timer >= CHECK_INTERVAL_S:
+		_check_timer = 0.0
+		_periodic_checks()
 	_autosave_timer += delta
 	if _autosave_timer >= AUTOSAVE_INTERVAL_S:
 		_autosave_timer = 0.0
@@ -150,7 +169,19 @@ func advance(seconds: float) -> void:
 		var dt := minf(FIXED_STEP, remaining)
 		_tick(dt)
 		remaining -= dt
+	_periodic_checks()
 	resources_changed.emit()
+
+
+## Daily rollover and achievement announcements.
+func _periodic_checks() -> void:
+	if not booted:
+		return
+	if Daily.ensure_today(state, config, tz_bias_min):
+		daily_refreshed.emit()
+	var ids := Missions.newly_unlocked_achievements(state, config)
+	if not ids.is_empty():
+		achievements_unlocked.emit(ids)
 
 
 func _tick(dt: float) -> void:
@@ -158,6 +189,9 @@ func _tick(dt: float) -> void:
 	state.play_time_s += dt
 	for ev in Staff.step(state, config, dt):
 		auto_restocked.emit(ev["liters"], ev["cost"])
+	var station_revenue := Stations.step(state, config, dt)
+	if station_revenue > 0.0:
+		_income_log.append([_clock, station_revenue])
 	for ev in GarageSim.step(state, config, dt):
 		match ev["type"]:
 			GarageSim.EV_ARRIVED:
@@ -246,6 +280,72 @@ func claim_mission(mission_id: String) -> bool:
 	resources_changed.emit()
 	save_now()
 	return true
+
+
+func claim_daily(mission_id: String) -> bool:
+	if not booted:
+		return false
+	var r := Daily.claim(state, config, mission_id)
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	AnalyticsManager.track("daily_mission_claimed", {"mission": mission_id})
+	daily_claimed.emit(mission_id, r["cash"])
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+func unlock_next_stage() -> bool:
+	if not booted:
+		return false
+	var r := Progression.unlock_next(state, config)
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	AnalyticsManager.track("stage_unlocked", {"stage": r["stage"]})
+	stage_unlocked.emit(r["stage"])
+	_periodic_checks()
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+func buy_station(type_id: String) -> bool:
+	if not booted:
+		return false
+	var r := Stations.buy(state, config, type_id)
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	if state.stations.size() == 1:
+		AnalyticsManager.track("first_station", {"station": type_id})
+	station_bought.emit(r["index"])
+	_periodic_checks()
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+func upgrade_station(index: int, upgrade_id: String) -> bool:
+	if not booted:
+		return false
+	var r := Stations.upgrade(state, config, index, upgrade_id)
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	station_upgraded.emit(index, upgrade_id, r["level"])
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+## Net profit per minute expected from all stations (steady state).
+func stations_profit_per_minute() -> float:
+	var total := 0.0
+	for st in state.stations:
+		total += Stations.profit_per_minute(config, st)
+	return total
 
 
 # --- Persistence -----------------------------------------------------------

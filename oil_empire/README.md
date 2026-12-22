@@ -4,11 +4,11 @@ Idle tycoon for Android (portrait): grow an old garage into a global petroleum e
 
 Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: English, Russian.
 
-| Garage | Missions | Offline report | Settings (RU) |
-|---|---|---|---|
-| ![](docs/screenshots/03_goal_claimable_en.png) | ![](docs/screenshots/10_missions_ru.png) | ![](docs/screenshots/07_offline_en.png) | ![](docs/screenshots/11_settings_ru.png) |
+| Garage | Stage 2 | Stations (RU) | Missions | Offline report |
+|---|---|---|---|---|
+| ![](docs/screenshots/03_goal_claimable_en.png) | ![](docs/screenshots/13_stage_card_en.png) | ![](docs/screenshots/16_stations_ru.png) | ![](docs/screenshots/15_missions_daily_en.png) | ![](docs/screenshots/07_offline_en.png) |
 
-## Current status — Phase 2 (v0.2.0)
+## Current status — Phase 3 (v0.3.0)
 
 Working and covered by automated tests:
 * Main menu (Play/Continue, New game with confirmation, Settings, language switch).
@@ -20,7 +20,9 @@ Working and covered by automated tests:
 * English/Russian, switchable at runtime.
 * Phase 2: roadside sign (customer traffic), dispenser up to Lv 20, fuel attendant (auto-restock, wages), offline earnings up to 8 h with a summary screen and clock-tamper protection, 10 tutorial missions (Missions tab, claim once), music/ambience/effects with volume sliders, vibration toggle, consent-gated analytics layer (nothing is sent).
 
-Not yet implemented (see `TODO.md`): later stages, monetization, Android export. Known limitations are listed in `TODO.md`.
+* Phase 3: business stages (stage 2 "Fuel Business" with requirements and a cost), Stations tab with three gas stations (several pumps, automatic supply, operating costs, 4 upgrades each), daily missions, 11 achievements, offline earnings for stations.
+
+Not yet implemented (see `TODO.md`): stages 3–6, monetization, Android export. Known limitations are listed in `TODO.md`.
 
 ## Running
 

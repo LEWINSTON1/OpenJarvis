@@ -10,7 +10,7 @@ const STAT_KEYS: Array[String] = [
 	"lifetime_revenue", "lifetime_profit", "liters_sold", "customers_served",
 	"customers_lost", "fuel_purchased_l", "fuel_purchase_spent", "upgrades_bought",
 	"wages_paid", "auto_restocks", "offline_revenue", "offline_seconds", "missions_claimed",
-	"mission_rewards",
+	"mission_rewards", "daily_claimed", "station_revenue", "operating_costs",
 ]
 
 var cash: float = 0.0
@@ -30,6 +30,14 @@ var last_active_unix: int = 0
 var max_seen_unix: int = 0
 ## Ids of missions whose reward was collected (each can be claimed once).
 var claimed_missions: Array[String] = []
+## Business stage reached (1 = garage only).
+var stage: int = 1
+## Owned stations: {type, levels: {upgrade_id: int}, fuel_l, cust_acc, status}.
+var stations: Array[Dictionary] = []
+## Daily missions: {day, picks: [template ids], baseline: {stat: value}, claimed: [ids]}.
+var daily: Dictionary = {}
+## Achievements already announced to the player (claims are in claimed_missions).
+var seen_achievements: Array[String] = []
 
 
 static func new_game(cfg: GameConfig) -> GameState:
@@ -61,6 +69,10 @@ func to_dict() -> Dictionary:
 		"last_active_unix": last_active_unix,
 		"max_seen_unix": max_seen_unix,
 		"claimed_missions": claimed_missions.duplicate(),
+		"stage": stage,
+		"stations": stations.duplicate(true),
+		"daily": daily.duplicate(true),
+		"seen_achievements": seen_achievements.duplicate(),
 	}
 
 
@@ -80,6 +92,42 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 		for id in claimed:
 			if id is String and not s.claimed_missions.has(id):
 				s.claimed_missions.append(id)
+	s.stage = maxi(1, int(_f(d.get("stage"), 1.0)))
+	var raw_stations: Variant = d.get("stations", [])
+	if raw_stations is Array:
+		for st in raw_stations:
+			if st is Dictionary and st.get("type") is String:
+				var lv := {}
+				if st.get("levels") is Dictionary:
+					for k in st["levels"]:
+						lv[str(k)] = maxi(0, int(_f(st["levels"][k], 0.0)))
+				s.stations.append({
+					"type": st["type"], "levels": lv,
+					"fuel_l": maxf(0.0, _f(st.get("fuel_l"), 0.0)),
+					"cust_acc": clampf(_f(st.get("cust_acc"), 0.0), 0.0, 1.0),
+					"status": "ok",
+				})
+	var raw_daily: Variant = d.get("daily", {})
+	if raw_daily is Dictionary and raw_daily.get("picks") is Array and raw_daily.get("baseline") is Dictionary:
+		var base := {}
+		for k in raw_daily["baseline"]:
+			base[str(k)] = _f(raw_daily["baseline"][k], 0.0)
+		var picks: Array = []
+		for id in raw_daily["picks"]:
+			if id is String:
+				picks.append(id)
+		var claimed_daily: Array = []
+		if raw_daily.get("claimed") is Array:
+			for id in raw_daily["claimed"]:
+				if id is String:
+					claimed_daily.append(id)
+		s.daily = {"day": int(_f(raw_daily.get("day"), 0.0)), "picks": picks, "baseline": base,
+			"stage": maxi(1, int(_f(raw_daily.get("stage"), 1.0))), "claimed": claimed_daily}
+	var seen: Variant = d.get("seen_achievements", [])
+	if seen is Array:
+		for id in seen:
+			if id is String and not s.seen_achievements.has(id):
+				s.seen_achievements.append(id)
 	var levels: Variant = d.get("upgrade_levels", {})
 	if levels is Dictionary:
 		for id in levels:

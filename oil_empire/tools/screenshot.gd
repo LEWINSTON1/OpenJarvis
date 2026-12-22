@@ -69,6 +69,32 @@ func _ready() -> void:
 	main.nav_buttons["settings"].pressed.emit()
 	await _settle(20)
 	await _shot(out, "11_settings_ru")
+	# Stage 2: stage card, unlock, stations.
+	LocalizationManager.set_language("en")
+	main.show_screen("home")
+	GameManager.state.upgrade_levels["dispenser_speed"] = 6
+	GameManager.state.stats["lifetime_revenue"] = 3100.0
+	GameManager.resources_changed.emit()
+	scroll.scroll_vertical = 230
+	await _settle(20)
+	await _shot(out, "13_stage_card_en")
+	GameManager.state.stats["lifetime_revenue"] = 6000.0
+	GameManager.state.cash = 60_000.0
+	GameManager.unlock_next_stage()
+	GameManager.buy_station("roadside")
+	GameManager.upgrade_station(0, "pumps")
+	GameManager.upgrade_station(0, "pump_speed")
+	GameManager.advance(30.0)
+	main.nav_buttons["stations"].pressed.emit()
+	await _settle(30)
+	await _shot(out, "14_stations_en")
+	main.nav_buttons["missions"].pressed.emit()
+	await _settle(20)
+	await _shot(out, "15_missions_daily_en")
+	LocalizationManager.set_language("ru")
+	main.nav_buttons["stations"].pressed.emit()
+	await _settle(20)
+	await _shot(out, "16_stations_ru")
 	offset[0] += 9 * 3600
 	GameManager.save_now()
 	GameManager.booted = false
