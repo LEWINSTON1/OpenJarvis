@@ -15,6 +15,7 @@ var cancel_button: Button
 func _init(title_key: String, body_key: String, confirm_key: String, danger: bool = true) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group(TouchScroll.MODAL_GROUP)
 	var dim := PanelContainer.new()
 	dim.theme_type_variation = "Overlay"
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

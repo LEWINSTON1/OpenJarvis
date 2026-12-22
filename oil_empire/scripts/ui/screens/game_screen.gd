@@ -63,21 +63,26 @@ func _init() -> void:
 	warning_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top_col.add_child(warning_label)
 
-	garage_view = GarageView.new()
-	garage_view.custom_minimum_size = Vector2(0, 430)
-	root.add_child(garage_view)
-
-	var scroll := ScrollContainer.new()
+	# Everything under the HUD scrolls, the garage scene included, so a
+	# swipe anywhere on the screen moves it and the cards get the room.
+	var scroll := TouchScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 0)
+	scroll.add_child(body)
+	garage_view = GarageView.new()
+	garage_view.custom_minimum_size = Vector2(0, 430)
+	body.add_child(garage_view)
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + side, 22)
 	pad.add_theme_constant_override("margin_top", 6)
 	pad.add_theme_constant_override("margin_bottom", 26)
-	scroll.add_child(pad)
+	body.add_child(pad)
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 14)

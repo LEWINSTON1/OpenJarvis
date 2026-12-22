@@ -14,6 +14,7 @@ var row_values: Array[Label] = []
 func _init(title: String, body: String, rows: Array, button_key: String = "COMMON_OK") -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group(TouchScroll.MODAL_GROUP)
 	var dim := PanelContainer.new()
 	dim.theme_type_variation = "Overlay"
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

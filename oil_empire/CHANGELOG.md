@@ -2,6 +2,13 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [0.5.1] — 2026-12-22 — Finger scrolling
+
+### Fixed
+- **Screens could not be scrolled with a finger** on phones (reported on Home and Missions): Godot's drag-to-scroll only receives touches that pass through the content, and every card and button stops them, so only the thin side margins scrolled. New `TouchScroll` container (used by all six screens) watches input before the GUI: a swipe that starts anywhere — on a card, a label or a button — scrolls, with a short fling; a tap (or a tap that moves less than 14 px) still presses the button; a swipe over a button never presses it and does not leave it drawn as pressed. An open dialog keeps the screen beneath still.
+- Home: the garage scene now scrolls together with the cards, so a swipe on the picture works too and the cards get more room.
+- Checked with real touch events in phone emulation (Pixel 7) and with 5 new tests that send real input events through a phone-sized viewport (221 tests).
+
 ## [0.5.0] — 2026-12-22 — Phase 5: Logistics, research, prestige (stages 5–6)
 
 ### Added

@@ -37,8 +37,8 @@ func _ready() -> void:
 	GameManager.advance(70.0)
 	await _settle(30)
 	await _shot(out, "04_garage_attendant_en")
-	var scroll: ScrollContainer = main.game_screen.get_child(0).get_child(2)
-	scroll.scroll_vertical = 900
+	var scroll: ScrollContainer = main.game_screen.find_children("*", "TouchScroll", true, false)[0]
+	scroll.scroll_vertical = 1330
 	await _settle(10)
 	await _shot(out, "05_upgrades_en")
 	scroll.scroll_vertical = 0
@@ -60,7 +60,7 @@ func _ready() -> void:
 	main.show_screen("home")
 	await _settle(20)
 	await _shot(out, "08_garage_ru")
-	scroll.scroll_vertical = 900
+	scroll.scroll_vertical = 1330
 	await _settle(10)
 	await _shot(out, "09_upgrades_ru")
 	main.nav_buttons["missions"].pressed.emit()
@@ -75,7 +75,7 @@ func _ready() -> void:
 	GameManager.state.upgrade_levels["dispenser_speed"] = 6
 	GameManager.state.stats["lifetime_revenue"] = 3100.0
 	GameManager.resources_changed.emit()
-	scroll.scroll_vertical = 230
+	scroll.scroll_vertical = 660
 	await _settle(20)
 	await _shot(out, "13_stage_card_en")
 	GameManager.state.stats["lifetime_revenue"] = 6000.0
@@ -102,7 +102,7 @@ func _ready() -> void:
 	GameManager.state.stats["lifetime_revenue"] = 70_000.0
 	GameManager.unlock_next_stage()
 	main.show_screen("home")
-	scroll.scroll_vertical = 230
+	scroll.scroll_vertical = 660
 	await _settle(20)
 	GameManager.buy_field("prairie")
 	for i in 4:
@@ -130,7 +130,7 @@ func _ready() -> void:
 	await _settle(15)
 	await _shot(out, "20_fields_ru")
 	main.show_screen("home")
-	scroll.scroll_vertical = 230
+	scroll.scroll_vertical = 660
 	await _settle(20)
 	await _shot(out, "21_stage_card_ru")
 	# Stages 5-6: fleet, contracts, company, prestige.

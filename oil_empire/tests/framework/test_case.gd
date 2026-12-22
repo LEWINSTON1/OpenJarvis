@@ -47,6 +47,11 @@ func assert_ge(actual: float, minimum: float, msg: String = "") -> void:
 		fail("%s: expected >= %f, got %f" % [msg, minimum, actual])
 
 
+func assert_gt(actual: float, minimum: float, msg: String = "") -> void:
+	if not (actual > minimum):
+		fail("%s: expected > %f, got %f" % [msg, minimum, actual])
+
+
 func assert_le(actual: float, maximum: float, msg: String = "") -> void:
 	if not (actual <= maximum):
 		fail("%s: expected <= %f, got %f" % [msg, maximum, actual])
