@@ -410,9 +410,12 @@ section with the same actions, player controls and a volume slider.
 
 **How a Jarvis playlist plays.** The Яндекс Музыка app cannot be handed a
 queue, so Jarvis keeps it: he opens one track (`yandexmusic://album/…/track/…`),
-reads the app's media session every 2 s (title, status, position, length)
-and, when the track has played out (within 20 s of its end) and the app has
-moved on to its own recommendation, opens the next one. If you switch the
+reads the app's media session every 2 s (title, status) and, when the track
+has played out and the app has moved on to its own recommendation, opens the
+next one. Яндекс Музыка does not report the position in the track to
+Windows (always 0), so Jarvis counts how long the track has been playing and
+compares it with the track's length from Яндекс search (stored with the
+track, migration 6); players that do report a timeline use it instead. If you switch the
 track by hand in the middle, or ask for other music, he stops following the
 playlist. Pausing does not skip anything. At the end: «Плейлист … закончился».
 

@@ -149,6 +149,11 @@ MIGRATIONS: List[str] = [
     );
     CREATE INDEX idx_playlist_tracks ON playlist_tracks(playlist_id, position);
     """,
+    # 6 — track length: Яндекс Музыка does not tell Windows where in the
+    #     track it is, so the player measures play time against this
+    """
+    ALTER TABLE playlist_tracks ADD COLUMN duration REAL NOT NULL DEFAULT 0;
+    """,
 ]
 
 

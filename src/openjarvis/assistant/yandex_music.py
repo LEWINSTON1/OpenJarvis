@@ -41,6 +41,7 @@ class YandexTrack:
     album_id: str
     title: str
     artists: str
+    duration: float = 0.0  # seconds, 0 when unknown
 
     @property
     def link(self) -> str:
@@ -59,8 +60,16 @@ def _track_from(data: Dict[str, Any]) -> Optional[YandexTrack]:
     if not data.get("id") or not albums or data.get("available") is False:
         return None
     artists = ", ".join(a.get("name", "") for a in data.get("artists") or [])
+    try:
+        duration = float(data.get("durationMs") or 0) / 1000
+    except (TypeError, ValueError):
+        duration = 0.0
     return YandexTrack(
-        str(data["id"]), str(albums[0].get("id")), data.get("title", ""), artists
+        str(data["id"]),
+        str(albums[0].get("id")),
+        data.get("title", ""),
+        artists,
+        duration,
     )
 
 
@@ -86,7 +95,12 @@ class YandexMusicSearch:
     def artist_name(self, query: str) -> Optional[str]:
         """The artist's proper name: «скриптонита» → «Скриптонит»."""
         try:
-            result = self._search(query, "artist")
+            # "all" understands inflected names («скриптонита»); "artist" alone
+            # does not.
+            result = self._search(query, "all")
+            best = result.get("best") or {}
+            if best.get("type") == "artist" and (best.get("result") or {}).get("name"):
+                return str(best["result"]["name"])
             for data in (result.get("artists") or {}).get("results") or []:
                 if data.get("name"):
                     return str(data["name"])

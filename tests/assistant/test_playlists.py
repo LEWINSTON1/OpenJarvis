@@ -324,3 +324,62 @@ def test_music_api(tmp_path: Path) -> None:
     pid = data["playlists"][0]["id"]
     assert client.delete(f"/api/music/playlists/{pid}").json()["ok"]
     assert client.get("/api/music").json()["playlists"] == []
+
+
+def test_player_without_timeline_uses_track_length() -> None:
+    """Яндекс Музыка reports position 0 and length 0 to Windows."""
+    clock = Clock()
+    opened: List[str] = []
+    media = FakeMedia()
+    song = YandexTrack("9", "90", "Short", "X", duration=60)
+    player = PlaylistPlayer(opened.append, media, "yandex.music", clock=clock)
+    player._ensure_thread = lambda: None
+    player.start("p", [song, NUMB])
+    for _ in range(26):  # 52 s of playing
+        clock.t += 2
+        media._sessions = [MediaSession(YM, "playing", "Short", "X")]
+        player.tick()
+    clock.t += 2
+    media._sessions = [MediaSession(YM, "playing", "Recommended", "Y")]
+    player.tick()
+    assert opened == [song.link, NUMB.link]
+
+
+def test_player_without_timeline_user_switch_mid_song() -> None:
+    clock = Clock()
+    opened: List[str] = []
+    media = FakeMedia()
+    song = YandexTrack("9", "90", "Long", "X", duration=240)
+    player = PlaylistPlayer(opened.append, media, "yandex.music", clock=clock)
+    player._ensure_thread = lambda: None
+    player.start("p", [song, NUMB])
+    for _ in range(20):  # 40 s
+        clock.t += 2
+        media._sessions = [MediaSession(YM, "playing", "Long", "X")]
+        player.tick()
+    clock.t += 2
+    media._sessions = [MediaSession(YM, "playing", "Something I chose", "Y")]
+    player.tick()
+    assert not player.active and opened == [song.link]
+
+
+def test_track_length_is_stored(tmp_path: Path) -> None:
+    from openjarvis.assistant.db import AssistantDB
+    from openjarvis.assistant.playlists import Playlists
+
+    pl = Playlists(AssistantDB(tmp_path / "x.db"))
+    p = pl.create("тест")
+    pl.add(p, YandexTrack("5", "50", "T", "A", duration=135.5))
+    assert pl.tracks(p)[0].track.duration == 135.5
+
+
+def test_yandex_artist_name_uses_best_result() -> None:
+    from openjarvis.assistant.yandex_music import YandexMusicSearch
+
+    def fetch(url):
+        assert "type=all" in url
+        return {
+            "result": {"best": {"type": "artist", "result": {"name": "Скриптонит"}}}
+        }
+
+    assert YandexMusicSearch(fetch).artist_name("скриптонита") == "Скриптонит"

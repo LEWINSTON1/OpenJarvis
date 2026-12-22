@@ -162,7 +162,13 @@ class Playlists:
             PlaylistTrack(
                 r["id"],
                 i + 1,
-                YandexTrack(r["track_id"], r["album_id"], r["title"], r["artists"]),
+                YandexTrack(
+                    r["track_id"],
+                    r["album_id"],
+                    r["title"],
+                    r["artists"],
+                    float(r.get("duration") or 0),
+                ),
             )
             for i, r in enumerate(rows)
         ]
@@ -182,9 +188,9 @@ class Playlists:
         )[0]["p"]
         self.db.execute(
             "INSERT INTO playlist_tracks (playlist_id, position, track_id, album_id,"
-            " title, artists, added_at) VALUES (?,?,?,?,?,?,?)",
+            " title, artists, duration, added_at) VALUES (?,?,?,?,?,?,?,?)",
             (playlist.id, last + 1, track.track_id, track.album_id, track.title,
-             track.artists, utc_now()),
+             track.artists, track.duration, utc_now()),
         )  # fmt: skip
         return True
 
@@ -283,6 +289,8 @@ class PlaylistPlayer:
         self._seen = False
         self._pressed = False
         self._was_playing = False
+        self._played = 0.0  # seconds heard playing, for apps without a timeline
+        self._last_tick: Optional[float] = None
         self._last_pos = 0.0
         self._last_dur = 0.0
 
@@ -358,15 +366,20 @@ class PlaylistPlayer:
                 if waited > self.APPEAR_TIMEOUT:
                     self.active = False  # the app was closed
                 return
+            now = self._clock()
+            step = 0.0 if self._last_tick is None else now - self._last_tick
+            self._last_tick = now
             if session.title.casefold() == track.title.casefold():
                 self._seen = True
                 self._last_pos, self._last_dur = session.position, session.duration
                 if session.playing:
                     self._was_playing = True
+                    self._played += min(step, self.interval * 3)
                     return
                 ended = self._was_playing and (
                     session.status == "stopped"
                     or (self._last_dur > 0 and self._last_pos >= self._last_dur - 1)
+                    or (track.duration > 0 and self._played >= track.duration - 5)
                 )
                 if ended:
                     self._advance()
@@ -379,9 +392,14 @@ class PlaylistPlayer:
                 if waited > self.APPEAR_TIMEOUT:
                     self.active = False  # our track never showed up
                 return
-            near_end = self._last_dur > 0 and (
-                self._last_pos >= self._last_dur - self.END_MARGIN
-            )
+            if self._last_dur > 0:
+                near_end = self._last_pos >= self._last_dur - self.END_MARGIN
+            elif track.duration > 0:
+                # No timeline from the app: compare what we heard with the
+                # track's length (ticks are a few seconds apart).
+                near_end = self._played >= track.duration - self.END_MARGIN
+            else:
+                near_end = self._played >= 60  # length unknown: a fair guess
             if near_end:
                 self._advance()
             else:
