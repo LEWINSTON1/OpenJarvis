@@ -257,6 +257,123 @@ loaders.telegram = async () => {
   }
 };
 
+// -- music -------------------------------------------------------------------------
+function formValues(form) {
+  return Object.fromEntries(new FormData(form).entries());
+}
+async function musicAction(path, body, method = "POST") {
+  try {
+    const res = await api(path, { method, body: body ? JSON.stringify(body) : undefined });
+    if (res.message) toast(res.message);
+  } catch (e) { toast(e.message); }
+  loaders.music();
+}
+let volumeBusy = false;
+
+loaders.music = async () => {
+  let data;
+  try { data = await api("/api/music"); } catch (e) { toast(e.message); return; }
+  const now = data.now;
+  $("npTitle").textContent = now && now.title ? [now.artist, now.title].filter(Boolean).join(" — ") : "Ничего не играет";
+  $("npLabel").textContent = now ? (now.status === "playing" ? "Сейчас играет" : "На паузе") : "Сейчас";
+  $("npPlaylist").textContent = data.player
+    ? `Плейлист «${data.player.name}»: ${data.player.index} из ${data.player.total}` : "";
+  if (!volumeBusy && data.volume !== null && data.volume !== undefined) {
+    $("volume").value = data.volume;
+    $("volumeText").textContent = data.volume + "%";
+  }
+
+  // Rebuild the lists only when they changed: an add field being typed in
+  // must not be wiped by the 4-second refresh.
+  const signature = JSON.stringify([data.playlists, data.favorites]);
+  if (signature === loaders.music.last) return;
+  loaders.music.last = signature;
+  const box = $("playlists");
+  box.replaceChildren();
+  if (!data.playlists.length) box.append(el("p", "empty", "Плейлистов пока нет."));
+  data.playlists.forEach((pl) => {
+    const card = el("div", "card pl");
+    const head = el("div", "pl-head");
+    head.append(el("h4", "", pl.title));
+    const play = el("button", "", "▶ Играть");
+    play.onclick = () => musicAction("/api/music/play", { name: pl.title });
+    const mix = el("button", "", "🔀");
+    mix.title = "Вперемешку";
+    mix.onclick = () => musicAction("/api/music/play", { name: pl.title, shuffle: true });
+    const addNow = el("button", "ghost", "+ эта песня");
+    addNow.title = "Добавить то, что играет сейчас";
+    addNow.onclick = () => musicAction("/api/music/add", { name: pl.title, current: true });
+    const del = el("button", "ghost", "✕");
+    del.title = "Удалить плейлист";
+    del.onclick = () => {
+      if (confirm(`Удалить плейлист «${pl.title}» (${pl.tracks.length} песен)?`)) musicAction(`/api/music/playlists/${pl.id}`, null, "DELETE");
+    };
+    head.append(play, mix, addNow, del);
+    card.append(head);
+    if (pl.url) card.append(el("div", "dim", "Ссылка: " + pl.url));
+    pl.tracks.forEach((t) => {
+      const row = el("div", "row");
+      row.append(el("span", "n", t.n), el("span", "what", [t.artists, t.title].filter(Boolean).join(" — ")));
+      const acts = el("span", "acts");
+      const rm = el("button", "", "✕");
+      rm.title = "Убрать из плейлиста";
+      rm.onclick = () => musicAction(`/api/music/tracks/${t.id}`, null, "DELETE");
+      acts.append(rm);
+      row.append(acts);
+      card.append(row);
+    });
+    const add = el("form", "inline");
+    const input = el("input");
+    input.placeholder = "Добавить песню или артиста…";
+    input.maxLength = 200;
+    add.append(input, el("button", "", "Добавить"));
+    add.onsubmit = (ev) => {
+      ev.preventDefault();
+      if (input.value.trim()) musicAction("/api/music/add", { name: pl.title, query: input.value.trim() });
+    };
+    card.append(add);
+    box.append(card);
+  });
+
+  const fav = $("favorites");
+  fav.replaceChildren();
+  if (!data.favorites.length) fav.append(el("span", "empty", "Пока никого."));
+  data.favorites.forEach((a) => {
+    const chip = el("span", "chip", a);
+    const x = el("button", "", "✕");
+    x.onclick = () => musicAction("/api/music/favorites/remove", { artist: a });
+    chip.append(x);
+    fav.append(chip);
+  });
+};
+
+document.querySelectorAll("[data-ctl]").forEach((b) =>
+  b.addEventListener("click", () => musicAction("/api/music/control", { command: b.dataset.ctl }))
+);
+$("volume").addEventListener("input", (e) => { volumeBusy = true; $("volumeText").textContent = e.target.value + "%"; });
+$("volume").addEventListener("change", async (e) => {
+  await musicAction("/api/music/volume", { percent: Number(e.target.value) });
+  volumeBusy = false;
+});
+$("newPlaylist").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const { name } = formValues(ev.target);
+  if (name.trim()) musicAction("/api/music/create", { name: name.trim() });
+  ev.target.reset();
+});
+$("newFavorite").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const { artist } = formValues(ev.target);
+  if (artist.trim()) musicAction("/api/music/favorites", { artist: artist.trim() });
+  ev.target.reset();
+});
+$("linkForm").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const { name, url } = formValues(ev.target);
+  if (name.trim() && url.trim()) musicAction("/api/music/link", { name: name.trim(), url: url.trim() });
+  ev.target.reset();
+});
+
 // -- activity ----------------------------------------------------------------------
 function bar(label, minutes, max, kind) {
   const row = el("div", "bar");
@@ -371,3 +488,4 @@ $("settingsForm").addEventListener("submit", async (ev) => {
 
 poll();
 setInterval(() => { if (page !== "home" && loaders[page] && page !== "settings") loaders[page](); }, 60000);
+setInterval(() => { if (page === "music") loaders.music(); }, 4000);

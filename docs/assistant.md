@@ -386,3 +386,37 @@ After being away ≥ 10 min: «С возвращением, сэр.» + unread m
 logon. Waking from sleep on a timer is a BIOS / power-plan setting.
 
 **Database.** Migration 4 adds `activity_daily` and `activity_sessions`.
+
+## Stage 5 — playlists and favourite artists
+
+Stored in `assistant.db` (migration 5: `playlists`, `playlist_tracks`);
+code in `assistant/playlists.py` (storage, player) and
+`assistant/music_commands.py` (voice commands). The window has a **Музыка**
+section with the same actions, player controls and a volume slider.
+
+| Say | What happens |
+|---|---|
+| «создай плейлист для игр» | an empty Jarvis playlist |
+| «добавь эту песню в плейлист для игр» | the song playing now (from the Windows media session) is found in Яндекс Музыка and added |
+| «добавь эту песню», «мне нравится эта песня» | the same, to «избранное» |
+| «добавь песню numb в плейлист спорт» | found by search and added (the playlist is created if needed) |
+| «включи плейлист для игр», «… вперемешку», «включи избранное» | Jarvis plays it in the Яндекс Музыка app |
+| «следующий трек» / «предыдущий трек» | while a Jarvis playlist plays, moves within it |
+| «что в плейлисте спорт», «какие у меня плейлисты» | lists |
+| «удали третью песню из плейлиста спорт», «удали эту песню из плейлиста спорт» | removes one track |
+| «удали плейлист спорт» | asks first, then deletes |
+| «мой любимый артист Скриптонит», «удали … из любимых», «какие у меня любимые артисты» | favourite artists (`music.favorites` preference; the name is corrected by Яндекс search) |
+| «включи что-нибудь из любимого», «включи любимую музыку» | a random favourite artist in Яндекс Музыка; with none, «избранное» shuffled; with neither, plain «включи музыку» plus a hint |
+
+**How a Jarvis playlist plays.** The Яндекс Музыка app cannot be handed a
+queue, so Jarvis keeps it: he opens one track (`yandexmusic://album/…/track/…`),
+reads the app's media session every 2 s (title, status, position, length)
+and, when the track has played out (within 20 s of its end) and the app has
+moved on to its own recommendation, opens the next one. If you switch the
+track by hand in the middle, or ask for other music, he stops following the
+playlist. Pausing does not skip anything. At the end: «Плейлист … закончился».
+
+**Linked playlists.** In the window (Музыка → Ссылка на плейлист) a
+Яндекс Музыка or YouTube playlist link can be saved under a name; «включи
+плейлист …» then opens it there (Яндекс links in the desktop app). Only
+`https` links to music.yandex.* and youtube.com / youtu.be are accepted.

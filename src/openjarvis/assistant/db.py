@@ -125,6 +125,30 @@ MIGRATIONS: List[str] = [
     );
     CREATE INDEX idx_activity_sessions_started ON activity_sessions(started_at);
     """,
+    # 5 — music: Jarvis playlists (tracks from Яндекс Музыка) and playlists
+    #     linked by URL (a Яндекс Музыка or YouTube playlist)
+    """
+    CREATE TABLE playlists (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        key         TEXT    NOT NULL UNIQUE,    -- normalised name
+        title       TEXT    NOT NULL,
+        url         TEXT    NOT NULL DEFAULT '',
+        created_at  TEXT    NOT NULL,
+        updated_at  TEXT    NOT NULL
+    );
+    CREATE TABLE playlist_tracks (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+        position    INTEGER NOT NULL,
+        track_id    TEXT    NOT NULL,
+        album_id    TEXT    NOT NULL,
+        title       TEXT    NOT NULL,
+        artists     TEXT    NOT NULL DEFAULT '',
+        added_at    TEXT    NOT NULL,
+        UNIQUE (playlist_id, track_id)
+    );
+    CREATE INDEX idx_playlist_tracks ON playlist_tracks(playlist_id, position);
+    """,
 ]
 
 

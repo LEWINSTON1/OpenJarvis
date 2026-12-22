@@ -280,6 +280,163 @@ def create_app(services: Services, token: str, port: int = 0):
         except Exception as exc:  # noqa: BLE001
             return {"connected": True, "chats": [], "error": str(exc)}
 
+    # -- music ---------------------------------------------------------------------
+
+    def _log(action: str, params: dict, ok: bool, result: str = "") -> None:
+        router.db.log_action(
+            source="window", utterance="", action=action, params=params,
+            level="safe", decision="allowed", success=ok, result=result,
+        )  # fmt: skip
+
+    def _reply(result: Any) -> dict:
+        message = getattr(result, "message", result)
+        success = getattr(result, "success", True)
+        if message:
+            core.log("jarvis", str(message), "window")
+        return {"ok": bool(success), "message": str(message or "")}
+
+    @app.get("/api/music")
+    def music():
+        from openjarvis.assistant.media import YANDEX_MUSIC_HINT
+
+        now = None
+        try:
+            session = router.media.find(YANDEX_MUSIC_HINT) or router.media.now_playing()
+        except Exception:  # noqa: BLE001
+            session = None
+        if session is not None:
+            now = {
+                "title": session.title,
+                "artist": session.artist,
+                "status": session.status,
+                "yandex": YANDEX_MUSIC_HINT in session.app_id.lower(),
+                "position": int(session.position),
+                "duration": int(session.duration),
+            }
+        player = router.player
+        active = None
+        if player.active and player.current is not None:
+            active = {
+                "name": player.name,
+                "index": player.index + 1,
+                "total": len(player.tracks),
+                "current": player.current.describe(),
+            }
+        lists = []
+        for pl in router.playlists.all():
+            lists.append(
+                {
+                    "id": pl.id,
+                    "title": pl.title,
+                    "url": pl.url,
+                    "tracks": [
+                        {
+                            "id": t.id,
+                            "n": t.position,
+                            "title": t.track.title,
+                            "artists": t.track.artists,
+                        }
+                        for t in router.playlists.tracks(pl)
+                    ],
+                }  # fmt: skip
+            )
+        volume = None
+        try:
+            volume = router.system.volume.get()
+        except Exception:  # noqa: BLE001
+            pass
+        return {
+            "now": now,
+            "player": active,
+            "playlists": lists,
+            "favorites": router.favorites.all(),
+            "volume": volume,
+        }
+
+    @app.post("/api/music/control")
+    def music_control(payload: dict = Body(...)):
+        command = str(payload.get("command", ""))
+        if command not in ("play_pause", "next", "previous"):
+            raise HTTPException(400, "unknown command")
+        return _reply(router._do_media("", command))
+
+    @app.post("/api/music/volume")
+    def music_volume(payload: dict = Body(...)):
+        percent = max(0, min(100, int(payload.get("percent", 0))))
+        return _reply(router._do_volume_set("", percent))
+
+    @app.post("/api/music/play")
+    def music_play(payload: dict = Body(...)):
+        name = str(payload.get("name", ""))[:100]
+        shuffle = bool(payload.get("shuffle"))
+        return _reply(router._do_playlist_play("", name, shuffle=shuffle))
+
+    @app.post("/api/music/stop")
+    def music_stop():
+        return _reply(router._do_playlist_stop(""))
+
+    @app.post("/api/music/create")
+    def music_create(payload: dict = Body(...)):
+        return _reply(
+            router._do_playlist_create("", str(payload.get("name", ""))[:100])
+        )
+
+    @app.post("/api/music/add")
+    def music_add(payload: dict = Body(...)):
+        name = str(payload.get("name", ""))[:100]
+        if payload.get("current"):
+            return _reply(router._do_playlist_add_current("", name))
+        query = str(payload.get("query", "")).strip()[:200]
+        if not query:
+            raise HTTPException(400, "Напишите песню или артиста.")
+        return _reply(router._do_playlist_add("", name, query))
+
+    @app.post("/api/music/link")
+    def music_link(payload: dict = Body(...)):
+        name = str(payload.get("name", ""))[:100]
+        try:
+            playlist = router.playlists.link(name, str(payload.get("url", "")))
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        _log("playlist_link", {"name": playlist.title, "url": playlist.url}, True)
+        return {"ok": True, "message": f"Ссылка сохранена в «{playlist.title}»."}
+
+    @app.delete("/api/music/playlists/{playlist_id}")
+    def music_delete_playlist(playlist_id: int):
+        # The window asks "Удалить плейлист …?" before calling this.
+        playlist = next(
+            (p for p in router.playlists.all() if p.id == playlist_id), None
+        )
+        if playlist is None:
+            raise HTTPException(404)
+        if router.player.name == playlist.title:
+            router.player.stop()
+        router.playlists.delete(playlist)
+        _log("playlist_delete", {"name": playlist.title}, True)
+        return {"ok": True}
+
+    @app.delete("/api/music/tracks/{track_row_id}")
+    def music_delete_track(track_row_id: int):
+        rows = router.db.query(
+            "SELECT title, artists FROM playlist_tracks WHERE id = ?", (track_row_id,)
+        )
+        if not rows:
+            raise HTTPException(404)
+        router.db.execute("DELETE FROM playlist_tracks WHERE id = ?", (track_row_id,))
+        _log("playlist_remove", {"track": rows[0]["title"]}, True)
+        return {"ok": True}
+
+    @app.post("/api/music/favorites")
+    def music_favorite_add(payload: dict = Body(...)):
+        artist = str(payload.get("artist", "")).strip()[:100]
+        if not artist:
+            raise HTTPException(400, "Напишите имя артиста.")
+        return _reply(router._do_favorite_add("", artist))
+
+    @app.post("/api/music/favorites/remove")
+    def music_favorite_remove(payload: dict = Body(...)):
+        return _reply(router._do_favorite_remove("", str(payload.get("artist", ""))))
+
     # -- activity, log, settings ------------------------------------------------
 
     @app.get("/api/activity")

@@ -211,6 +211,135 @@ _MUSIC_WORDS = (
 )
 
 
+# -- playlists and favourite artists ----------------------------------------------
+
+_PL = r"(?:плейлист|плейлиста|плейлисте|playlist)"
+_SONG = r"(?:песню|песня|трек|композицию)"
+_THIS_SONG = r"(?:эту|этот|текущую|текущий|сейчас\s+играющую)\s+" + _SONG
+_ARTIST = r"(?:артист|артиста|исполнитель|исполнителя|группа|группу|певец|певица|рэпер)"
+
+
+@rule(rf"^(?:какие|покажи|перечисли|список)\s+(?:у\s+меня\s+|мои\s+)?{_PL}\w*$")
+def _playlist_list(m):
+    return Intent("playlist_list")
+
+
+@rule(rf"^(?:создай|сделай|заведи|создать)\s+(?:новый\s+)?{_PL}\s+(?P<name>.+)$")
+def _playlist_create(m):
+    return Intent("playlist_create", {"name": m.group("name")})
+
+
+@rule(rf"^(?:удали|убери|сотри)\s+{_PL}\s+(?P<name>.+)$")
+def _playlist_delete(m):
+    return Intent("playlist_delete", {"name": m.group("name")})
+
+
+@rule(
+    rf"^(?:что|какие\s+песни|какие\s+треки|покажи|что\s+есть)\s+(?:есть\s+)?"
+    rf"(?:в\s+)?{_PL}\s+(?P<name>.+)$"
+)
+def _playlist_show(m):
+    return Intent("playlist_show", {"name": m.group("name")})
+
+
+@rule(
+    rf"^(?:добавь|сохрани|закинь|запиши|кинь)\s+{_THIS_SONG}\s+в\s+"
+    rf"(?:{_PL}\s+)?(?P<name>.+)$"
+)
+@rule(rf"^(?:добавь|сохрани|запомни|лайкни)\s+{_THIS_SONG}(?:\s+в\s+избранное)?$")
+@rule(r"^(?:мне\s+)?(?:нравится|понравилась)\s+эта\s+(?:песня|композиция)$")
+def _playlist_add_current(m):
+    name = m.groupdict().get("name") or "избранное"
+    return Intent("playlist_add_current", {"name": name})
+
+
+@rule(rf"^(?:добавь|закинь|кинь)\s+в\s+{_PL}\s+(?P<name>.+?)\s+{_SONG}\s+(?P<q>.+)$")
+@rule(
+    rf"^(?:добавь|закинь|кинь)\s+(?:{_SONG}\s+)?(?P<q>.+?)\s+в\s+{_PL}\s+(?P<name>.+)$"
+)
+@rule(rf"^(?:добавь|закинь|кинь)\s+(?:{_SONG}\s+)?(?P<q>.+?)\s+в\s+избранное$")
+def _playlist_add(m):
+    name = m.groupdict().get("name") or "избранное"
+    return Intent("playlist_add", {"name": name, "query": m.group("q")})
+
+
+@rule(rf"^(?:удали|убери|выкинь)\s+из\s+{_PL}\s+(?P<name>.+?)\s+{_SONG}\s+(?P<q>.+)$")
+@rule(
+    rf"^(?:удали|убери|выкинь)\s+(?:{_SONG}\s+)?(?P<q>.+?)\s+из\s+{_PL}\s+(?P<name>.+)$"
+)
+@rule(
+    rf"^(?:удали|убери|выкинь)\s+(?P<q>\w+\s+)?{_SONG}\s+из\s+{_PL}\s+"
+    r"(?P<name>.+)$"
+)
+def _playlist_remove(m):
+    query = (m.groupdict().get("q") or "").strip()
+    if not query:
+        return None
+    if re.fullmatch(_THIS_SONG, query) or query in ("эту", "этот"):
+        query = "эту"
+    return Intent("playlist_remove", {"name": m.group("name"), "query": query})
+
+
+@rule(
+    rf"^(?:включи|включить|запусти|поставь|играй|вруби|врубай|давай|play)\s+"
+    rf"(?:мой\s+)?{_PL}\s+(?P<name>.+?)"
+    r"(?P<shuffle>\s+(?:вперемешку|в\s+случайном\s+порядке|рандомно|шафл))?$"
+)
+@rule(rf"^(?:перемешай|включи\s+вперемешку|включи\s+рандомно)\s+{_PL}\s+(?P<name>.+)$")
+@rule(
+    r"^(?:включи|поставь|запусти|вруби)\s+(?:мое\s+|моё\s+)?(?P<name>избранное)"
+    r"(?P<shuffle>\s+(?:вперемешку|в\s+случайном\s+порядке|рандомно))?$"
+)
+def _playlist_play(m):
+    groups = m.groupdict()
+    shuffle = bool(groups.get("shuffle")) or m.string.startswith(
+        ("перемешай", "включи вперемешку", "включи рандомно")
+    )
+    return Intent("playlist_play", {"name": groups["name"], "shuffle": shuffle})
+
+
+@rule(rf"^(?:останови|выключи|хватит|стоп)\s+{_PL}$")
+def _playlist_stop(m):
+    return Intent("playlist_stop")
+
+
+@rule(
+    rf"^(?:мой|моя)\s+любим\w*\s+{_ARTIST}\s+(?:это\s+|-\s+)?(?P<a>.+)$"
+    rf"|^(?:добавь|запомни|запиши)\s+(?P<b>.+?)\s+в\s+(?:мои\s+)?любимы[хе]"
+    rf"(?:\s+(?:артист\w*|исполнител\w*|музык\w*))?$"
+)
+def _favorite_add(m):
+    return Intent("favorite_add", {"artist": (m.group("a") or m.group("b")).strip()})
+
+
+@rule(
+    r"^(?:удали|убери|выкинь)\s+(?P<a>.+?)\s+из\s+(?:моих\s+)?любимых"
+    r"(?:\s+(?:артист\w*|исполнител\w*))?$"
+)
+def _favorite_remove(m):
+    return Intent("favorite_remove", {"artist": m.group("a").strip()})
+
+
+@rule(
+    r"^(?:какие|кто)\s+(?:у\s+меня\s+)?(?:мои\s+)?любимы\w*\s*"
+    r"(?:артист\w*|исполнител\w*|группы)?$"
+    r"|^кого\s+я\s+люблю\s+слушать$"
+)
+def _favorite_list(m):
+    return Intent("favorite_list")
+
+
+@rule(
+    r"^(?:включи|поставь|вруби|давай|запусти)\s+(?:мне\s+)?"
+    r"(?:что-нибудь|что\s+нибудь|что-то|что\s+то|чего-нибудь)\s+"
+    r"(?:из\s+)?(?:любимого|моего\s+любимого|любимых|моих\s+любимых|моего)$"
+    r"|^(?:включи|поставь|вруби)\s+(?:мою\s+)?любимую\s+музыку$"
+    r"|^(?:включи|поставь|вруби)\s+(?:моих\s+)?любимых\s+(?:артистов|исполнителей)$"
+)
+def _play_favorite(m):
+    return Intent("play_favorite")
+
+
 @rule(
     r"^(?:включи|включить|запусти|запустить|поставь|вруби|врубай|давай|играй|"
     r"сыграй|хочу|play)\s+(?:мне\s+|нам\s+)?(?:послушать\s+)?"
@@ -231,7 +360,10 @@ _PLAY_VERB = (
 
 
 @rule(
-    r"^" + _PLAY_VERB + r"\s+(?:мне\s+)?(?:через|в|на|из)\s+" + _YM
+    r"^"
+    + _PLAY_VERB
+    + r"\s+(?:мне\s+)?(?:через|в|на|из)\s+"
+    + _YM
     + r"\s+(?:песню\s+|песни\s+|трек\s+|треки\s+|альбом\s+|музыку\s+|"
     r"исполнителя\s+|артиста\s+|группу\s+)?(?P<q>.+)$"
 )
@@ -472,9 +604,7 @@ def _add_reminder(m):
     return Intent("add_reminder", {"body": m.group("body")})
 
 
-@rule(
-    r"^когда\s+(?:у\s+)?(?:(?P<a>.+?)\s+)?день рождения(?:\s+у\s+(?P<b>.+))?$"
-)
+@rule(r"^когда\s+(?:у\s+)?(?:(?P<a>.+?)\s+)?день рождения(?:\s+у\s+(?P<b>.+))?$")
 def _when_birthday(m):
     who = (m.group("a") or m.group("b") or "").strip()
     return Intent("find_birthday", {"name": who}) if who else None
@@ -526,9 +656,15 @@ def _list_items(m):
 )
 def _agenda(m):
     when = m.group("when") or "сегодня"
-    span = "week" if "недел" in when else {
-        "сегодня": "today", "завтра": "tomorrow", "послезавтра": "after_tomorrow"
-    }[when]
+    span = (
+        "week"
+        if "недел" in when
+        else {
+            "сегодня": "today",
+            "завтра": "tomorrow",
+            "послезавтра": "after_tomorrow",
+        }[when]
+    )
     return Intent("agenda", {"span": span})
 
 
@@ -537,7 +673,9 @@ def _agenda(m):
     r"(?:выполненн\w*|сделанн\w*|готов\w*)$"
 )
 @rule(r"^(?:задача|задачу)\s+(?P<q>.+?)\s+(?:выполнена|сделана|готова)$")
-@rule(r"^(?:я\s+)?(?:сделал|выполнил|закончил|сделала|выполнила)\s+(?:задачу\s+)?(?P<q>.+)$")
+@rule(
+    r"^(?:я\s+)?(?:сделал|выполнил|закончил|сделала|выполнила)\s+(?:задачу\s+)?(?P<q>.+)$"
+)
 def _complete_item(m):
     return Intent("complete_item", {"query": m.group("q")})
 
@@ -607,23 +745,30 @@ _YT_FILLER = (
 
 
 @rule(
-    r"^(?:найди|поищи|ищи|покажи)\s+(?:мне\s+)?" + _YT_FILLER + r"(?:на|в)\s+"
-    + _YT + r"\s+(?:про\s+|о\s+|об\s+)?(?P<q>.+)$"
+    r"^(?:найди|поищи|ищи|покажи)\s+(?:мне\s+)?"
+    + _YT_FILLER
+    + r"(?:на|в)\s+"
+    + _YT
+    + r"\s+(?:про\s+|о\s+|об\s+)?(?P<q>.+)$"
 )
-@rule(
-    r"^(?:найди|поищи|покажи)\s+(?:мне\s+)?(?P<q>.+?)\s+(?:на|в)\s+" + _YT + "$"
-)
+@rule(r"^(?:найди|поищи|покажи)\s+(?:мне\s+)?(?P<q>.+?)\s+(?:на|в)\s+" + _YT + "$")
 def _youtube_search(m):
     return Intent("web_search", {"engine": "youtube", "query": m.group("q")})
 
 
 @rule(
     r"^(?:включи|поставь|запусти|открой|вруби|давай|play)\s+(?:мне\s+)?"
-    + _YT_FILLER + r"(?:на|в)\s+" + _YT + r"\s+(?:про\s+|о\s+|об\s+)?(?P<q>.+)$"
+    + _YT_FILLER
+    + r"(?:на|в)\s+"
+    + _YT
+    + r"\s+(?:про\s+|о\s+|об\s+)?(?P<q>.+)$"
 )
 @rule(
-    r"^(?:включи|поставь|запусти|вруби|давай)\s+(?:мне\s+)?" + _YT_FILLER
-    + r"(?P<q>.+?)\s+(?:на|в|с)\s+" + _YT + "$"
+    r"^(?:включи|поставь|запусти|вруби|давай)\s+(?:мне\s+)?"
+    + _YT_FILLER
+    + r"(?P<q>.+?)\s+(?:на|в|с)\s+"
+    + _YT
+    + "$"
 )
 def _youtube_play(m):
     return Intent("youtube_play", {"query": m.group("q")})

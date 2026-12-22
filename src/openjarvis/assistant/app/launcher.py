@@ -441,6 +441,9 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
     )
     core.model_name = model
     core.listening_enabled = listen
+    router.player.on_finish = lambda name: core.announce(
+        f"Плейлист «{name}» закончился, сэр.", toast=False
+    )
 
     reminders = getattr(config, "reminders", None)
     settings = ActivitySettings()

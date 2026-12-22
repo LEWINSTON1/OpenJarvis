@@ -83,6 +83,17 @@ class YandexMusicSearch:
                 return track
         return None
 
+    def artist_name(self, query: str) -> Optional[str]:
+        """The artist's proper name: «скриптонита» → «Скриптонит»."""
+        try:
+            result = self._search(query, "artist")
+            for data in (result.get("artists") or {}).get("results") or []:
+                if data.get("name"):
+                    return str(data["name"])
+        except Exception:  # noqa: BLE001
+            logger.debug("Yandex Music artist search failed", exc_info=True)
+        return None
+
     def find(self, query: str) -> Optional[YandexTrack]:
         """The track to play for *query*: a song, or an artist's top song."""
         try:

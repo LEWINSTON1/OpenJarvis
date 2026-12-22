@@ -155,3 +155,30 @@ h3 { color: var(--dim); font-weight: 500; margin: 22px 0 10px; }
 
 ::-webkit-scrollbar { width: 9px; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
+
+/* music */
+.player { display: grid; grid-template-columns: 1fr auto 260px; gap: 18px; align-items: center; margin-bottom: 18px; }
+.np small { color: var(--dim); display: block; font-size: 12px; }
+.np b { font-size: 18px; font-weight: 500; display: block; }
+.dim { color: var(--dim); font-size: 13px; }
+.controls { display: flex; gap: 8px; }
+.controls button { width: 44px; height: 44px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line); font-size: 17px; }
+.controls button.big { width: 54px; height: 54px; border-color: var(--cyan); box-shadow: 0 0 12px #38d6ff44; }
+.controls button:hover { border-color: var(--cyan); }
+.vol { display: flex; gap: 8px; align-items: center; color: var(--dim); }
+.vol input { flex: 1; accent-color: var(--cyan); }
+.music-cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 26px; }
+.pl { margin-bottom: 12px; }
+.pl-head { display: flex; gap: 8px; align-items: center; }
+.pl-head h4 { flex: 1; margin: 0; }
+.pl-head button, .inline button, .stack button { background: #0d4a63; border: 1px solid var(--cyan); border-radius: 7px; padding: 4px 11px; font-size: 13px; }
+.pl-head button.ghost { background: none; border-color: var(--line); color: var(--dim); }
+.pl .row .n { color: var(--dim); min-width: 22px; }
+.inline { display: flex; gap: 8px; margin-top: 8px; }
+.stack { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.stack button { align-self: flex-start; }
+.inline input, .stack input { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; color: var(--text); font: inherit; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 3px 6px 3px 12px; display: flex; gap: 6px; align-items: center; }
+.chip button { background: none; border: 0; color: var(--dim); padding: 0 4px; }
+.chip button:hover { color: var(--bad); }

@@ -19,6 +19,7 @@ from openjarvis.assistant.apps import AppRecord, AppRegistry
 from openjarvis.assistant.comms_commands import CommsCommands
 from openjarvis.assistant.db import AssistantDB, utc_now
 from openjarvis.assistant.media import YANDEX_MUSIC_HINT, MediaSessions
+from openjarvis.assistant.music_commands import MusicCommands
 from openjarvis.assistant.personal import DEFAULT_TZ, PersonalMemory
 from openjarvis.assistant.personal_commands import PersonalCommands
 from openjarvis.assistant.system import (
@@ -85,7 +86,7 @@ _WEEKDAYS = [
 _BAD_FOLDER_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
-class CommandRouter(PersonalCommands, CommsCommands):
+class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
     def __init__(
         self,
         db: Optional[AssistantDB] = None,
@@ -125,6 +126,7 @@ class CommandRouter(PersonalCommands, CommsCommands):
         self.mail_allow_send = mail_allow_send
         self.telegram_allow_send = telegram_allow_send
         self._comms_init()
+        self._music_init()
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,
@@ -346,6 +348,10 @@ class CommandRouter(PersonalCommands, CommsCommands):
         }
 
         def go() -> ActionResult:
+            if command in ("next", "previous"):
+                moved = self.playlist_step(command)
+                if moved is not None:
+                    return ActionResult(True, moved)
             self.system.media(command)
             return ActionResult(True, replies[command])
 
@@ -412,6 +418,7 @@ class CommandRouter(PersonalCommands, CommsCommands):
                 return ActionResult(
                     True, f"Открываю в Яндекс Музыке в браузере: {track.describe()}."
                 )
+            self.player.stop()  # something else was asked for
             self.system.open(track.link)
             self._background(lambda: self._ensure_playing(track))
             return ActionResult(True, f"Включаю в Яндекс Музыке: {track.describe()}.")
@@ -444,6 +451,7 @@ class CommandRouter(PersonalCommands, CommsCommands):
             time.sleep(1)
 
     def _do_youtube_play(self, text: str, query: str) -> ActionResult:
+        self.player.stop()
         url = self._youtube(query)
         if url is None:
             return self._do_web_search(text, "youtube", query)

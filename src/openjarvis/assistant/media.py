@@ -41,6 +41,8 @@ class MediaSession:
     status: str
     title: str = ""
     artist: str = ""
+    position: float = 0.0  # seconds into the track (0 when unknown)
+    duration: float = 0.0  # length of the track (0 when unknown)
 
     @property
     def playing(self) -> bool:
@@ -50,6 +52,19 @@ class MediaSession:
         if self.title and self.artist:
             return f"{self.artist} — {self.title}"
         return self.title or self.artist or ""
+
+
+def _seconds(value: Any) -> float:
+    """A WinRT TimeSpan (timedelta, or 100-ns ticks) in seconds."""
+    if value is None:
+        return 0.0
+    if hasattr(value, "total_seconds"):
+        return float(value.total_seconds())
+    duration = getattr(value, "duration", value)
+    try:
+        return float(duration) / 10_000_000
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def _run_async(coro_factory: Callable[[], Any], timeout: float = 5.0) -> Any:
@@ -110,8 +125,17 @@ class MediaSessions:
                 title, artist = props.title or "", props.artist or ""
             except Exception:  # noqa: BLE001 - some players expose no metadata
                 pass
+            position = duration = 0.0
+            try:
+                timeline = session.get_timeline_properties()
+                position = _seconds(timeline.position)
+                duration = _seconds(timeline.end_time) - _seconds(timeline.start_time)
+            except Exception:  # noqa: BLE001 - not every player has a timeline
+                pass
             app_id = session.source_app_user_model_id or ""
-            result.append(MediaSession(app_id, status, title, artist))
+            result.append(
+                MediaSession(app_id, status, title, artist, position, max(duration, 0))
+            )
         return result
 
     def sessions(self) -> List[MediaSession]:

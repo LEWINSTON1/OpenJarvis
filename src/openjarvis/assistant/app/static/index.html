@@ -14,6 +14,7 @@
   </div>
   <button data-page="home" class="active">◉ Главная</button>
   <button data-page="agenda">▦ Расписание</button>
+  <button data-page="music">♫ Музыка</button>
   <button data-page="mail">✉ Почта <span class="badge" id="mailBadge"></span></button>
   <button data-page="telegram">➤ Telegram <span class="badge" id="tgBadge"></span></button>
   <button data-page="activity">◔ Активность</button>
@@ -63,6 +64,52 @@
     <h2>Расписание</h2>
     <div class="cols" id="agendaCols"></div>
     <p class="hint">Добавлять удобнее голосом: «напомни завтра в 9 позвонить маме», «добавь задачу купить хлеб», «у Ани день рождения 1 января».</p>
+  </section>
+
+  <!-- Музыка -->
+  <section id="page-music" class="page">
+    <h2>Музыка</h2>
+    <div class="player card">
+      <div class="np">
+        <small id="npLabel">Сейчас</small>
+        <b id="npTitle">Ничего не играет</b>
+        <span id="npPlaylist" class="dim"></span>
+      </div>
+      <div class="controls">
+        <button data-ctl="previous" title="Предыдущий">⏮</button>
+        <button data-ctl="play_pause" title="Пауза / играть" class="big">⏯</button>
+        <button data-ctl="next" title="Следующий">⏭</button>
+      </div>
+      <label class="vol">🔊 <input type="range" min="0" max="100" id="volume"><span id="volumeText"></span></label>
+    </div>
+
+    <div class="music-cols">
+      <div>
+        <h3>Плейлисты</h3>
+        <div id="playlists"></div>
+        <form class="inline" id="newPlaylist">
+          <input name="name" placeholder="Новый плейлист, например «для игр»" maxlength="100">
+          <button>Создать</button>
+        </form>
+      </div>
+      <div>
+        <h3>Любимые артисты</h3>
+        <div id="favorites" class="chips"></div>
+        <form class="inline" id="newFavorite">
+          <input name="artist" placeholder="Имя артиста" maxlength="100">
+          <button>Добавить</button>
+        </form>
+        <p class="hint">«Включи что-нибудь из любимого» — включит одного из них.</p>
+        <h3>Ссылка на плейлист</h3>
+        <form class="stack" id="linkForm">
+          <input name="name" placeholder="Название, например «спорт»" maxlength="100">
+          <input name="url" placeholder="https://music.yandex.ru/… или https://www.youtube.com/playlist?…">
+          <button>Сохранить ссылку</button>
+        </form>
+        <p class="hint">Плейлист из Яндекс Музыки или YouTube: «включи плейлист спорт» откроет его там.</p>
+      </div>
+    </div>
+    <p class="hint">Голосом: «добавь эту песню в плейлист для игр», «включи плейлист для игр вперемешку», «следующий трек», «что в плейлисте для игр», «добавь эту песню в избранное».</p>
   </section>
 
   <!-- Почта -->
