@@ -54,6 +54,14 @@ func _init(title: String, body: String, rows: Array, button_key: String = "COMMO
 	col.add_child(ok_button)
 
 
+## Puts the player's portrait and a greeting from the manager above the title.
+func greet(key: String) -> void:
+	var row := UIKit.hbox(title_label.get_parent(), 14)
+	title_label.get_parent().move_child(row, 0)
+	row.add_child(Portrait.of_player(84))
+	UIKit.text(row, UIKit.tr_key(key).format({"name": Profile.name_of(GameManager.state)}), "").size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
 func _ready() -> void:
 	UIFx.fade_in(self, 0.15)
 

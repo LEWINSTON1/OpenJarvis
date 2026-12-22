@@ -1241,3 +1241,4 @@ PRIVACY_3_BODY,"The game asks only for vibration, and you can turn it off in Set
 PRIVACY_4_TITLE,Deleting data,Удаление данных
 PRIVACY_4_BODY,Uninstall the game or clear its data in the Android settings: everything is deleted.,Удалите игру или очистите её данные в настройках Android: всё будет стёрто.
 PROFILE_RANDOM_NAMES,"Oil Baron,Fuel Boss,Captain Gas,Lucky Drop,Pump King,Black Gold,Road Tycoon,Big Barrel","Нефтебарон,Король АЗС,Капитан Бак,Магнат,Чёрное Золото,Босс Трассы,Дядя Бензин,Барон Дизель"
+OFF_GREETING,"Welcome back, {name}! Here is what we did.","С возвращением, {name}! Вот что мы успели."

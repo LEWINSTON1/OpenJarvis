@@ -265,6 +265,12 @@ func _pages() -> void:
 	main._on_reward({"cash": 100.0, "xp": 20, "tokens": 1})
 	await _settle(30)
 	await _shot("78_unlock_ru")
+	var now: int = GameManager.clock.call()
+	GameManager.clock = func() -> int: return now + 7200
+	GameManager._credit_time_away(-1.0)
+	await _settle(40)
+	await _shot("80_offline_ru")
+	_close_all()
 	for scr in ["stations", "settings", "missions", "industry"]:
 		main.show_screen(scr)
 		await _settle(20)

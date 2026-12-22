@@ -191,7 +191,7 @@ A simple bot that always plays, claims everything and buys the best payback (no 
 Longest gap between two purchases: 17–20 minutes. The balance never went negative. Foreign countries and the purchase of the three big rivals were not reached in the 8.5 simulated hours.
 
 ### 1.1.0
-* Highway station $10,000 (was $15,000); stage 3 asks for $45,000 of sales (was $60,000). The bot reaches stage 3 at 1:24 (was 1:44) and stage 4 at 3:44 (was 4:07). Later stages were not measured again after this change; before it, stage 6 opened at 6:28.
+* Highway station $10,000 (was $15,000); stage 3 asks for $45,000 of sales (was $60,000). The bot (8.5 h of play) reaches stage 3 at 1:24, stage 4 at 3:44, stage 5 at 4:33, stage 6 at 6:22 and level 30 at 8:27, with 51 enterprises and $139K a minute at the end. Its longest wait between purchases is 22 minutes, at 3:10.
 * Stage rewards (first time only): 40 XP + 1 gold barrel (stage 2), 80 + 1, 120 + 2, 180 + 2, 300 + 3 (stage 6).
 * Boosts (1 gold barrel each, only while the game is open): sales +50 % 10 min, customers +40 % 10 min, oil +60 % 15 min; at most one hour ahead.
 * Daily gift: cash is 0.5–1.0 of the next level's cash reward.

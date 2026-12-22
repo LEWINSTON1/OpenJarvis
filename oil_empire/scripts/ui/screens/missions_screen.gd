@@ -12,6 +12,10 @@ var weekly_reset_label: Label
 var _weekly_box: VBoxContainer
 var summary_label: Label
 var daily_reset_label: Label
+var portrait: Portrait
+var name_label: Label
+var record_label: Label
+var _record_bar: ProgressBar
 var _col: VBoxContainer
 var _tutorial_box: VBoxContainer
 var _tutorial_title: Label
@@ -37,6 +41,17 @@ func _init() -> void:
 	_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_col.add_theme_constant_override("separation", 14)
 	pad.add_child(_col)
+
+	# Whose record this is: portrait, name, and what has been done so far.
+	var me := UIKit.card(_col, "CardAlt", 6)
+	var row := UIKit.hbox(me, 16)
+	portrait = Portrait.of_player(92)
+	row.add_child(portrait)
+	var texts := UIKit.vbox(row, 2)
+	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_label = UIKit.text(texts, "", "SectionLabel")
+	record_label = UIKit.text(texts, "", "CaptionLabel")
+	_record_bar = UIKit.bar(texts, 10)
 
 	_daily_box = _section("DAILY_TITLE")
 	daily_reset_label = UIFx.label("", "CaptionLabel")
@@ -98,6 +113,10 @@ func _notification(what: int) -> void:
 func refresh() -> void:
 	var st: GameState = GameManager.state
 	var cfg: GameConfig = GameManager.config
+	portrait.set_level(Player.level(st), Player.progress(st, cfg)["ratio"])
+	name_label.text = Profile.name_of(st)
+	record_label.text = "%s: %d / %d" % [tr("PSTAT_ACHIEVEMENTS"), st.seen_achievements.size(), cfg.achievements.size()]
+	_record_bar.value = float(st.seen_achievements.size()) / maxf(1.0, cfg.achievements.size())
 	var picks: Array = st.daily.get("picks", [])
 	_daily_box.visible = not picks.is_empty()
 	for i in daily_cards.size():
@@ -117,4 +136,4 @@ func refresh() -> void:
 		"total": cfg.missions.size()})
 	# Finished tutorial goes to the bottom.
 	var tutorial_done := Missions.current(st, cfg).is_empty()
-	_col.move_child(_tutorial_box, _col.get_child_count() - 1 if tutorial_done else 1)
+	_col.move_child(_tutorial_box, _col.get_child_count() - 1 if tutorial_done else 2)

@@ -371,6 +371,7 @@ func _on_offline_report(r: Dictionary, show: bool) -> void:
 	if is_instance_valid(offline_dialog):
 		offline_dialog.queue_free()
 	offline_dialog = InfoDialog.new(tr("OFF_TITLE"), OfflineText.body(r), OfflineText.rows(r), "OFFLINE_COLLECT")
+	offline_dialog.greet("OFF_GREETING")
 	offline_dialog.closed.connect(func() -> void: AudioManager.play_sfx("cash"))
 	open_dialog(offline_dialog)
 
