@@ -83,7 +83,7 @@ static func _f(v: Variant) -> float:
 
 static func well_rate(cfg: GameConfig, field_type: Dictionary, level: int) -> float:
 	return cfg.ind("well_base_bbl_per_s") * float(field_type.get("output_multiplier", 0.0)) \
-		* (1.0 + cfg.ind_sub("pumpjack", "per_level") * level)
+		* (1.0 + cfg.ind_sub("pumpjack", "per_level") * level) * (1.0 + cfg.mod("well_output"))
 
 
 static func crude_rate(state: GameState, cfg: GameConfig) -> float:
@@ -106,7 +106,7 @@ static func wells_cost_per_second(state: GameState, cfg: GameConfig) -> float:
 	var total := 0.0
 	for f in state.industry["fields"]:
 		total += f["wells"].size() * float(cfg.get_field_type(f["type"]).get("well_cost_per_min", 0.0))
-	return total / 60.0
+	return total / 60.0 * maxf(0.0, 1.0 - cfg.mod("running_costs"))
 
 
 static func crude_capacity(state: GameState, cfg: GameConfig, level_override: int = -1) -> float:
@@ -159,7 +159,8 @@ static func _ref_effect(state: GameState, cfg: GameConfig, stat: String, overrid
 
 
 static func refinery_capacity(state: GameState, cfg: GameConfig, override: Dictionary = {}) -> float:
-	return cfg.ind_sub("refinery", "capacity_bbl_per_s") * (1.0 + _ref_effect(state, cfg, "capacity_bonus", override))
+	return cfg.ind_sub("refinery", "capacity_bbl_per_s") \
+		* (1.0 + _ref_effect(state, cfg, "capacity_bonus", override) + cfg.mod("refinery_capacity"))
 
 
 ## [gasoline share, diesel share] of each barrel's liters. Efficiency raises
@@ -181,7 +182,7 @@ static func diesel_capacity(state: GameState, cfg: GameConfig, override: Diction
 
 
 static func refinery_cost_per_second(cfg: GameConfig) -> float:
-	return cfg.ind_sub("refinery", "cost_per_min") / 60.0
+	return cfg.ind_sub("refinery", "cost_per_min") / 60.0 * maxf(0.0, 1.0 - cfg.mod("running_costs"))
 
 
 static func refinery_upgrade_cost(state: GameState, cfg: GameConfig, id: String) -> float:
@@ -194,14 +195,14 @@ static func refinery_upgrade_cost(state: GameState, cfg: GameConfig, id: String)
 static func refined_value_per_bbl(state: GameState, cfg: GameConfig, override: Dictionary = {}) -> float:
 	var y := yields(state, cfg, override)
 	var lpb := cfg.ind("liters_per_barrel")
-	return lpb * (y[0] * cfg.ind_sub("market", "gasoline_per_l") + y[1] * cfg.ind_sub("market", "diesel_per_l"))
+	return lpb * (y[0] * price(cfg, "gasoline") + y[1] * price(cfg, "diesel"))
 
 
 ## Expected net profit per minute of the oil business at full auto-sell
 ## (for the UI): crude sold or refined, minus running costs.
 static func profit_per_minute(state: GameState, cfg: GameConfig, override: Dictionary = {}) -> float:
 	var crude := crude_rate(state, cfg)
-	var crude_price := cfg.ind_sub("market", "crude_per_bbl")
+	var crude_price := price(cfg, "crude")
 	var per_s := crude * crude_price - wells_cost_per_second(state, cfg)
 	if refinery_built(state):
 		var refined := minf(crude, refinery_capacity(state, cfg, override))
@@ -366,14 +367,15 @@ static func stock(state: GameState, resource: String) -> float:
 
 
 static func price(cfg: GameConfig, resource: String) -> float:
+	var base := 0.0
 	match resource:
 		"crude":
-			return cfg.ind_sub("market", "crude_per_bbl")
+			base = cfg.ind_sub("market", "crude_per_bbl")
 		"gasoline":
-			return cfg.ind_sub("market", "gasoline_per_l")
+			base = cfg.ind_sub("market", "gasoline_per_l")
 		"diesel":
-			return cfg.ind_sub("market", "diesel_per_l")
-	return 0.0
+			base = cfg.ind_sub("market", "diesel_per_l")
+	return base * (1.0 + cfg.mod("revenue"))
 
 
 ## Sells `amount` (clamped to stock) at the bulk market price. Returns revenue.
@@ -399,10 +401,19 @@ static func sell(state: GameState, cfg: GameConfig, resource: String, amount: fl
 
 ## Manual "Sell all" (keeps the refinery's crude reserve).
 static func sell_all(state: GameState, cfg: GameConfig, resource: String) -> float:
-	var amount := stock(state, resource)
-	if resource == "crude" and refinery_built(state):
-		amount -= crude_reserve(state, cfg)
-	return sell(state, cfg, resource, amount)
+	return sell(state, cfg, resource, stock(state, resource) - product_reserve(state, cfg, resource))
+
+
+## Fuel that auto-sell (and "Sell") leaves in the tank for the trucks:
+## one full load per truck, at most the tank.
+static func product_reserve(state: GameState, cfg: GameConfig, resource: String) -> float:
+	if resource == "crude":
+		return crude_reserve(state, cfg)
+	var fleet := Logistics.fleet_capacity(state, cfg)
+	if fleet <= 0.0:
+		return 0.0
+	var cap := gasoline_capacity(state, cfg) if resource == "gasoline" else diesel_capacity(state, cfg)
+	return minf(fleet, cap)
 
 
 static func crude_reserve(state: GameState, cfg: GameConfig) -> float:
@@ -462,7 +473,7 @@ static func step(state: GameState, cfg: GameConfig, dt: float) -> float:
 	if auto["crude"]:
 		revenue += sell(state, cfg, "crude", stock(state, "crude") - crude_reserve(state, cfg))
 	if auto["gasoline"]:
-		revenue += sell(state, cfg, "gasoline", stock(state, "gasoline"))
+		revenue += sell(state, cfg, "gasoline", stock(state, "gasoline") - product_reserve(state, cfg, "gasoline"))
 	if auto["diesel"]:
-		revenue += sell(state, cfg, "diesel", stock(state, "diesel"))
+		revenue += sell(state, cfg, "diesel", stock(state, "diesel") - product_reserve(state, cfg, "diesel"))
 	return revenue

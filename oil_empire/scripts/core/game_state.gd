@@ -13,6 +13,8 @@ const STAT_KEYS: Array[String] = [
 	"mission_rewards", "daily_claimed", "station_revenue", "operating_costs",
 	"wells_drilled", "crude_produced", "crude_sold", "crude_refined", "gasoline_produced_l",
 	"diesel_produced_l", "industry_revenue",
+	"liters_delivered", "deliveries", "contracts_completed", "contracts_expired", "contract_revenue",
+	"research_completed", "prestiges", "reputation_earned",
 ]
 
 var cash: float = 0.0
@@ -43,6 +45,14 @@ var seen_achievements: Array[String] = []
 ## Stages 3-4, see Industry.empty(): fields (with wells), crude, refinery,
 ## product stocks, auto-sell switches.
 var industry: Dictionary = {}
+## Stage 5, see Logistics.empty(): trucks, depot, fleet levels, contracts, queue.
+var logistics: Dictionary = {}
+## Research, see Research.empty(): {done: [ids], current: id, left_s}.
+var research: Dictionary = {}
+## Prestige: permanent Reputation points (never reset) and the stat values
+## at the start of the current run (stage requirements count from there).
+var reputation: float = 0.0
+var run_start: Dictionary = {}
 
 
 static func new_game(cfg: GameConfig) -> GameState:
@@ -79,6 +89,10 @@ func to_dict() -> Dictionary:
 		"daily": daily.duplicate(true),
 		"seen_achievements": seen_achievements.duplicate(),
 		"industry": industry.duplicate(true),
+		"logistics": logistics.duplicate(true),
+		"research": research.duplicate(true),
+		"reputation": reputation,
+		"run_start": run_start.duplicate(),
 	}
 
 
@@ -112,6 +126,7 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 					"fuel_l": maxf(0.0, _f(st.get("fuel_l"), 0.0)),
 					"cust_acc": clampf(_f(st.get("cust_acc"), 0.0), 0.0, 1.0),
 					"status": "ok",
+					"own_supply": st.get("own_supply") is bool and st["own_supply"],
 				})
 	var raw_daily: Variant = d.get("daily", {})
 	if raw_daily is Dictionary and raw_daily.get("picks") is Array and raw_daily.get("baseline") is Dictionary:
@@ -135,6 +150,13 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 			if id is String and not s.seen_achievements.has(id):
 				s.seen_achievements.append(id)
 	s.industry = Industry.parse(d.get("industry", {}))
+	s.logistics = Logistics.parse(d.get("logistics", {}), s.stations.size())
+	s.research = Research.parse(d.get("research", {}))
+	s.reputation = maxf(0.0, floorf(_f(d.get("reputation"), 0.0)))
+	var rs: Variant = d.get("run_start", {})
+	if rs is Dictionary:
+		for k in rs:
+			s.run_start[str(k)] = maxf(0.0, _f(rs[k], 0.0))
 	var levels: Variant = d.get("upgrade_levels", {})
 	if levels is Dictionary:
 		for id in levels:
@@ -165,6 +187,10 @@ func _ensure_defaults() -> void:
 		sim = empty_sim()
 	if industry.is_empty():
 		industry = Industry.empty()
+	if logistics.is_empty():
+		logistics = Logistics.empty()
+	if research.is_empty():
+		research = Research.empty()
 
 
 static func _parse_sim(raw: Variant) -> Dictionary:

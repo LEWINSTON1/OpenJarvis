@@ -57,7 +57,7 @@ Every phase ends with: full test run, headless smoke run, a rendered screenshot 
 - Crude (bbl, 159 L) → gasoline/diesel conversion, storage limits, input starvation.
 - `Industry` tab, pumpjack & refinery animations.
 
-### Phase 5 — Stage 5 & 6: Logistics, Research, Prestige
+### Phase 5 — Stage 5 & 6: Logistics, Research, Prestige ✅ (stage 6 extras listed in TODO.md)
 - Trucks, delivery queue & contracts, regions; distribution centers.
 - `ResearchManager` (tree with dependencies), `PrestigeManager` (Reputation).
 - `Company` tab, long-term & prestige achievements.

@@ -201,3 +201,31 @@ func test_industry_offline_without_cash_produces_nothing() -> void:
 	assert_almost(st.cash, 0.0)
 	assert_almost(st.industry["crude_bbl"], 0.0)
 	assert_almost(st.stat("crude_produced"), 0.0)
+
+
+func test_fleet_offline_matches_live() -> void:
+	st.stage = 5
+	st.cash = 50_000.0
+	st.fuel_l = 0.0
+	Industry.buy_field(st, cfg, "f1")
+	Industry.drill_well(st, cfg, 0)
+	Industry.drill_well(st, cfg, 0)
+	Industry.build_refinery(st, cfg)
+	Stations.buy(st, cfg, "small")
+	Stations.set_own_supply(st, cfg, 0, true)
+	Logistics.buy_truck(st, cfg)
+	Logistics.ensure_board(st, cfg)
+	Logistics.accept(st, cfg, Logistics.board(st)[0]["id"])
+	var live := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())), cfg)
+	for i in 36000:
+		Stations.step(live, cfg, 0.1)
+		Industry.step(live, cfg, 0.1)
+		Logistics.step(live, cfg, 0.1)
+	var r := OfflineProgress.compute(st, cfg, 3600.0)
+	OfflineProgress.apply(st, cfg, r)
+	assert_almost(st.cash, live.cash, live.cash * 0.02, "offline %.0f vs live %.0f" % [st.cash, live.cash])
+	assert_almost(st.stat("liters_delivered"), live.stat("liters_delivered"), live.stat("liters_delivered") * 0.05 + 1.0)
+	assert_almost(st.stat("liters_sold"), live.stat("liters_sold"), live.stat("liters_sold") * 0.03)
+	assert_ge(st.stat("liters_delivered"), 1000.0, "trucks drove while away")
+	assert_eq(st.stat("fuel_purchased_l"), 0.0, "own-supply station bought nothing")
+	assert_eq(st.logistics["events"], [], "no toast flood after an absence")

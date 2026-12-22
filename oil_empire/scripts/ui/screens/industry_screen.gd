@@ -11,6 +11,8 @@ var storage_label: Label
 var storage_button: Button
 var fields_box: VBoxContainer
 var refinery_box: VBoxContainer
+## Stage 5: fleet and contracts.
+var logistics_panel: LogisticsPanel
 ## Rebuilt parts, refreshed in place: [{kind, ...}]
 var _field_cards: Array = []
 var _buy_field_cards: Dictionary = {}
@@ -42,6 +44,8 @@ func _init() -> void:
 	refinery_box = VBoxContainer.new()
 	refinery_box.add_theme_constant_override("separation", 12)
 	col.add_child(refinery_box)
+	logistics_panel = LogisticsPanel.new()
+	col.add_child(logistics_panel)
 	col.add_child(UIFx.label("IND_FIELDS", "SectionLabel"))
 	fields_box = VBoxContainer.new()
 	fields_box.add_theme_constant_override("separation", 14)
@@ -122,6 +126,8 @@ func _rebuild() -> void:
 			_buy_field_cards[ft["id"]] = _build_buy_field(ft)
 	if Progression.has_feature(st, cfg, "refinery"):
 		_build_refinery()
+	logistics_panel.visible = Progression.has_feature(st, cfg, "logistics")
+	logistics_panel.rebuild()
 	refresh()
 
 
@@ -284,7 +290,7 @@ func refresh() -> void:
 		var price_key := "IND_PRICE_BBL" if res == "crude" else "IND_PRICE_L"
 		r["price"].text = tr(price_key).format({"price": NumberFormat.money(Industry.price(cfg, res))})
 		r["auto"].set_pressed_no_signal(bool(ind["auto_sell"][res]))
-		r["sell"].disabled = Industry.stock(st, res) - (Industry.crude_reserve(st, cfg) if res == "crude" else 0.0) < 0.01
+		r["sell"].disabled = Industry.stock(st, res) - Industry.product_reserve(st, cfg, res) < 0.01
 	var lv: int = ind["crude_storage_level"]
 	var maxed := lv >= int(cfg.ind_sub("crude_storage", "max_level"))
 	var cap_now := tr("UNIT_BBL").format({"value": NumberFormat.compact(Industry.crude_capacity(st, cfg))})

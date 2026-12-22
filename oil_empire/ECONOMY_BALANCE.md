@@ -132,5 +132,21 @@ Pumpjack: +25 % output per level (10 levels), cost = well cost × 0.3 × 1.35^le
 
 **Refinery** ($45,000): 15 bbl/min, 45 % gasoline + 30 % diesel → $91.80 of products per barrel ($41.80 more than crude), $80/min running cost. With the full Prairie field (13.5 bbl/min) it adds ≈ $484/min (payback ≈ 93 min). Upgrades: capacity +25 % ($13.5K × 1.4^lv, 12 levels), efficiency +1.25 pt yield up to 95 % ($11.3K × 1.5^lv), product tanks +50 % ($4.5K × 1.3^lv). Capacity beyond the crude supply earns nothing and is shown in red, so the player alternates wells and refinery.
 
+## Stages 5–6 — Logistics, research, prestige (`data/logistics/logistics.json`, `data/research/research.json`)
+
+Market prices changed in 0.5.0: gasoline $0.62/L, diesel $0.68/L (refined value $76.80/bbl, +$26.80 over crude), refinery $30K. With the Prairie field (13.5 bbl/min) the refinery adds ≈ $280/min (payback ≈ 107 min).
+
+**Trucks**: $20,000 × 1.35^n, 3,000 L, $20/min, 10 s loading + 60 s each way to a station (×1.5 / ×2 / ×3 for North / Coast / Capital). Depot: 2 trucks + 2 per level ($40K × 2^lv, 4 levels → 10 trucks). Upgrades: tank +25 % ($15K × 1.5^lv, 8 levels), engine +15 % speed ($12K × 1.5^lv, 8 levels).
+
+**Own supply**: a station supplied by truck pays no wholesale ($0.80/L); the refinery gives up $0.62/L at the market, so each liter is worth $0.18 more. A Highway station (≈ 7.6 L/s) gains ≈ $80/min; one truck (3,000 L per ≈ 130 s round trip ≈ 23 L/s) can serve 2–3 stations.
+
+**Contracts**: 3,000–12,000 L, gasoline $1.00/L or diesel $1.10/L × (1 + region bonus 0 / 10 / 25 %), 20–50 min (more for farther regions), +15 % bonus for the whole volume. Diesel to the Capital: $1.375/L vs $0.68 at the market, +$0.70/L; a truck makes ≈ 3,000 L per 370 s → ≈ $320/min per truck after its running cost.
+
+**Research**: 12 projects, $50K–$1M, 5–60 min each (≈ $3.06M and ≈ 4.3 h for everything).
+
+**Prestige**: Reputation = floor(10 × √(run revenue / $5M)); +2 % to all sales prices per point. Stage 6 needs $5M revenue this run, so the first sale gives at least 10 points (+20 %). $20M → 20 points, $45M → 30.
+
+Estimated pace (not play-tested): ≈ $3–5K/min of income in stage 5 → stage 6 after ≈ 15–25 h of play including offline time.
+
 ## Pending balance work
 * Later stages: crude (bbl) → refinery ratios, logistics capacity, research multipliers, prestige Reputation curve.

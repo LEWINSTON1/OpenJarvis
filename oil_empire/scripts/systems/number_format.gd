@@ -60,3 +60,15 @@ static func _grouped(v: float) -> String:
 		if count % 3 == 0 and i > 0:
 			out = "," + out
 	return out
+
+
+## "4 min 05 s" / "1 h 20 min" (localized), for timers.
+static func duration(seconds: float) -> String:
+	var total := maxi(0, int(ceilf(seconds)))
+	if total >= 3600:
+		return TranslationServer.translate("UNIT_DURATION_HM").format({"h": total / 3600, "m": (total % 3600) / 60})
+	if total < 60:
+		return TranslationServer.translate("UNIT_DURATION_S").format({"s": total})
+	if total % 60 == 0:
+		return TranslationServer.translate("UNIT_DURATION_M").format({"m": total / 60})
+	return TranslationServer.translate("UNIT_DURATION_MS").format({"m": total / 60, "s": "%02d" % (total % 60)})

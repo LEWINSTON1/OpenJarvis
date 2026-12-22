@@ -20,6 +20,7 @@ static func garage() -> Dictionary:
 		"income_window_s": 60.0,
 		"employee": {"wage_per_min": 6.0, "restock_below_ratio": 0.3},
 		"offline": {"max_hours": 8.0, "min_seconds": 60.0, "live_gap_seconds": 5.0},
+		"prestige": {"base_revenue": 10000.0, "points_at_base": 10.0, "bonus_per_point": 0.02},
 	}
 
 
@@ -74,8 +75,14 @@ static func extra() -> Dictionary:
 				"conditions": [{"type": "stations_owned", "target": 1}]},
 			{"n": 4, "name_key": "STAGE_4_NAME", "cost": 2000, "unlocks": ["refinery"],
 				"conditions": [{"type": "stat", "stat": "wells_drilled", "target": 1}]},
+			{"n": 5, "name_key": "STAGE_5_NAME", "cost": 3000, "unlocks": ["logistics", "research", "company"],
+				"conditions": [{"type": "stat", "stat": "gasoline_produced_l", "target": 100}]},
+			{"n": 6, "name_key": "STAGE_6_NAME", "cost": 5000, "unlocks": ["prestige"],
+				"conditions": [{"type": "stat", "stat": "lifetime_revenue", "target": 10000}]},
 		],
 		"industry": industry(),
+		"logistics": logistics(),
+		"research": research(),
 		"stations": {
 			"service_overhead_s": 2.0, "restock_below_ratio": 0.3, "max_pumps": 4,
 			"types": [
@@ -131,6 +138,38 @@ static func industry() -> Dictionary:
 			],
 		},
 	}
+
+
+## Trucks: $1,000 (x2 each), 1,000 L, 50 s each way, 10 s loading,
+## $6/min. Depot: 2 trucks (+1 per level). Contracts: 2 offers, 1 active.
+static func logistics() -> Dictionary:
+	return {
+		"truck": {"price": 1000, "price_growth": 2.0, "capacity_l": 1000, "trip_s": 50, "load_s": 10,
+			"cost_per_min": 6.0, "min_load_l": 100},
+		"depot": {"base_trucks": 2, "trucks_per_level": 1, "max_level": 2, "base_cost": 500, "growth": 2.0},
+		"upgrades": [
+			{"id": "capacity", "name_key": "LUPG_CAPACITY", "stat": "capacity_bonus", "per_level": 0.5, "max_level": 2, "base_cost": 100, "growth": 2.0},
+			{"id": "speed", "name_key": "LUPG_SPEED", "stat": "speed_bonus", "per_level": 0.25, "max_level": 2, "base_cost": 100, "growth": 2.0},
+		],
+		"contracts": {
+			"board_size": 2, "max_active": 1, "completion_bonus": 0.1,
+			"volume_l": [1000, 3000], "volume_step_l": 500, "duration_s": [600, 1200],
+			"base_price": {"gasoline": 1.0, "diesel": 1.2},
+			"regions": [{"id": "near", "name_key": "REGION_NORTH", "distance": 1.0, "price_bonus": 0.0},
+				{"id": "far", "name_key": "REGION_CAPITAL", "distance": 2.0, "price_bonus": 0.5}],
+		},
+	}
+
+
+static func research() -> Array:
+	return [
+		{"id": "r_a", "name_key": "TECH_MARKETING", "desc_key": "TECH_MARKETING_DESC", "cost": 100, "time_s": 60,
+			"requires": [], "stage": 5, "effect": {"stat": "station_traffic", "value": 0.5}},
+		{"id": "r_b", "name_key": "TECH_LEAN", "desc_key": "TECH_LEAN_DESC", "cost": 200, "time_s": 120,
+			"requires": ["r_a"], "stage": 5, "effect": {"stat": "running_costs", "value": 0.5}},
+		{"id": "r_c", "name_key": "TECH_BRAND", "desc_key": "TECH_BRAND_DESC", "cost": 300, "time_s": 60,
+			"requires": [], "stage": 6, "effect": {"stat": "offline_hours", "value": 2}},
+	]
 
 
 static func config(overrides: Dictionary = {}) -> GameConfig:

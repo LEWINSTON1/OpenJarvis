@@ -245,3 +245,118 @@ ACH_REFINED_100K,Refine 100K L of gasoline,Произведите 100K л бен
 OFFLINE_OIL_REVENUE,incl. oil and refined fuel,в т.ч. нефть и продукты НПЗ
 STATS_CRUDE_STOCK,Crude oil in storage,Нефть на складе
 STATS_CRUDE_PRODUCED,Crude oil produced,Добыто нефти
+STAGE_5_NAME,Logistics,Логистика
+STAGE_5_DESC,"Buy fuel trucks: supply your stations from your refinery and take delivery contracts. Research opens.","Покупайте бензовозы: снабжайте заправки со своего НПЗ и берите контракты на доставку. Открываются исследования."
+STAGE_6_NAME,Oil Empire,Нефтяная империя
+STAGE_6_DESC,"Your company is a national name. Sell it and start over with permanent Reputation.","Ваша компания известна всей стране. Продайте её и начните заново с постоянной Репутацией."
+COND_STAT_GASOLINE_PRODUCED_L,Gasoline refined (L),Произведено бензина (л)
+COND_STAT_LITERS_DELIVERED,Fuel delivered by trucks (L),Доставлено бензовозами (л)
+ACH_STAGE_5,Reach stage 5,Дойдите до 5 этапа
+ACH_DELIVERED_100K,Deliver 100K L by truck,Доставьте 100K л бензовозами
+ACH_CONTRACTS_10,Complete 10 contracts,Выполните 10 контрактов
+ACH_RESEARCH_5,Complete 5 research projects,Завершите 5 исследований
+ACH_STAGE_6,Build an Oil Empire,Постройте нефтяную империю
+ACH_PRESTIGE_1,Sell your company once,Продайте компанию в первый раз
+ACH_REPUTATION_50,Earn 50 Reputation,Заработайте 50 Репутации
+TECH_MARKETING,Station marketing,Маркетинг заправок
+TECH_MARKETING_DESC,+10% customers at all stations,+10% клиентов на всех заправках
+TECH_DRILL,Diamond drill bits,Алмазные долота
+TECH_DRILL_DESC,+15% oil from every well,+15% нефти с каждой скважины
+TECH_ROUTES,Route planning,Планирование маршрутов
+TECH_ROUTES_DESC,+15% truck speed,+15% к скорости бензовозов
+TECH_CATALYST,Catalytic cracking,Каталитический крекинг
+TECH_CATALYST_DESC,+20% refinery capacity,+20% к мощности НПЗ
+TECH_LOYALTY,Loyalty cards,Карты лояльности
+TECH_LOYALTY_DESC,+5% fuel price at stations,+5% к цене топлива на заправках
+TECH_SEISMIC,Seismic survey,Сейсморазведка
+TECH_SEISMIC_DESC,+20% oil from every well,+20% нефти с каждой скважины
+TECH_TANKERS,Larger tankers,Большие цистерны
+TECH_TANKERS_DESC,+25% truck capacity,+25% к вместимости бензовозов
+TECH_HYDRO,Hydrocracking,Гидрокрекинг
+TECH_HYDRO_DESC,+25% refinery capacity,+25% к мощности НПЗ
+TECH_LEAN,Lean operations,Бережливое производство
+TECH_LEAN_DESC,"-10% running costs of stations, wells, refinery and trucks","-10% расходов заправок, скважин, НПЗ и бензовозов"
+TECH_TRADING,Fuel trading desk,Отдел торговли топливом
+TECH_TRADING_DESC,+10% contract prices,+10% к цене контрактов
+TECH_AUTOMATION,Remote monitoring,Удалённый мониторинг
+TECH_AUTOMATION_DESC,Offline earnings for 4 more hours,Офлайн-доход ещё на 4 часа дольше
+TECH_BRAND,National brand,Национальный бренд
+TECH_BRAND_DESC,+10% fuel price at stations,+10% к цене топлива на заправках
+NAV_COMPANY,Company,Компания
+COMPANY_TITLE,Company,Компания
+COMPANY_REPUTATION,Reputation: {points},Репутация: {points}
+COMPANY_REPUTATION_BONUS,+{pct}% to all sales prices · sold {n} times,+{pct}% ко всем ценам продажи · продана {n} раз
+RESEARCH_TITLE,Research,Исследования
+RESEARCH_HINT,One project at a time. Research is kept when you sell the company.,Одно исследование за раз. Исследования сохраняются при продаже компании.
+RESEARCH_START,Start · {cost},Начать · {cost}
+RESEARCH_DONE,Done,Готово
+RESEARCH_TIME,{time} of research,Исследование: {time}
+RESEARCH_IN_PROGRESS,In progress · {time} left,Идёт · осталось {time}
+RESEARCH_REQUIRES,Requires: {names},Нужно: {names}
+RESEARCH_NEEDS_STAGE,Opens at stage {n},Откроется на этапе {n}
+RESEARCH_BUSY,Another project is running,Идёт другое исследование
+PRESTIGE_TITLE,Sell the company,Продать компанию
+PRESTIGE_LOCKED,"Opens at stage 6. Each sale gives permanent Reputation: +2% to all sales prices per point.","Откроется на этапе 6. Каждая продажа даёт постоянную Репутацию: +2% ко всем ценам продажи за очко."
+PRESTIGE_GAIN,"Sale now: +{points} Reputation (+{pct}% prices). Revenue this run: {revenue}.","Продажа сейчас: +{points} Репутации (+{pct}% к ценам). Выручка за этот забег: {revenue}."
+PRESTIGE_BUTTON,Sell for +{points} Reputation,Продать за +{points} Репутации
+PRESTIGE_CONFIRM_TITLE,Sell the company?,Продать компанию?
+PRESTIGE_CONFIRM_BODY,"You get +{points} Reputation (+{pct}% to all sales prices, forever).
+
+Reset: cash, fuel, garage upgrades, stations, oil fields, refinery, trucks, contracts, stage (back to 1).
+
+Kept: Reputation, research, statistics, achievements and collected rewards, daily missions, settings.
+
+Your current save is archived first.","Вы получите +{points} Репутации (+{pct}% ко всем ценам продажи навсегда).
+
+Сбросится: деньги, топливо, улучшения гаража, заправки, месторождения, НПЗ, бензовозы, контракты, этап (снова 1).
+
+Сохранится: Репутация, исследования, статистика, достижения и полученные награды, ежедневные задания, настройки.
+
+Текущее сохранение будет заархивировано заранее."
+PRESTIGE_CONFIRM_OK,Sell,Продать
+NOTIFY_PRESTIGE,"Company sold: +{points} Reputation. A new start!","Компания продана: +{points} Репутации. Новое начало!"
+NOTIFY_REPUTATION_TOO_LOW,Not enough revenue for Reputation yet,Пока мало выручки для Репутации
+NOTIFY_RESEARCH_STARTED,Research started: {name},Исследование начато: {name}
+NOTIFY_RESEARCH_DONE,Research complete: {name},Исследование завершено: {name}
+NOTIFY_RESEARCH_BUSY,Another project is already running,Уже идёт другое исследование
+NOTIFY_ALREADY_DONE,Already done,Уже готово
+LOG_TITLE,Fleet,Автопарк
+LOG_SUMMARY,"Trucks: {n} of {max} · {cap} L each · trip {trip}","Бензовозов: {n} из {max} · по {cap} л · рейс {trip}"
+LOG_BUY_TRUCK,Buy a truck · {cost},Купить бензовоз · {cost}
+LOG_FLEET_FULL,Depot is full,Депо заполнено
+LOG_DEPOT,Depot: {cur} › {next} trucks,Депо: {cur} › {next} бензовозов
+LOG_DEPOT_MAX,Depot: {cur} trucks,Депо: {cur} бензовозов
+LOG_QUEUE,Delivery queue: {n},Очередь доставок: {n}
+LOG_COSTS,Running costs: {cost}/min,Расходы: {cost}/мин
+LOG_NO_CASH,"No cash: trucks are standing","Нет денег: бензовозы стоят"
+LOG_TRUCK_IDLE,Truck {n}: waiting at the depot,Бензовоз {n}: ждёт в депо
+LOG_TRUCK_OUT,Truck {n}: {cargo} L › {target} · {time},Бензовоз {n}: {cargo} л › {target} · {time}
+LOG_TRUCK_BACK,Truck {n}: returning · {time},Бензовоз {n}: возвращается · {time}
+LUPG_CAPACITY,Tank size,Объём цистерны
+LUPG_SPEED,Engine,Двигатель
+LUPG_EFFECT_CAPACITY,{cur} › {next} L per truck,{cur} › {next} л на бензовоз
+LUPG_EFFECT_SPEED,Trip {cur} › {next},Рейс {cur} › {next}
+CONTRACT_TITLE,Delivery contracts,Контракты на доставку
+CONTRACT_HINT,"Clients pay more than the market. Deliver the whole volume in time for a +15% bonus.","Клиенты платят больше рынка. Доставьте весь объём вовремя и получите бонус +15%."
+CONTRACT_OFFER,"{volume} L of {product} · {region}","{volume} л, {product} · {region}"
+CONTRACT_TERMS,"{price}/L · {time} to deliver · trip {trip}","{price}/л · срок {time} · рейс {trip}"
+CONTRACT_ACCEPT,Accept,Принять
+CONTRACT_SKIP,Skip,Другой
+CONTRACT_ACTIVE,"{delivered} of {volume} L · {time} left","{delivered} из {volume} л · осталось {time}"
+CONTRACT_FULL,Active contracts: {n} of {max},Активных контрактов: {n} из {max}
+CONTRACT_NEED_TRUCK,Buy a truck to deliver contracts,Купите бензовоз для доставки
+REGION_NORTH,North,Север
+REGION_COAST,Coast,Побережье
+REGION_CAPITAL,Capital,Столица
+NOTIFY_CONTRACT_DONE,Contract complete: bonus paid!,Контракт выполнен: бонус выплачен!
+NOTIFY_CONTRACT_EXPIRED,A contract expired,Срок контракта истёк
+NOTIFY_CONTRACTS_FULL,Too many active contracts,Слишком много активных контрактов
+NOTIFY_FLEET_FULL,The depot is full: expand it,Депо заполнено: расширьте его
+NOTIFY_TRUCK_BOUGHT,New truck in the fleet!,Новый бензовоз в автопарке!
+STATION_SUPPLY_OWN,Supply: own trucks,Снабжение: свои бензовозы
+STATION_SUPPLY_MARKET,Supply: wholesale,Снабжение: закупка
+STATION_SUPPLY_HINT,"Own trucks bring gasoline from your refinery: no wholesale price.","Свои бензовозы везут бензин с вашего НПЗ: без оптовой наценки."
+UNIT_DURATION_MS,{m} min {s} s,{m} мин {s} с
+UNIT_DURATION_HM,{h} h {m} min,{h} ч {m} мин
+UNIT_DURATION_S,{s} s,{s} с
+UNIT_DURATION_M,{m} min,{m} мин

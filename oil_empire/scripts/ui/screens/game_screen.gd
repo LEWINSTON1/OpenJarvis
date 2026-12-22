@@ -172,7 +172,7 @@ func refresh() -> void:
 	warning_label.visible = st.fuel_l < 1.0
 	prices_label.text = tr("FUEL_PRICES").format({
 		"buy": NumberFormat.money(cfg.num("wholesale_price_per_l")),
-		"sell": NumberFormat.money(cfg.num("retail_price_per_l")),
+		"sell": NumberFormat.money(Economy.retail_price(cfg)),
 	})
 	var batch := cfg.num("buy_batch_l")
 	var batch_cost := batch * cfg.num("wholesale_price_per_l")

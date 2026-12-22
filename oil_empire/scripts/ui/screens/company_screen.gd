@@ -1,0 +1,187 @@
+class_name CompanyScreen
+extends Control
+## Stage 5+: Reputation and the prestige ("sell the company") card, then the
+## research tree. The prestige button always asks for confirmation and the
+## dialog lists exactly what is reset and what is kept.
+
+var reputation_label: Label
+var reputation_info: Label
+var prestige_info: Label
+var prestige_button: Button
+var research_box: VBoxContainer
+## research id -> {card, name, desc, status, bar, button}
+var research_rows: Dictionary = {}
+var confirm_dialog: ConfirmDialog
+
+signal dialog_requested(dialog: Control)
+
+
+func _init() -> void:
+	name = "Company"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 22)
+	pad.add_theme_constant_override("margin_top", 24)
+	pad.add_theme_constant_override("margin_bottom", 24)
+	scroll.add_child(pad)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 14)
+	pad.add_child(col)
+	col.add_child(UIFx.label("COMPANY_TITLE", "TitleLabel"))
+	col.add_child(_build_prestige())
+	col.add_child(UIFx.label("RESEARCH_TITLE", "SectionLabel"))
+	col.add_child(UIFx.label("RESEARCH_HINT", "CaptionLabel", true))
+	research_box = VBoxContainer.new()
+	research_box.add_theme_constant_override("separation", 10)
+	col.add_child(research_box)
+
+
+func _build_prestige() -> PanelContainer:
+	var card := PanelContainer.new()
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	card.add_child(col)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	col.add_child(head)
+	head.add_child(UIFx.icon_rect("star", 60))
+	var titles := VBoxContainer.new()
+	titles.add_theme_constant_override("separation", 0)
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(titles)
+	reputation_label = UIFx.label("", "SectionLabel")
+	titles.add_child(reputation_label)
+	reputation_info = UIFx.label("", "CaptionLabel", true)
+	titles.add_child(reputation_info)
+	col.add_child(HSeparator.new())
+	col.add_child(UIFx.label("PRESTIGE_TITLE", "SectionLabel"))
+	prestige_info = UIFx.label("", "CaptionLabel", true)
+	col.add_child(prestige_info)
+	prestige_button = UIFx.button("", "DangerButton")
+	prestige_button.custom_minimum_size = Vector2(0, 76)
+	prestige_button.pressed.connect(_ask_prestige)
+	col.add_child(prestige_button)
+	return card
+
+
+func _ready() -> void:
+	GameManager.resources_changed.connect(refresh)
+	visibility_changed.connect(refresh)
+	GameManager.game_started.connect(_rebuild)
+	GameManager.stage_unlocked.connect(func(_n: int) -> void: _rebuild())
+	GameManager.research_started.connect(func(_id: String) -> void: refresh())
+	GameManager.research_completed.connect(func(_id: String) -> void: refresh())
+	_rebuild()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_rebuild()
+
+
+func _rebuild() -> void:
+	for c in research_box.get_children():
+		c.queue_free()
+	research_rows.clear()
+	for def in GameManager.config.research:
+		var card := PanelContainer.new()
+		research_box.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		card.add_child(row)
+		row.add_child(UIFx.icon_rect("research", 44))
+		var texts := VBoxContainer.new()
+		texts.add_theme_constant_override("separation", 2)
+		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(texts)
+		var n := UIFx.label(def["name_key"], "SectionLabel", true)
+		texts.add_child(n)
+		var d := UIFx.label(def["desc_key"], "CaptionLabel", true)
+		texts.add_child(d)
+		var status := UIFx.label("", "CaptionLabel", true)
+		texts.add_child(status)
+		var bar := ProgressBar.new()
+		bar.custom_minimum_size = Vector2(0, 8)
+		bar.show_percentage = false
+		bar.max_value = 1.0
+		bar.step = 0.0
+		texts.add_child(bar)
+		var b := UIFx.button("", "AccentButton")
+		b.custom_minimum_size = Vector2(160, 72)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var id: String = def["id"]
+		b.pressed.connect(func() -> void: GameManager.start_research(id))
+		row.add_child(b)
+		research_rows[id] = {"card": card, "status": status, "bar": bar, "button": b}
+	refresh()
+
+
+func refresh() -> void:
+	if not is_node_ready() or not visible:
+		return
+	var st: GameState = GameManager.state
+	var cfg: GameConfig = GameManager.config
+	var per_point := cfg.sub("prestige", "bonus_per_point")
+	reputation_label.text = tr("COMPANY_REPUTATION").format({"points": int(st.reputation)})
+	reputation_info.text = tr("COMPANY_REPUTATION_BONUS").format({
+		"pct": "%.0f" % (Prestige.revenue_bonus(st, cfg) * 100.0), "n": int(st.stat("prestiges"))})
+	var points := Prestige.pending_points(st, cfg)
+	if Progression.has_feature(st, cfg, "prestige"):
+		prestige_info.text = tr("PRESTIGE_GAIN").format({"points": points, "pct": "%.0f" % (points * per_point * 100.0),
+			"revenue": NumberFormat.money_short(Prestige.run_revenue(st))})
+		prestige_button.visible = true
+		prestige_button.text = tr("PRESTIGE_BUTTON").format({"points": points})
+		prestige_button.disabled = Prestige.check(st, cfg) != Prestige.R_OK
+	else:
+		prestige_info.text = tr("PRESTIGE_LOCKED")
+		prestige_button.visible = false
+	for def in cfg.research:
+		var id: String = def["id"]
+		var r: Dictionary = research_rows.get(id, {})
+		if r.is_empty():
+			continue
+		var running := Research.current(st) == id
+		r["bar"].visible = running
+		if Research.is_done(st, id):
+			r["status"].text = tr("RESEARCH_DONE")
+			r["status"].add_theme_color_override("font_color", UITheme.SUCCESS)
+			r["button"].text = tr("RESEARCH_DONE")
+			r["button"].disabled = true
+			continue
+		r["status"].remove_theme_color_override("font_color")
+		var reason := Research.check_start(st, cfg, id)
+		if running:
+			r["bar"].value = Research.progress(st, cfg)
+			r["status"].text = tr("RESEARCH_IN_PROGRESS").format({"time": NumberFormat.duration(float(st.research["left_s"]))})
+		elif reason == Research.R_STAGE:
+			r["status"].text = tr("RESEARCH_NEEDS_STAGE").format({"n": int(def["stage"])})
+		elif reason == Research.R_REQUIRES:
+			var names: Array[String] = []
+			for q in def.get("requires", []):
+				if not Research.is_done(st, str(q)):
+					names.append(tr(cfg.get_research(str(q)).get("name_key", "")))
+			r["status"].text = tr("RESEARCH_REQUIRES").format({"names": ", ".join(names)})
+			r["status"].add_theme_color_override("font_color", UITheme.DANGER)
+		else:
+			r["status"].text = tr("RESEARCH_TIME").format({"time": NumberFormat.duration(float(def["time_s"]))})
+		r["button"].text = NumberFormat.money_short(float(def["cost"]))
+		r["button"].disabled = reason != Research.R_OK
+
+
+func _ask_prestige() -> void:
+	var st: GameState = GameManager.state
+	var cfg: GameConfig = GameManager.config
+	var points := Prestige.pending_points(st, cfg)
+	var body := tr("PRESTIGE_CONFIRM_BODY").format({"points": points,
+		"pct": "%.0f" % (points * cfg.sub("prestige", "bonus_per_point") * 100.0)})
+	confirm_dialog = ConfirmDialog.new("PRESTIGE_CONFIRM_TITLE", body, "PRESTIGE_CONFIRM_OK")
+	confirm_dialog.confirmed.connect(func() -> void: GameManager.activate_prestige())
+	# The main scene shows dialogs above the navigation bar.
+	dialog_requested.emit(confirm_dialog)

@@ -111,3 +111,15 @@ func test_v3_save_migrates_to_v4() -> void:
 	var cfg := GameConfig.load_default()
 	var gs := GameState.from_dict(st, cfg)
 	assert_eq(gs.industry, Industry.empty(), "loads as an empty industry")
+
+
+func test_v4_save_migrates_to_v5() -> void:
+	var v4 := {"state": {"cash": 10.0, "stage": 4, "industry": {"crude_bbl": 5.0}, "stats": {"lifetime_revenue": 900.0}}}
+	var r := SaveCodec.decode(SaveCodec.encode(v4, 1, 4))
+	assert_true(r["ok"], "migrated: %s" % r["error"])
+	var gs := GameState.from_dict(r["data"]["state"], GameConfig.load_default())
+	assert_eq(gs.logistics, Logistics.empty())
+	assert_eq(gs.research, Research.empty())
+	assert_almost(gs.reputation, 0.0)
+	assert_eq(gs.run_start, {}, "progress so far counts for the stage requirements")
+	assert_almost(gs.industry["crude_bbl"], 5.0, 0.001, "kept")

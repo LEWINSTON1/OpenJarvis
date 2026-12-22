@@ -17,9 +17,17 @@ const INDUSTRY_STEP_S := 60.0
 ## e.g. lifetime_revenue, are applied from the result totals).
 const INDUSTRY_STATS: Array[String] = [
 	"crude_produced", "crude_sold", "crude_refined", "gasoline_produced_l", "diesel_produced_l", "industry_revenue",
+	"liters_delivered", "deliveries", "contracts_completed", "contracts_expired", "contract_revenue",
 ]
+## Step used when trucks are involved (8 h = 2,880 steps).
+const LOGISTICS_STEP_S := 10.0
 const R_NONE := "none"          # nothing to apply (too short / no time)
 const R_CLOCK_BACK := "clock_back"
+
+
+## Longest absence credited: offline.max_hours plus research bonuses.
+static func max_seconds(cfg: GameConfig) -> float:
+	return (cfg.sub("offline", "max_hours") + cfg.mod("offline_hours")) * 3600.0
 
 
 ## Elapsed seconds to credit for an absence, measured from the latest time
@@ -28,7 +36,7 @@ const R_CLOCK_BACK := "clock_back"
 ## gives 0; a jump forward is capped. `min_seconds` < 0 uses the config value.
 ## Returns {seconds, capped, reason}.
 static func elapsed(state: GameState, cfg: GameConfig, now_unix: int, min_seconds: float = -1.0) -> Dictionary:
-	var cap := cfg.sub("offline", "max_hours") * 3600.0
+	var cap := max_seconds(cfg)
 	var since := maxi(state.last_active_unix, state.max_seen_unix)
 	if since <= 0:
 		return {"seconds": 0.0, "capped": false, "reason": R_NONE}
@@ -57,12 +65,12 @@ static func compute(state: GameState, cfg: GameConfig, seconds: float) -> Dictio
 		"customers_served": 0.0, "customers_lost": 0.0, "net_cash": 0.0,
 		"garage": {}, "stations": [], "station_revenue": 0.0, "industry": {},
 	}
-	var cap := cfg.sub("offline", "max_hours") * 3600.0
+	var cap := max_seconds(cfg)
 	var t := clampf(seconds if is_finite(seconds) else 0.0, 0.0, cap)
 	if t <= 0.0:
 		return result
 	result["seconds"] = t
-	var retail := cfg.num("retail_price_per_l")
+	var retail := Economy.retail_price(cfg)
 	var wholesale := cfg.num("wholesale_price_per_l")
 
 	# Garage
@@ -88,13 +96,16 @@ static func compute(state: GameState, cfg: GameConfig, seconds: float) -> Dictio
 	result["customers_lost"] = g["lost"]
 	var cash: float = g["cash_end"]
 
+	# With trucks or contracts, stations depend on deliveries: they are run
+	# step by step together with the industry and the fleet (below).
+	var stepped := Logistics.is_active(state)
 	# Stations (steady-state model, always restocking)
-	for st in state.stations:
+	for st in ([] if stepped else state.stations):
 		var td := Stations.type_def(cfg, st)
 		if td.is_empty():
 			result["stations"].append({})
 			continue
-		var s_retail := float(td["retail_price_per_l"])
+		var s_retail := Stations.retail_price(cfg, st)
 		var u := two_phase(cash, float(st["fuel_l"]), Stations.liters_per_second(cfg, st), s_retail, wholesale,
 			Stations.operating_cost_per_second(cfg, st), true, t, float(td["avg_demand_l"]))
 		u["capacity"] = Stations.tank_capacity(cfg, st)
@@ -108,21 +119,37 @@ static func compute(state: GameState, cfg: GameConfig, seconds: float) -> Dictio
 		result["customers_served"] += floorf(u["sold"] / float(td["avg_demand_l"]) + Economy.EPS)
 		cash = u["cash_end"]
 
-	# Oil industry: the same step function as live play, in one-minute steps
-	# (it is linear within a step), on a scratch copy.
-	if not cfg.industry.is_empty() and _industry_active(state):
+	# Oil industry (and, with trucks, stations + fleet): the same step
+	# functions as live play on a scratch copy. Industry alone is linear
+	# within a step (one-minute steps); trucks need shorter ones.
+	if stepped or (not cfg.industry.is_empty() and _industry_active(state)):
 		var scratch := GameState.new()
 		scratch.cash = cash
+		scratch.stage = state.stage
 		scratch.industry = state.industry.duplicate(true)
+		scratch.logistics = state.logistics.duplicate(true)
+		if stepped:
+			scratch.stations.assign(state.stations.duplicate(true))
+		var step_s := LOGISTICS_STEP_S if stepped else INDUSTRY_STEP_S
 		var left := t
 		while left > Economy.EPS:
-			var dt := minf(INDUSTRY_STEP_S, left)
+			var dt := minf(step_s, left)
+			if stepped:
+				Stations.step(scratch, cfg, dt)
 			Industry.step(scratch, cfg, dt)
+			if stepped:
+				Logistics.step(scratch, cfg, dt)
 			left -= dt
-		result["industry"] = {"state": scratch.industry, "stats": scratch.stats}
-		result["revenue"] += scratch.stat("industry_revenue")
-		result["profit"] += scratch.stat("industry_revenue")
+		scratch.logistics["events"] = []
+		result["industry"] = {"state": scratch.industry, "logistics": scratch.logistics,
+			"stations": scratch.stations if stepped else [], "stats": scratch.stats}
+		result["revenue"] += scratch.stat("lifetime_revenue")
+		result["profit"] += scratch.stat("lifetime_profit")
 		result["operating_costs"] += scratch.stat("operating_costs")
+		result["liters_sold"] += scratch.stat("liters_sold")
+		result["customers_served"] += scratch.stat("customers_served")
+		result["fuel_bought_l"] += scratch.stat("fuel_purchased_l")
+		result["station_revenue"] += scratch.stat("station_revenue")
 		cash = scratch.cash
 
 	result["fuel_cost"] = result["fuel_bought_l"] * wholesale
@@ -194,6 +221,10 @@ static func apply(state: GameState, cfg: GameConfig, r: Dictionary, multiplier: 
 	var ind: Dictionary = r.get("industry", {})
 	if not ind.is_empty():
 		state.industry = ind["state"]
+		if not ind.get("logistics", {}).is_empty():
+			state.logistics = ind["logistics"]
+		if not ind.get("stations", []).is_empty():
+			state.stations.assign(ind["stations"])
 		for key in INDUSTRY_STATS:
 			state.add_stat(key, float(ind["stats"].get(key, 0.0)))
 	state.add_stat("lifetime_revenue", float(r["revenue"]) + bonus)
@@ -205,6 +236,7 @@ static func apply(state: GameState, cfg: GameConfig, r: Dictionary, multiplier: 
 	state.add_stat("fuel_purchase_spent", float(r["fuel_cost"]))
 	state.add_stat("offline_revenue", float(r["revenue"]) + bonus)
 	state.add_stat("offline_seconds", float(r["seconds"]))
+	Research.advance(state, cfg, float(r["seconds"]))
 	# Cars that were waiting at the garage have long gone.
 	state.sim["queue"] = []
 	state.sim["serving"] = {}

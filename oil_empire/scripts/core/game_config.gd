@@ -14,7 +14,14 @@ const EXTRA_FILES := {
 	"res://data/missions/daily.json": ["daily", ""],
 	"res://data/missions/achievements.json": ["achievements", "achievements"],
 	"res://data/industry/industry.json": ["industry", ""],
+	"res://data/logistics/logistics.json": ["logistics", ""],
+	"res://data/research/research.json": ["research", "projects"],
 }
+## Modifier stats that research and reputation may change (see mod()).
+const MOD_STATS: Array[String] = [
+	"station_traffic", "station_price", "well_output", "refinery_capacity", "truck_speed",
+	"truck_capacity", "running_costs", "contract_price", "offline_hours", "revenue",
+]
 
 ## Numeric garage keys that must exist and be > 0.
 const REQUIRED_POSITIVE_KEYS: Array[String] = [
@@ -52,6 +59,15 @@ var daily: Dictionary = {}
 var achievements: Array[Dictionary] = []
 ## Stages 3-4: oil fields, wells, crude storage, refinery, market prices.
 var industry: Dictionary = {}
+## Stage 5: trucks, depot, fleet upgrades, contracts and regions.
+var logistics: Dictionary = {}
+## Research projects (tree via "requires").
+var research: Array[Dictionary] = []
+## Runtime modifiers from research and reputation: stat -> summed bonus.
+## Not balance data: GameManager sets them from the state with
+## set_modifiers() whenever research or reputation change, so the pure
+## modules (Stations, Industry, Logistics, Economy) can read them via mod().
+var mods: Dictionary = {}
 var errors: Array[String] = []
 var _upgrades_by_id: Dictionary = {}
 
@@ -163,6 +179,50 @@ func station_num(key: String) -> float:
 	return float(stations.get(key, 0.0))
 
 
+## Runtime modifier (research, reputation); 0 when none.
+func mod(stat: String) -> float:
+	return float(mods.get(stat, 0.0))
+
+
+func set_modifiers(values: Dictionary) -> void:
+	mods = values.duplicate()
+
+
+## Numeric value from a logistics sub-section, e.g. log_sub("truck", "capacity_l").
+func log_sub(section: String, key: String) -> float:
+	var d: Variant = logistics.get(section, {})
+	return float(d.get(key, 0.0)) if d is Dictionary else 0.0
+
+
+func logistics_upgrades() -> Array:
+	return logistics.get("upgrades", [])
+
+
+func get_logistics_upgrade(id: String) -> Dictionary:
+	for u in logistics_upgrades():
+		if u is Dictionary and u.get("id") == id:
+			return u
+	return {}
+
+
+func regions() -> Array:
+	return logistics.get("contracts", {}).get("regions", [])
+
+
+func get_region(id: String) -> Dictionary:
+	for r in regions():
+		if r is Dictionary and r.get("id") == id:
+			return r
+	return {}
+
+
+func get_research(id: String) -> Dictionary:
+	for r in research:
+		if r.get("id") == id:
+			return r
+	return {}
+
+
 func ind(key: String) -> float:
 	return float(industry.get(key, 0.0))
 
@@ -210,6 +270,17 @@ func _setup(garage_data: Dictionary, upgrade_list: Array, mission_list: Array = 
 		if st is Dictionary:
 			stages.append(st)
 	stages.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("n", 0)) < int(b.get("n", 0)))
+	# Stage requirements count from the start of the current run (prestige).
+	for st in stages:
+		if st.get("conditions") is Array:
+			for c in st["conditions"]:
+				if c is Dictionary and c.get("type") == "stat":
+					c["run"] = true
+	logistics = extra.get("logistics", {})
+	research.clear()
+	for r in extra.get("research", []):
+		if r is Dictionary:
+			research.append(r)
 	stations = extra.get("stations", {})
 	daily = extra.get("daily", {})
 	industry = extra.get("industry", {})
@@ -285,6 +356,8 @@ func _validate() -> void:
 	_validate_stations()
 	_validate_daily()
 	_validate_industry()
+	_validate_logistics()
+	_validate_research()
 	# Prerequisites must reference existing upgrades (checked after all ids are known).
 	for def in upgrades:
 		var prereqs: Variant = def.get("prerequisites", [])
@@ -451,6 +524,78 @@ func _validate_industry() -> void:
 				errors.append("refinery upgrade %s: %s must be > 0" % [uid, key])
 		if not _is_number(u.get("growth")) or float(u["growth"]) < 1.0:
 			errors.append("refinery upgrade %s: growth must be >= 1" % uid)
+
+
+func _validate_logistics() -> void:
+	if logistics.is_empty():
+		return
+	var sections := {
+		"truck": ["price", "price_growth", "capacity_l", "trip_s", "load_s", "min_load_l"],
+		"depot": ["base_trucks", "trucks_per_level", "max_level", "base_cost", "growth"],
+	}
+	for section in sections:
+		var d: Variant = logistics.get(section)
+		if not d is Dictionary:
+			errors.append("logistics.%s section missing" % section)
+			continue
+		for key in sections[section]:
+			if not _is_number(d.get(key)) or float(d[key]) <= 0.0:
+				errors.append("logistics.%s.%s must be > 0" % [section, key])
+	if not _is_number(logistics.get("truck", {}).get("cost_per_min")) or log_sub("truck", "cost_per_min") < 0.0:
+		errors.append("logistics.truck.cost_per_min must be >= 0")
+	for u in logistics_upgrades():
+		var uid := str(u.get("id", "")) if u is Dictionary else ""
+		if uid.is_empty() or not str(u.get("stat", "")) in ["capacity_bonus", "speed_bonus"]:
+			errors.append("logistics upgrade '%s': missing id or unknown stat" % uid)
+			continue
+		for key in ["per_level", "max_level", "base_cost", "growth"]:
+			if not _is_number(u.get(key)) or float(u[key]) <= 0.0:
+				errors.append("logistics upgrade %s: %s must be > 0" % [uid, key])
+	var c: Variant = logistics.get("contracts")
+	if not c is Dictionary:
+		errors.append("logistics.contracts section missing")
+		return
+	for key in ["board_size", "max_active", "volume_step_l"]:
+		if not _is_number(c.get(key)) or float(c[key]) <= 0.0:
+			errors.append("logistics.contracts.%s must be > 0" % key)
+	for key in ["volume_l", "duration_s"]:
+		var r: Variant = c.get(key)
+		if not r is Array or r.size() != 2 or not _is_number(r[0]) or not _is_number(r[1]) \
+				or float(r[0]) <= 0.0 or float(r[1]) < float(r[0]):
+			errors.append("logistics.contracts.%s must be [min, max] with 0 < min <= max" % key)
+	var prices: Variant = c.get("base_price")
+	for product in ["gasoline", "diesel"]:
+		if not prices is Dictionary or not _is_number(prices.get(product)) or float(prices[product]) <= 0.0:
+			errors.append("logistics.contracts.base_price.%s must be > 0" % product)
+	if regions().is_empty():
+		errors.append("logistics.contracts.regions must not be empty")
+	for r in regions():
+		if not r is Dictionary or str(r.get("id", "")).is_empty() or not _is_number(r.get("distance")) \
+				or float(r["distance"]) <= 0.0 or not _is_number(r.get("price_bonus")):
+			errors.append("region entry invalid: %s" % [r])
+
+
+func _validate_research() -> void:
+	var ids := {}
+	for r in research:
+		var rid := str(r.get("id", ""))
+		if rid.is_empty() or ids.has(rid):
+			errors.append("research id missing or duplicated: '%s'" % rid)
+			continue
+		for key in ["cost", "time_s", "stage"]:
+			if not _is_number(r.get(key)) or float(r[key]) <= 0.0:
+				errors.append("research %s: %s must be > 0" % [rid, key])
+		var e: Variant = r.get("effect")
+		if not e is Dictionary or not str(e.get("stat", "")) in MOD_STATS or not _is_number(e.get("value")):
+			errors.append("research %s: effect needs a known stat and a value" % rid)
+		var req: Variant = r.get("requires", [])
+		if not req is Array:
+			errors.append("research %s: requires must be an array" % rid)
+		else:
+			for q in req:
+				if not ids.has(str(q)):
+					errors.append("research %s: requires unknown or later project '%s'" % [rid, q])
+		ids[rid] = true
 
 
 func _read_json(path: String) -> Variant:

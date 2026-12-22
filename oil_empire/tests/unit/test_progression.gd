@@ -27,14 +27,14 @@ func test_unlock_requires_conditions_then_cash() -> void:
 	assert_almost(st.cash, 100.0)
 	assert_true(Progression.has_feature(st, cfg, "stations"))
 	assert_eq(Progression.check_unlock(st, cfg), Progression.R_NOT_READY, "stage 3 needs a station")
-	st.stage = 4
+	st.stage = 6
 	assert_eq(Progression.check_unlock(st, cfg), Progression.R_MAX)
 
 
 func test_stage_never_exceeds_data() -> void:
 	st.stage = 9
 	Progression.sanitize(st, cfg)
-	assert_eq(st.stage, 4)
+	assert_eq(st.stage, 6)
 	st.stage = -3
 	Progression.sanitize(st, cfg)
 	assert_eq(st.stage, 1)
@@ -72,7 +72,18 @@ func test_achievements_announced_once_and_claimed_once() -> void:
 func test_shipped_stages_valid() -> void:
 	var shipped := GameConfig.load_default()
 	assert_true(shipped.is_valid(), "%s" % [shipped.errors])
-	assert_eq(shipped.max_stage(), 4)
+	assert_eq(shipped.max_stage(), 6)
 	assert_true("stations" in shipped.get_stage(2)["unlocks"])
 	assert_true("oil" in shipped.get_stage(3)["unlocks"])
 	assert_true("refinery" in shipped.get_stage(4)["unlocks"])
+
+
+func test_stage_requirements_count_from_the_current_run() -> void:
+	st.stats["lifetime_revenue"] = 5000.0
+	st.run_start = {"lifetime_revenue": 4500.0}
+	assert_eq(Progression.check_unlock(st, cfg), Progression.R_NOT_READY, "only $500 this run")
+	st.stats["lifetime_revenue"] = 5600.0
+	st.cash = 1000.0
+	assert_true(Progression.unlock_next(st, cfg)["ok"], "$1,100 this run")
+	var ach := {"type": "stat", "stat": "lifetime_revenue", "target": 5000}
+	assert_true(Conditions.is_met(st, ach), "achievements still use lifetime stats")

@@ -34,6 +34,9 @@ Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 referen
 │ progression/Conditions  (shared condition evaluation)                             │
 │ production/ Stations  (steady-state gas stations, upgrades, purchases)            │
 │ production/ Industry  (oil fields, wells, crude storage, refinery, market sales)  │
+│ production/ Logistics (trucks, delivery queue, own supply, contracts, regions)    │
+│ progression/Research  (tree, one project at a time, modifiers)                    │
+│ progression/Prestige  (Reputation, run reset, run-scoped stage requirements)      │
 │ production/ GarageSim (deterministic customer/dispenser simulation)               │
 │ production/ OfflineProgress (closed-form time away, clock-tamper guards)          │
 │ systems/    SaveCodec (envelope, checksum, versions, migrations) · NumberFormat   │
@@ -42,6 +45,7 @@ Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 referen
                 │ JSON
           data/ economy/garage.json · upgrades/garage_upgrades.json · missions/*.json
                 · progression/stages.json · stations/stations.json · industry/industry.json
+                · logistics/logistics.json · research/research.json
                 · localization/strings.csv
 ```
 
@@ -68,6 +72,11 @@ Rules:
 | AchievementManager | `Missions` (achievements share the claim store) | ✅ |
 | ProductionManager (stations) | `Stations` (pure) + `StationsScreen` | ✅ stage 2 |
 | ProductionManager (oil, refinery) | `Industry` (pure, step-based; offline runs it in 1-min steps) + `IndustryScreen` | ✅ stages 3–4 |
+| Logistics | `Logistics` (pure, step-based; offline steps stations + industry + fleet together, 10 s) + `LogisticsPanel` | ✅ stage 5 |
+| ResearchManager | `Research` (pure) + `CompanyScreen` | ✅ |
+| PrestigeManager | `Prestige` (pure) + `CompanyScreen` + `ConfirmDialog`; `GameManager.activate_prestige` archives the save first | ✅ |
+
+**Modifiers.** Research and Reputation bonuses are summed by `Research.modifiers(state, cfg)` and stored on the config with `GameConfig.set_modifiers()`; the pure modules read them with `cfg.mod(stat)`. `GameManager.refresh_modifiers()` recomputes them whenever a game starts or loads, research completes or a prestige happens (the only places they can change).
 | ResearchManager / PrestigeManager | — | Phase 5 |
 | AdsManager / BillingManager | — | Phase 6 |
 | (audio) | `AudioManager` autoload | ✅ |

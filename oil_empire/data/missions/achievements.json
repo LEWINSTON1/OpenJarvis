@@ -199,6 +199,88 @@
       "reward": {
         "cash": 15000
       }
+    },
+    {
+      "id": "a_stage_5",
+      "title_key": "ACH_STAGE_5",
+      "condition": {
+        "type": "stage",
+        "target": 5
+      },
+      "reward": {
+        "cash": 25000
+      }
+    },
+    {
+      "id": "a_delivered_100k",
+      "title_key": "ACH_DELIVERED_100K",
+      "condition": {
+        "type": "stat",
+        "stat": "liters_delivered",
+        "target": 100000
+      },
+      "reward": {
+        "cash": 30000
+      }
+    },
+    {
+      "id": "a_contracts_10",
+      "title_key": "ACH_CONTRACTS_10",
+      "condition": {
+        "type": "stat",
+        "stat": "contracts_completed",
+        "target": 10
+      },
+      "reward": {
+        "cash": 50000
+      }
+    },
+    {
+      "id": "a_research_5",
+      "title_key": "ACH_RESEARCH_5",
+      "condition": {
+        "type": "stat",
+        "stat": "research_completed",
+        "target": 5
+      },
+      "reward": {
+        "cash": 50000
+      }
+    },
+    {
+      "id": "a_stage_6",
+      "title_key": "ACH_STAGE_6",
+      "condition": {
+        "type": "stage",
+        "target": 6
+      },
+      "reward": {
+        "cash": 100000
+      }
+    },
+    {
+      "id": "a_prestige_1",
+      "title_key": "ACH_PRESTIGE_1",
+      "condition": {
+        "type": "stat",
+        "stat": "prestiges",
+        "target": 1
+      },
+      "reward": {
+        "cash": 5000
+      }
+    },
+    {
+      "id": "a_reputation_50",
+      "title_key": "ACH_REPUTATION_50",
+      "condition": {
+        "type": "stat",
+        "stat": "reputation_earned",
+        "target": 50
+      },
+      "reward": {
+        "cash": 20000
+      }
     }
   ]
 }

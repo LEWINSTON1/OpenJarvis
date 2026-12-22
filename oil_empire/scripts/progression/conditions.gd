@@ -12,7 +12,11 @@ extends RefCounted
 static func progress(state: GameState, cond: Dictionary) -> float:
 	match str(cond.get("type", "")):
 		"stat":
-			return state.stat(str(cond.get("stat", "")))
+			var key := str(cond.get("stat", ""))
+			# Stage requirements ("run": true) count from the last prestige.
+			if cond.get("run", false):
+				return maxf(0.0, state.stat(key) - float(state.run_start.get(key, 0.0)))
+			return state.stat(key)
 		"upgrade_level":
 			return float(Upgrades.level(state, str(cond.get("upgrade", ""))))
 		"stage":

@@ -24,6 +24,13 @@ signal station_upgraded(index: int, upgrade_id: String, new_level: int)
 ## Any change to fields, wells, storage or the refinery bought by the player.
 signal industry_changed(what: String)
 signal industry_sold(resource: String, revenue: float)
+## Fleet, depot, contracts or a station's supply mode changed.
+signal logistics_changed(what: String)
+## A contract was completed or expired ("contract_done" / "contract_expired").
+signal contract_event(type: String, contract_id: String)
+signal research_started(research_id: String)
+signal research_completed(research_id: String)
+signal prestige_done(points: int)
 ## Emitted after time away was credited (see OfflineProgress.compute).
 ## `show` is false for short gaps (e.g. a few seconds in the background).
 signal offline_report(result: Dictionary, show: bool)
@@ -110,6 +117,7 @@ func start_new_game() -> void:
 
 
 func _begin() -> void:
+	refresh_modifiers()
 	booted = true
 	running = true
 	_accum = 0.0
@@ -152,7 +160,11 @@ func _credit_time_away(min_seconds: float) -> void:
 	if float(e["seconds"]) > 0.0:
 		var result := OfflineProgress.compute(state, config, e["seconds"])
 		result["capped"] = e["capped"]
+		var researching := Research.current(state)
 		OfflineProgress.apply(state, config, result)
+		if not researching.is_empty() and Research.is_done(state, researching):
+			refresh_modifiers()
+			research_completed.emit(researching)
 		var show := float(e["seconds"]) >= config.sub("offline", "min_seconds")
 		if show:
 			AnalyticsManager.track("offline_reward", {"minutes": int(float(e["seconds"]) / 60.0)})
@@ -182,6 +194,8 @@ func _periodic_checks() -> void:
 		return
 	if Daily.ensure_today(state, config, tz_bias_min):
 		daily_refreshed.emit()
+	if Progression.has_feature(state, config, "logistics"):
+		Logistics.ensure_board(state, config)
 	var ids := Missions.newly_unlocked_achievements(state, config)
 	if not ids.is_empty():
 		achievements_unlocked.emit(ids)
@@ -192,9 +206,18 @@ func _tick(dt: float) -> void:
 	state.play_time_s += dt
 	for ev in Staff.step(state, config, dt):
 		auto_restocked.emit(ev["liters"], ev["cost"])
-	var other_revenue := Stations.step(state, config, dt) + Industry.step(state, config, dt)
+	var other_revenue := Stations.step(state, config, dt) + Industry.step(state, config, dt) \
+		+ Logistics.step(state, config, dt)
 	if other_revenue > 0.0:
 		_income_log.append([_clock, other_revenue])
+	for ev in Logistics.drain_events(state):
+		contract_event.emit(ev["type"], ev["id"])
+		logistics_changed.emit(ev["type"])
+	var done := Research.advance(state, config, dt)
+	if not done.is_empty():
+		refresh_modifiers()
+		research_completed.emit(done)
+		save_now()
 	for ev in GarageSim.step(state, config, dt):
 		match ev["type"]:
 			GarageSim.EV_ARRIVED:
@@ -405,6 +428,100 @@ func _industry_action(r: Dictionary, what: String) -> bool:
 	_periodic_checks()
 	resources_changed.emit()
 	save_now()
+	return true
+
+
+## Research and Reputation bonuses -> config modifiers read by the modules.
+func refresh_modifiers() -> void:
+	config.set_modifiers(Research.modifiers(state, config))
+
+
+func buy_truck() -> bool:
+	var first := Logistics.trucks(state).is_empty()
+	var ok := _logistics_action(Logistics.buy_truck(state, config), "truck")
+	if ok and first:
+		AnalyticsManager.track("first_truck")
+	return ok
+
+
+func upgrade_depot() -> bool:
+	return _logistics_action(Logistics.upgrade_depot(state, config), "depot")
+
+
+func upgrade_logistics(upgrade_id: String) -> bool:
+	return _logistics_action(Logistics.upgrade(state, config, upgrade_id), "fleet_upgrade")
+
+
+func accept_contract(offer_id: String) -> bool:
+	return _logistics_action(Logistics.accept(state, config, offer_id), "contract_accepted")
+
+
+func decline_contract(offer_id: String) -> bool:
+	if not booted or not Logistics.decline(state, config, offer_id):
+		return false
+	logistics_changed.emit("contract_declined")
+	return true
+
+
+func set_own_supply(station_index: int, on: bool) -> bool:
+	if not booted:
+		return false
+	var reason := Stations.set_own_supply(state, config, station_index, on)
+	if reason != Stations.R_OK:
+		action_failed.emit(reason)
+		return false
+	logistics_changed.emit("supply")
+	resources_changed.emit()
+	return true
+
+
+func _logistics_action(r: Dictionary, what: String) -> bool:
+	if not booted:
+		return false
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	logistics_changed.emit(what)
+	_periodic_checks()
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+func start_research(research_id: String) -> bool:
+	if not booted:
+		return false
+	var r := Research.start(state, config, research_id)
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	research_started.emit(research_id)
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+## Sells the company: resets the run for Reputation. The save is archived
+## first, so nothing is lost even if something goes wrong.
+func activate_prestige() -> bool:
+	if not booted:
+		return false
+	var reason := Prestige.check(state, config)
+	if reason != Prestige.R_OK:
+		action_failed.emit(reason)
+		return false
+	save_now()
+	SaveManager.archive_current("before-prestige")
+	var r := Prestige.activate(state, config)
+	refresh_modifiers()
+	AnalyticsManager.track("prestige_activated", {"points": int(r["points"])})
+	_income_log.clear()
+	save_now()
+	prestige_done.emit(int(r["points"]))
+	game_started.emit()
+	stage_unlocked.emit(state.stage)
+	_periodic_checks()
+	resources_changed.emit()
 	return true
 
 

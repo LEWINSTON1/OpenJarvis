@@ -29,5 +29,10 @@
     "max_hours": 8.0,
     "min_seconds": 60.0,
     "live_gap_seconds": 5.0
+  },
+  "prestige": {
+    "base_revenue": 5000000,
+    "points_at_base": 10,
+    "bonus_per_point": 0.02
   }
 }

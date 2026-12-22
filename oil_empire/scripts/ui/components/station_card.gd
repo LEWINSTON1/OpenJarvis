@@ -11,6 +11,8 @@ var status_label: Label
 var stats_label: Label
 var fuel_bar: ProgressBar
 var fuel_label: Label
+## Own trucks vs wholesale (stage 5).
+var supply_toggle: CheckButton
 ## upgrade id -> {name, effect, button}
 var rows: Dictionary = {}
 
@@ -49,6 +51,11 @@ func _init(station_index: int) -> void:
 	fuel_row.add_child(fuel_bar)
 	fuel_label = UIFx.label("", "CaptionLabel")
 	fuel_row.add_child(fuel_label)
+	supply_toggle = CheckButton.new()
+	supply_toggle.text = "STATION_SUPPLY_OWN"
+	supply_toggle.tooltip_text = "STATION_SUPPLY_HINT"
+	supply_toggle.toggled.connect(func(on: bool) -> void: GameManager.set_own_supply(index, on))
+	col.add_child(supply_toggle)
 	col.add_child(HSeparator.new())
 	for u in GameManager.config.station_upgrades():
 		var id: String = u["id"]
@@ -99,6 +106,9 @@ func refresh() -> void:
 	status_label.add_theme_color_override("font_color", UITheme.SUCCESS if status == Stations.STATUS_OK else UITheme.DANGER)
 	var cap := Stations.tank_capacity(cfg, st)
 	fuel_bar.value = float(st["fuel_l"]) / maxf(cap, 1.0)
+	supply_toggle.visible = Progression.has_feature(stt, cfg, "logistics")
+	supply_toggle.set_pressed_no_signal(Stations.own_supply(st))
+	supply_toggle.text = tr("STATION_SUPPLY_OWN") if Stations.own_supply(st) else tr("STATION_SUPPLY_MARKET")
 	fuel_label.text = "%s / %s" % [NumberFormat.compact(float(st["fuel_l"])), tr("UNIT_LITERS").format({"value": NumberFormat.compact(cap)})]
 	for u in cfg.station_upgrades():
 		var id: String = u["id"]

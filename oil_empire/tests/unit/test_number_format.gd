@@ -20,3 +20,12 @@ func test_money() -> void:
 	assert_eq(NumberFormat.money_short(162.4), "$162")
 	assert_eq(NumberFormat.money_short(4.5), "$4.50")
 	assert_eq(NumberFormat.money_short(12500.0), "$12.5K")
+
+
+func test_duration() -> void:
+	TranslationServer.set_locale("en")
+	assert_eq(NumberFormat.duration(45.2), "46 s")
+	assert_eq(NumberFormat.duration(600.0), "10 min")
+	assert_eq(NumberFormat.duration(125.0), "2 min 05 s")
+	assert_eq(NumberFormat.duration(5400.0), "1 h 30 min")
+	assert_eq(NumberFormat.duration(-3.0), "0 s")

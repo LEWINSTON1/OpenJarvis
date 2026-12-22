@@ -1,0 +1,179 @@
+{
+  "_comment": "Research tree (stage 5+). One project at a time; it costs cash up front and takes time_s of game time (offline time counts). Effects are summed per stat and applied as modifiers (see Research.modifiers and GameConfig.mod).",
+  "projects": [
+    {
+      "id": "r_marketing",
+      "name_key": "TECH_MARKETING",
+      "desc_key": "TECH_MARKETING_DESC",
+      "cost": 50000,
+      "time_s": 300,
+      "requires": [],
+      "stage": 5,
+      "effect": {
+        "stat": "station_traffic",
+        "value": 0.1
+      }
+    },
+    {
+      "id": "r_drill",
+      "name_key": "TECH_DRILL",
+      "desc_key": "TECH_DRILL_DESC",
+      "cost": 80000,
+      "time_s": 600,
+      "requires": [],
+      "stage": 5,
+      "effect": {
+        "stat": "well_output",
+        "value": 0.15
+      }
+    },
+    {
+      "id": "r_routes",
+      "name_key": "TECH_ROUTES",
+      "desc_key": "TECH_ROUTES_DESC",
+      "cost": 60000,
+      "time_s": 600,
+      "requires": [],
+      "stage": 5,
+      "effect": {
+        "stat": "truck_speed",
+        "value": 0.15
+      }
+    },
+    {
+      "id": "r_catalyst",
+      "name_key": "TECH_CATALYST",
+      "desc_key": "TECH_CATALYST_DESC",
+      "cost": 120000,
+      "time_s": 900,
+      "requires": [],
+      "stage": 5,
+      "effect": {
+        "stat": "refinery_capacity",
+        "value": 0.2
+      }
+    },
+    {
+      "id": "r_loyalty",
+      "name_key": "TECH_LOYALTY",
+      "desc_key": "TECH_LOYALTY_DESC",
+      "cost": 150000,
+      "time_s": 900,
+      "requires": [
+        "r_marketing"
+      ],
+      "stage": 5,
+      "effect": {
+        "stat": "station_price",
+        "value": 0.05
+      }
+    },
+    {
+      "id": "r_seismic",
+      "name_key": "TECH_SEISMIC",
+      "desc_key": "TECH_SEISMIC_DESC",
+      "cost": 250000,
+      "time_s": 1200,
+      "requires": [
+        "r_drill"
+      ],
+      "stage": 5,
+      "effect": {
+        "stat": "well_output",
+        "value": 0.2
+      }
+    },
+    {
+      "id": "r_tankers",
+      "name_key": "TECH_TANKERS",
+      "desc_key": "TECH_TANKERS_DESC",
+      "cost": 200000,
+      "time_s": 1200,
+      "requires": [
+        "r_routes"
+      ],
+      "stage": 5,
+      "effect": {
+        "stat": "truck_capacity",
+        "value": 0.25
+      }
+    },
+    {
+      "id": "r_hydro",
+      "name_key": "TECH_HYDRO",
+      "desc_key": "TECH_HYDRO_DESC",
+      "cost": 300000,
+      "time_s": 1500,
+      "requires": [
+        "r_catalyst"
+      ],
+      "stage": 5,
+      "effect": {
+        "stat": "refinery_capacity",
+        "value": 0.25
+      }
+    },
+    {
+      "id": "r_lean",
+      "name_key": "TECH_LEAN",
+      "desc_key": "TECH_LEAN_DESC",
+      "cost": 200000,
+      "time_s": 1200,
+      "requires": [
+        "r_marketing",
+        "r_drill"
+      ],
+      "stage": 5,
+      "effect": {
+        "stat": "running_costs",
+        "value": 0.1
+      }
+    },
+    {
+      "id": "r_trading",
+      "name_key": "TECH_TRADING",
+      "desc_key": "TECH_TRADING_DESC",
+      "cost": 250000,
+      "time_s": 1500,
+      "requires": [
+        "r_routes"
+      ],
+      "stage": 5,
+      "effect": {
+        "stat": "contract_price",
+        "value": 0.1
+      }
+    },
+    {
+      "id": "r_automation",
+      "name_key": "TECH_AUTOMATION",
+      "desc_key": "TECH_AUTOMATION_DESC",
+      "cost": 400000,
+      "time_s": 1800,
+      "requires": [
+        "r_lean"
+      ],
+      "stage": 5,
+      "effect": {
+        "stat": "offline_hours",
+        "value": 4
+      }
+    },
+    {
+      "id": "r_brand",
+      "name_key": "TECH_BRAND",
+      "desc_key": "TECH_BRAND_DESC",
+      "cost": 1000000,
+      "time_s": 3600,
+      "requires": [
+        "r_loyalty",
+        "r_trading"
+      ],
+      "stage": 6,
+      "effect": {
+        "stat": "station_price",
+        "value": 0.1
+      }
+    }
+  ]
+}

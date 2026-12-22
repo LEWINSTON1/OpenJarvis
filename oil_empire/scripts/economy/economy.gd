@@ -86,12 +86,17 @@ static func fill_tank_cost(state: GameState, cfg: GameConfig) -> float:
 	return snappedf(floorf(free_tank_space(state, cfg) + EPS) * cfg.num("wholesale_price_per_l"), 0.01)
 
 
+## Garage retail price with the reputation bonus.
+static func retail_price(cfg: GameConfig) -> float:
+	return cfg.num("retail_price_per_l") * (1.0 + cfg.mod("revenue"))
+
+
 ## Books a completed sale of `liters` from the tank. The caller has already
 ## removed the fuel. Returns {revenue, profit}.
 static func record_sale(state: GameState, cfg: GameConfig, liters: float) -> Dictionary:
 	if liters <= 0.0 or not is_finite(liters):
 		return {"revenue": 0.0, "profit": 0.0}
-	var price := cfg.num("retail_price_per_l")
+	var price := retail_price(cfg)
 	var revenue := liters * price
 	var p := profit(liters, price, state.fuel_avg_cost)
 	add_cash(state, revenue)

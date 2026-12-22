@@ -1,0 +1,77 @@
+{
+  "_comment": "Stage 5 logistics. Trucks load gasoline/diesel at the refinery and drive to your stations (own supply) or to contract clients. Trip time = trip_s * distance / (1 + speed bonus) each way, plus load_s. Truck price = price * price_growth ^ trucks owned. See ECONOMY_BALANCE.md.",
+  "truck": {
+    "price": 20000,
+    "price_growth": 1.35,
+    "capacity_l": 3000,
+    "trip_s": 60,
+    "load_s": 10,
+    "cost_per_min": 20.0,
+    "min_load_l": 200
+  },
+  "depot": {
+    "base_trucks": 2,
+    "trucks_per_level": 2,
+    "max_level": 4,
+    "base_cost": 40000,
+    "growth": 2.0
+  },
+  "upgrades": [
+    {
+      "id": "capacity",
+      "name_key": "LUPG_CAPACITY",
+      "stat": "capacity_bonus",
+      "per_level": 0.25,
+      "max_level": 8,
+      "base_cost": 15000,
+      "growth": 1.5
+    },
+    {
+      "id": "speed",
+      "name_key": "LUPG_SPEED",
+      "stat": "speed_bonus",
+      "per_level": 0.15,
+      "max_level": 8,
+      "base_cost": 12000,
+      "growth": 1.5
+    }
+  ],
+  "contracts": {
+    "board_size": 3,
+    "max_active": 2,
+    "completion_bonus": 0.15,
+    "volume_l": [
+      3000,
+      12000
+    ],
+    "volume_step_l": 500,
+    "duration_s": [
+      1200,
+      3000
+    ],
+    "base_price": {
+      "gasoline": 1.0,
+      "diesel": 1.1
+    },
+    "regions": [
+      {
+        "id": "north",
+        "name_key": "REGION_NORTH",
+        "distance": 1.5,
+        "price_bonus": 0.0
+      },
+      {
+        "id": "coast",
+        "name_key": "REGION_COAST",
+        "distance": 2.0,
+        "price_bonus": 0.1
+      },
+      {
+        "id": "capital",
+        "name_key": "REGION_CAPITAL",
+        "distance": 3.0,
+        "price_bonus": 0.25
+      }
+    ]
+  }
+}

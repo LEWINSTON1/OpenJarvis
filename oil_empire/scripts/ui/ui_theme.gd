@@ -23,6 +23,7 @@ const DISABLED_FG := Color("#8E949B")
 
 # Type scale (at the 720 px reference width).
 const FS_CAPTION := 20
+const FS_NAV := 17
 const FS_BODY := 24
 const FS_LABEL := 26
 const FS_VALUE := 30
@@ -73,6 +74,15 @@ static func build() -> Theme:
 	t.set_font_size("font_size", "NavButton", FS_CAPTION)
 	_button_variation(t, "NavButtonActive", Color(PRIMARY, 0.1), Color(PRIMARY, 0.14), Color(PRIMARY, 0.18), PRIMARY)
 	t.set_font_size("font_size", "NavButtonActive", FS_CAPTION)
+	# Up to 6 tabs share 720 px: narrow side padding and a smaller label so
+	# "Настройки" / "Промышл." fit without being cut.
+	for nav_type in ["NavButton", "NavButtonActive"]:
+		t.set_font_size("font_size", nav_type, FS_NAV)
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var sb := t.get_stylebox(state, nav_type).duplicate() as StyleBoxFlat
+			sb.content_margin_left = 2
+			sb.content_margin_right = 2
+			t.set_stylebox(state, nav_type, sb)
 
 	# Badge (e.g. rewards waiting on the Missions tab)
 	_label_variation(t, "BadgeLabel", FS_CAPTION - 4, Color.WHITE)

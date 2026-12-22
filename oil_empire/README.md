@@ -12,7 +12,11 @@ Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: 
 |---|---|---|---|
 | ![](docs/screenshots/17_industry_oil_en.png) | ![](docs/screenshots/18_refinery_en.png) | ![](docs/screenshots/19_industry_ru.png) | ![](docs/screenshots/20_fields_ru.png) |
 
-## Current status — Phase 4 (v0.4.0)
+| Fleet | Contracts | Company (RU) | Sell the company (RU) |
+|---|---|---|---|
+| ![](docs/screenshots/22_fleet_en.png) | ![](docs/screenshots/23_contracts_en.png) | ![](docs/screenshots/27_company_ru.png) | ![](docs/screenshots/28_prestige_confirm_ru.png) |
+
+## Current status — Phase 5 (v0.5.0)
 
 Working and covered by automated tests:
 * Main menu (Play/Continue, New game with confirmation, Settings, language switch).
@@ -28,7 +32,9 @@ Working and covered by automated tests:
 
 * Phase 4: stages 3 "Oil Extraction" and 4 "Refinery", Industry tab: three oil fields with wells and pumpjacks, crude storage in barrels, a refinery turning crude into gasoline and diesel, bulk market sales with auto-sell, offline earnings for the industry.
 
-Not yet implemented (see `TODO.md`): stages 5–6 (logistics, research, prestige), animations for the industry, monetization, Android export. Known limitations are listed in `TODO.md`.
+* Phase 5: stage 5 "Logistics" (fuel trucks, depot, delivery queue, own supply of your stations, delivery contracts in 3 regions), research tree (12 projects), stage 6 and prestige with permanent Reputation, Company tab.
+
+Not yet implemented (see `TODO.md`): stage 6 extras (several refineries, international network, acquisitions), animations for the industry and trucks, monetization, Android export. Known limitations are listed in `TODO.md`.
 
 ## Running
 

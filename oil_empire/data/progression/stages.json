@@ -1,5 +1,5 @@
 {
-  "_comment": "Business stages. A stage opens when every condition is met AND the player pays its cost. Conditions use the same types as missions (see scripts/progression/conditions.gd). 'unlocks' lists features the UI reveals.",
+  "_comment": "Business stages. A stage opens when every condition is met AND the player pays its cost. Conditions use the same types as missions (see scripts/progression/conditions.gd). 'unlocks' lists features the UI reveals. Stage conditions count from the start of the current run (after a prestige, stats earned before do not count).",
   "stages": [
     {
       "n": 1,
@@ -69,6 +69,49 @@
       ],
       "unlocks": [
         "refinery"
+      ]
+    },
+    {
+      "n": 5,
+      "name_key": "STAGE_5_NAME",
+      "desc_key": "STAGE_5_DESC",
+      "cost": 100000,
+      "conditions": [
+        {
+          "type": "stat",
+          "stat": "gasoline_produced_l",
+          "target": 100000
+        },
+        {
+          "type": "stations_owned",
+          "target": 3
+        }
+      ],
+      "unlocks": [
+        "logistics",
+        "research",
+        "company"
+      ]
+    },
+    {
+      "n": 6,
+      "name_key": "STAGE_6_NAME",
+      "desc_key": "STAGE_6_DESC",
+      "cost": 500000,
+      "conditions": [
+        {
+          "type": "stat",
+          "stat": "lifetime_revenue",
+          "target": 5000000
+        },
+        {
+          "type": "stat",
+          "stat": "liters_delivered",
+          "target": 100000
+        }
+      ],
+      "unlocks": [
+        "prestige"
       ]
     }
   ]

@@ -8,6 +8,7 @@ const SCREEN_HOME := "home"
 const SCREEN_MISSIONS := "missions"
 const SCREEN_STATIONS := "stations"
 const SCREEN_INDUSTRY := "industry"
+const SCREEN_COMPANY := "company"
 const SCREEN_SETTINGS := "settings"
 
 var menu: MainMenuScreen
@@ -16,6 +17,7 @@ var settings_screen: SettingsScreen
 var missions_screen: MissionsScreen
 var stations_screen: StationsScreen
 var industry_screen: IndustryScreen
+var company_screen: CompanyScreen
 var missions_badge: Label
 var nav_bar: PanelContainer
 var nav_buttons: Dictionary = {}
@@ -60,6 +62,9 @@ func _ready() -> void:
 	_stack.add_child(stations_screen)
 	industry_screen = IndustryScreen.new()
 	_stack.add_child(industry_screen)
+	company_screen = CompanyScreen.new()
+	company_screen.dialog_requested.connect(func(d: Control) -> void: add_child(d))
+	_stack.add_child(company_screen)
 	settings_screen = SettingsScreen.new()
 	settings_screen.reset_requested.connect(_on_reset)
 	settings_screen.main_menu_requested.connect(func() -> void: show_screen(SCREEN_MENU))
@@ -83,6 +88,29 @@ func _ready() -> void:
 	GameManager.stage_unlocked.connect(_on_stage_unlocked)
 	GameManager.station_bought.connect(_on_station_bought)
 	GameManager.industry_changed.connect(_on_industry_changed)
+	GameManager.logistics_changed.connect(func(what: String) -> void:
+		if what == "truck":
+			AudioManager.play_sfx("upgrade")
+			notify("NOTIFY_TRUCK_BOUGHT")
+		elif what in ["depot", "fleet_upgrade", "contract_accepted"]:
+			AudioManager.play_sfx("upgrade"))
+	GameManager.contract_event.connect(func(type: String, _id: String) -> void:
+		if type == "contract_done":
+			AudioManager.play_sfx("reward")
+			notify("NOTIFY_CONTRACT_DONE")
+		else:
+			notify("NOTIFY_CONTRACT_EXPIRED"))
+	GameManager.research_started.connect(func(id: String) -> void:
+		AudioManager.play_sfx("upgrade")
+		notify("NOTIFY_RESEARCH_STARTED", {"name": tr(GameManager.config.get_research(id).get("name_key", ""))}))
+	GameManager.research_completed.connect(func(id: String) -> void:
+		AudioManager.play_sfx("reward")
+		notify("NOTIFY_RESEARCH_DONE", {"name": tr(GameManager.config.get_research(id).get("name_key", ""))}))
+	GameManager.prestige_done.connect(func(points: int) -> void:
+		AudioManager.play_sfx("reward")
+		_refresh_nav()
+		show_screen(SCREEN_HOME)
+		notify("NOTIFY_PRESTIGE", {"points": points}))
 	GameManager.industry_sold.connect(func(res: String, revenue: float) -> void:
 		AudioManager.play_sfx("coins")
 		notify("NOTIFY_SOLD", {"what": tr("RES_" + res.to_upper()), "cash": NumberFormat.money(revenue)}))
@@ -103,7 +131,7 @@ func _build_nav() -> PanelContainer:
 	row.add_theme_constant_override("separation", 8)
 	bar.add_child(row)
 	for entry in [[SCREEN_HOME, "home", "NAV_HOME"], [SCREEN_STATIONS, "station", "NAV_STATIONS"],
-			[SCREEN_INDUSTRY, "industry", "NAV_INDUSTRY"],
+			[SCREEN_INDUSTRY, "industry", "NAV_INDUSTRY"], [SCREEN_COMPANY, "company", "NAV_COMPANY"],
 			[SCREEN_MISSIONS, "missions", "NAV_MISSIONS"], [SCREEN_SETTINGS, "settings", "NAV_SETTINGS"]]:
 		var b := UIFx.button(entry[2], "NavButton")
 		b.icon = UIFx.icon(entry[1])
@@ -113,6 +141,10 @@ func _build_nav() -> PanelContainer:
 		b.add_theme_constant_override("icon_max_width", 40)
 		b.custom_minimum_size = Vector2(0, 96)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Tabs share the width equally; a long label is shortened instead of
+		# pushing the bar (and every screen) wider than the display.
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var target: String = entry[0]
 		b.pressed.connect(func() -> void:
 			if target == SCREEN_SETTINGS:
@@ -140,6 +172,8 @@ func _refresh_nav() -> void:
 		and Progression.has_feature(GameManager.state, GameManager.config, "stations")
 	nav_buttons[SCREEN_INDUSTRY].visible = GameManager.booted \
 		and Progression.has_feature(GameManager.state, GameManager.config, "industry")
+	nav_buttons[SCREEN_COMPANY].visible = GameManager.booted \
+		and (Progression.has_feature(GameManager.state, GameManager.config, "company") or GameManager.state.reputation > 0.0)
 	_refresh_badge()
 
 
@@ -162,6 +196,7 @@ func show_screen(screen_id: String) -> void:
 	missions_screen.visible = screen_id == SCREEN_MISSIONS
 	stations_screen.visible = screen_id == SCREEN_STATIONS
 	industry_screen.visible = screen_id == SCREEN_INDUSTRY
+	company_screen.visible = screen_id == SCREEN_COMPANY
 	nav_bar.visible = screen_id != SCREEN_MENU and GameManager.booted
 	for key in nav_buttons:
 		nav_buttons[key].theme_type_variation = "NavButtonActive" if key == screen_id else "NavButton"
@@ -171,7 +206,7 @@ func show_screen(screen_id: String) -> void:
 		AudioManager.start_background()
 	_refresh_nav()
 	var shown: Control = {SCREEN_MENU: menu, SCREEN_HOME: game_screen, SCREEN_SETTINGS: settings_screen,
-		SCREEN_MISSIONS: missions_screen, SCREEN_STATIONS: stations_screen, SCREEN_INDUSTRY: industry_screen}[screen_id]
+		SCREEN_MISSIONS: missions_screen, SCREEN_STATIONS: stations_screen, SCREEN_INDUSTRY: industry_screen, SCREEN_COMPANY: company_screen}[screen_id]
 	UIFx.fade_in(shown, 0.18)
 
 
@@ -214,7 +249,9 @@ func _on_action_failed(reason: String) -> void:
 		Missions.R_NOT_DONE: "NOTIFY_MISSION_NOT_DONE", Missions.R_CLAIMED: "NOTIFY_MISSION_CLAIMED",
 		Progression.R_NOT_READY: "NOTIFY_STAGE_NOT_READY", Stations.R_STAGE: "NOTIFY_LOCKED",
 		Stations.R_OWNED: "NOTIFY_STATION_OWNED",
-		Industry.R_EMPTY: "NOTIFY_NOTHING_TO_SELL",
+		Industry.R_EMPTY: "NOTIFY_NOTHING_TO_SELL", Logistics.R_FLEET_FULL: "NOTIFY_FLEET_FULL",
+		Logistics.R_CONTRACTS_FULL: "NOTIFY_CONTRACTS_FULL", Research.R_BUSY: "NOTIFY_RESEARCH_BUSY",
+		Research.R_DONE: "NOTIFY_ALREADY_DONE", Prestige.R_TOO_LOW: "NOTIFY_REPUTATION_TOO_LOW",
 	}
 	notify(keys.get(reason, "NOTIFY_INVALID"))
 
@@ -273,7 +310,7 @@ func _on_offline_report(r: Dictionary, show: bool) -> void:
 	var body_key := "OFFLINE_BODY_BUSINESS" if business else "OFFLINE_BODY"
 	var body := tr(body_key).format({"time": duration})
 	if r.get("capped", false):
-		body += "\n" + tr("OFFLINE_CAPPED").format({"h": int(GameManager.config.sub("offline", "max_hours"))})
+		body += "\n" + tr("OFFLINE_CAPPED").format({"h": int(OfflineProgress.max_seconds(GameManager.config) / 3600.0)})
 	var rows := [
 		[tr("OFFLINE_SOLD"), tr("UNIT_LITERS").format({"value": NumberFormat.compact(r["liters_sold"])})],
 		[tr("OFFLINE_REVENUE"), NumberFormat.money(r["revenue"])],
@@ -326,7 +363,7 @@ func _go_back() -> void:
 			show_screen(_settings_return if (_settings_return != SCREEN_HOME or GameManager.booted) else SCREEN_MENU)
 		SCREEN_HOME:
 			show_screen(SCREEN_MENU)
-		SCREEN_MISSIONS, SCREEN_STATIONS, SCREEN_INDUSTRY:
+		SCREEN_MISSIONS, SCREEN_STATIONS, SCREEN_INDUSTRY, SCREEN_COMPANY:
 			show_screen(SCREEN_HOME)
 		SCREEN_MENU:
 			GameManager.save_now()

@@ -61,7 +61,8 @@ static func pump_rate(cfg: GameConfig, station: Dictionary, override: Dictionary
 
 
 static func arrival_interval(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
-	return float(type_def(cfg, station).get("customer_interval_s", 1.0)) / (1.0 + effect(cfg, station, "arrival_rate_bonus", override))
+	return float(type_def(cfg, station).get("customer_interval_s", 1.0)) \
+		/ (1.0 + effect(cfg, station, "arrival_rate_bonus", override) + cfg.mod("station_traffic"))
 
 
 static func tank_capacity(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
@@ -83,11 +84,36 @@ static func liters_per_second(cfg: GameConfig, station: Dictionary, override: Di
 static func operating_cost_per_second(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
 	var t := type_def(cfg, station)
 	return (float(t.get("operating_cost_per_min", 0.0))
-		+ float(t.get("operating_cost_per_pump_min", 0.0)) * pumps(cfg, station, override)) / 60.0
+		+ float(t.get("operating_cost_per_pump_min", 0.0)) * pumps(cfg, station, override)) / 60.0 \
+		* maxf(0.0, 1.0 - cfg.mod("running_costs"))
 
 
+## Retail price with research and reputation bonuses.
+static func retail_price(cfg: GameConfig, station: Dictionary) -> float:
+	return float(type_def(cfg, station).get("retail_price_per_l", 0.0)) \
+		* (1.0 + cfg.mod("station_price")) * (1.0 + cfg.mod("revenue"))
+
+
+## Margin per liter. A station supplied by your own trucks pays no
+## wholesale price (the fuel's market value is shown by the Industry tab).
 static func margin_per_liter(cfg: GameConfig, station: Dictionary) -> float:
-	return float(type_def(cfg, station).get("retail_price_per_l", 0.0)) - cfg.num("wholesale_price_per_l")
+	if own_supply(station):
+		return retail_price(cfg, station)
+	return retail_price(cfg, station) - cfg.num("wholesale_price_per_l")
+
+
+static func own_supply(station: Dictionary) -> bool:
+	return bool(station.get("own_supply", false))
+
+
+## Switches a station between buying fuel and own-truck deliveries.
+static func set_own_supply(state: GameState, cfg: GameConfig, index: int, on: bool) -> String:
+	if index < 0 or index >= state.stations.size():
+		return R_UNKNOWN
+	if on and not Progression.has_feature(state, cfg, "logistics"):
+		return R_STAGE
+	state.stations[index]["own_supply"] = on
+	return R_OK
 
 
 ## Expected net profit per minute with a supplied tank (for the UI).
@@ -137,7 +163,7 @@ static func buy(state: GameState, cfg: GameConfig, type_id: String) -> Dictionar
 	if reason != R_OK:
 		return {"ok": false, "reason": reason, "index": -1}
 	Economy.spend(state, float(cfg.get_station_type(type_id)["price"]))
-	var st := {"type": type_id, "levels": {}, "fuel_l": 0.0, "cust_acc": 0.0, "status": STATUS_OK}
+	var st := {"type": type_id, "levels": {}, "fuel_l": 0.0, "cust_acc": 0.0, "status": STATUS_OK, "own_supply": false}
 	st["fuel_l"] = floorf(tank_capacity(cfg, st) * OPENING_STOCK)
 	state.stations.append(st)
 	return {"ok": true, "reason": R_OK, "index": state.stations.size() - 1}
@@ -194,7 +220,7 @@ static func step(state: GameState, cfg: GameConfig, dt: float) -> float:
 			continue
 		state.add_stat("operating_costs", cost)
 		var capacity := tank_capacity(cfg, st)
-		if float(st["fuel_l"]) < capacity * cfg.station_num("restock_below_ratio"):
+		if not own_supply(st) and float(st["fuel_l"]) < capacity * cfg.station_num("restock_below_ratio"):
 			var liters := floorf(minf(capacity - float(st["fuel_l"]), state.cash / wholesale) + Economy.EPS)
 			if liters >= 1.0 and Economy.spend(state, liters * wholesale):
 				st["fuel_l"] = float(st["fuel_l"]) + liters
@@ -212,7 +238,7 @@ static func step(state: GameState, cfg: GameConfig, dt: float) -> float:
 ## Books `liters` sold by a station (live or offline). Returns revenue.
 static func record_sales(state: GameState, cfg: GameConfig, station: Dictionary, liters: float) -> float:
 	var t := type_def(cfg, station)
-	var revenue := liters * float(t["retail_price_per_l"])
+	var revenue := liters * retail_price(cfg, station)
 	Economy.add_cash(state, revenue)
 	state.add_stat("lifetime_revenue", revenue)
 	state.add_stat("station_revenue", revenue)

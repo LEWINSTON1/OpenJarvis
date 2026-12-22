@@ -133,6 +133,54 @@ func _ready() -> void:
 	scroll.scroll_vertical = 230
 	await _settle(20)
 	await _shot(out, "21_stage_card_ru")
+	# Stages 5-6: fleet, contracts, company, prestige.
+	LocalizationManager.set_language("en")
+	GameManager.state.cash = 5_000_000.0
+	GameManager.buy_station("city")
+	GameManager.state.stats["gasoline_produced_l"] = 150_000.0
+	GameManager.unlock_next_stage()
+	GameManager.buy_truck()
+	GameManager.buy_truck()
+	GameManager.set_own_supply(0, true)
+	GameManager.state.stations[0]["fuel_l"] = 100.0
+	var offers: Array = Logistics.board(GameManager.state)
+	GameManager.accept_contract(offers[0]["id"])
+	GameManager.upgrade_logistics("speed")
+	GameManager.start_research("r_marketing")
+	GameManager.advance(25.0)
+	GameManager.state.cash = 180_000.0
+	main.nav_buttons["industry"].pressed.emit()
+	await _settle(20)
+	main.industry_screen.get_child(0).scroll_vertical = 560
+	await _settle(15)
+	await _shot(out, "22_fleet_en")
+	main.industry_screen.get_child(0).scroll_vertical = 1250
+	await _settle(15)
+	await _shot(out, "23_contracts_en")
+	main.nav_buttons["company"].pressed.emit()
+	await _settle(20)
+	await _shot(out, "24_company_en")
+	main.nav_buttons["stations"].pressed.emit()
+	await _settle(20)
+	await _shot(out, "25_station_supply_en")
+	LocalizationManager.set_language("ru")
+	main.nav_buttons["industry"].pressed.emit()
+	await _settle(20)
+	main.industry_screen.get_child(0).scroll_vertical = 560
+	await _settle(15)
+	await _shot(out, "26_fleet_ru")
+	GameManager.state.stats["liters_delivered"] = 200_000.0
+	GameManager.state.stats["lifetime_revenue"] = 12_000_000.0
+	GameManager.state.cash = 2_000_000.0
+	GameManager.unlock_next_stage()
+	main.nav_buttons["company"].pressed.emit()
+	await _settle(20)
+	await _shot(out, "27_company_ru")
+	main.company_screen.prestige_button.pressed.emit()
+	await _settle(20)
+	await _shot(out, "28_prestige_confirm_ru")
+	main.company_screen.confirm_dialog.cancel_button.pressed.emit()
+	await _settle(5)
 	offset[0] += 9 * 3600
 	GameManager.save_now()
 	GameManager.booted = false

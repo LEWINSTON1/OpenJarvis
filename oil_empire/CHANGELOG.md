@@ -2,6 +2,32 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [0.5.0] — 2026-12-22 — Phase 5: Logistics, research, prestige (stages 5–6)
+
+### Added
+- **Stage 5 "Logistics"** (100,000 L gasoline refined + 3 stations, $100K) and **stage 6 "Oil Empire"** ($5M revenue this run + 100,000 L delivered by truck, $500K).
+- **Fleet** (`data/logistics/logistics.json`, `Logistics`), in the Industry tab:
+  - Fuel trucks ($20K, ×1.35 each; 3,000 L; 10 s loading + 60 s each way to a station; $20/min). Depot (2 trucks, +2 per level), upgrades for tank size and engine.
+  - First-come delivery queue; each truck card shows what it carries, where and how long it takes.
+  - **Own supply**: a switch on every station card. Own-supply stations get gasoline from your refinery by truck and pay no wholesale price; auto-sell keeps one truckload per truck in the refinery tanks.
+  - Cargo that cannot be delivered (tank filled meanwhile, contract expired) returns to the refinery; if its tank is full, it is sold to the bulk market. Nothing is created or lost.
+- **Delivery contracts** in three regions (North, Coast, Capital: farther = longer trips, higher prices): 3 offers (same on every device), up to 2 active, paid per delivered liter plus a 15 % bonus for the whole volume in time; expired contracts pay nothing more.
+- **Research** (`data/research/research.json`, `Research`): 12 projects with dependencies (customers, station prices, well output, refinery capacity, truck speed and capacity, running costs, contract prices, +4 h offline time). One at a time, paid up front, runs on game time and offline. Kept on prestige.
+- **Prestige** (`Prestige`, Company tab, stage 6): "Sell the company" for Reputation = floor(10 × √(revenue this run / $5M)); each point adds +2 % to every sales price, forever. The confirmation lists exactly what is reset and what is kept; the save is archived before the sale. Stage requirements count from the start of the current run.
+- **Company tab**: Reputation, the sale card and the research tree.
+- Offline earnings include trucks and contracts (stations, industry and fleet stepped together in 10-second steps; matches live play within 2 %).
+- 7 achievements, analytics events `first_truck`, `research_completed`, `prestige_activated`.
+- Save format v5 with a v4 → v5 migration.
+- 36 new tests (216 total).
+
+### Changed
+- Balance: bulk gasoline $0.62/L (was $0.75), diesel $0.68/L (was $0.80), refinery $30K (was $45K), so supplying your own stations is worth more than selling to the market.
+- Navigation: up to 6 tabs share the width equally with smaller labels; a test checks that no label is cut in either language.
+- Timers read "46 s", "10 min", "2 min 05 s".
+
+### Fixed
+- With 6 tabs the navigation bar was wider than the screen (748 px in English, 865 px in Russian): every screen became wider than the display and buttons on the right were cut off. Found on screenshots.
+
 ## [0.4.0] — 2026-12-22 — Phase 4: Oil extraction and refinery (stages 3–4)
 
 ### Added

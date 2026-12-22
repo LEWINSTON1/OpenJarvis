@@ -35,19 +35,31 @@
 - [x] Bulk market sales with auto-sell; offline credit; save v4; 180 tests
 - [ ] Pumpjack and refinery animations (isometric scenes) — moved to the visual pass
 
-## Phase 5 — Logistics, research tree, prestige (Company tab)
+## Phase 5 — Logistics, research, prestige ✅ (2026-12-22)
+- [x] Stages 5–6; trucks, depot, fleet upgrades, delivery queue
+- [x] Own supply for stations from your refinery
+- [x] Delivery contracts in 3 regions
+- [x] Research tree with dependencies (12 projects); prestige with Reputation; Company tab
+- [x] Offline for fleet and contracts; save v5; 216 tests
+- [ ] Stage 6 content beyond prestige: multiple refineries, international network, company acquisitions, regional markets — not implemented yet
+- [ ] Truck and refinery animations (visual pass)
+
 ## Phase 6 — AdMob rewarded ads, Play Billing, consent (UMP), analytics backend (Shop tab)
 ## Phase 7 — Android release: SDK, export preset, adaptive icon, signing, AAB, store listing EN/RU, privacy policy, Data safety
 
-## Known limitations (as of Phase 4)
+## Known limitations (as of Phase 5)
 - Android build not produced: Android SDK cannot be downloaded in the current environment (`dl.google.com` blocked). No `export_presets.cfg` yet (will be created and verified together with the SDK).
 - Offline earnings use the average customer (closed form), so they can differ from live play by a few percent. With an attendant, fuel left in the tank after an absence is approximate.
 - Rewarded "double offline earnings" is not offered yet: it needs the AdMob plugin (Phase 6). `OfflineProgress.apply` already accepts a multiplier.
 - Audio is not verified by ear: tests check buses, volumes and persistence; the browser plays sound only after the first tap.
 - Vibration was not tested on a device.
 - Simulation keeps running while the menu/settings are open (intended idle behaviour) but is paused when the app is closed.
-- Tabs so far: Home, Stations (stage 2), Industry (stage 3), Missions, Settings. Research, Company and Shop appear with their stages.
-- Oil and refined fuel are sold to a bulk market. Stations still buy their fuel at the wholesale price; supplying them from your own refinery needs trucks (Phase 5, logistics).
+- Tabs: Home, Stations (stage 2), Industry (stage 3), Company (stage 5, with research and prestige), Missions, Settings. Research is a section of Company, not its own tab, so the bar holds 6 tabs; the Shop tab comes with monetization (Phase 6).
+- Stage 6 "Oil Empire" currently opens the prestige only: multiple refineries, an international network, acquisitions and regional markets from the spec are not implemented.
+- Only stations can be own-supplied with gasoline; the garage keeps buying wholesale. Diesel is used by contracts and the market only.
+- Research finished during an absence takes effect from the return (offline earnings use the bonuses you had when you left).
+- Contracts have no penalty for expiring (only the bonus is lost).
+- Pacing of stages 5–6 is estimated from the numbers (see ECONOMY_BALANCE.md), not play-tested: reaching stage 6 should take roughly 15–25 h of play including offline time.
 - The Industry tab is made of cards: there are no pumpjack or refinery animations yet (planned with the isometric visual pass).
 - Stations are not drawn as isometric scenes yet: they run on the steady-state model and are shown as cards. The garage keeps its car-by-car simulation and has a single dispenser (multiple pumps exist at stations).
 - After an absence a station's tank holds about what it held before (offline buys what is sold); live play keeps it topped up. Totals agree within 2 %.
