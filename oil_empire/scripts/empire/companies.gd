@@ -184,7 +184,9 @@ static func rival_flow(state: GameState, cfg: GameConfig, id: String, more: Dict
 		var extra := int(more.get(city, 0))
 		var plus := own / n * extra
 		var total := Cities.my_pull(state, cfg, city, Cities.objects(state, city)) + pull(state, cfg, city) + float(cfg.emp("cities")["locals_pull"]) + plus
-		revenue += float(cd["demand_l_min"]) * (own + plus) / total * (float(d["margin_per_l"]) + float(r["price_adj"]))
+		# Pumps set a limit, as they do for the player's stations.
+		var liters := minf(float(cd["demand_l_min"]) * (own + plus) / total, (n + extra) * Cities.station_capacity(cfg, city, int(r["level"])))
+		revenue += liters * (float(d["margin_per_l"]) + float(r["price_adj"]))
 		costs += float(d["station_running"]) * float(cd["build_mult"]) * (n + extra) * (1.0 + 0.1 * int(r["level"]))
 	return {"revenue": revenue, "costs": costs, "profit": revenue - costs}
 

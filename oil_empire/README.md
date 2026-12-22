@@ -16,7 +16,15 @@ Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: 
 |---|---|---|---|
 | ![](docs/screenshots/22_fleet_en.png) | ![](docs/screenshots/23_contracts_en.png) | ![](docs/screenshots/27_company_ru.png) | ![](docs/screenshots/28_prestige_confirm_ru.png) |
 
-## Current status — v0.7.0 (Phase 5 + visual pass + market)
+## Current status — v1.0.0 "PETROLEUM EMPIRE"
+
+New in 1.0 (rules in `scripts/empire/`, numbers in `data/empire/`): the story with Mark, player levels with locks and rewards, a skill tree, staff, the cafe and six more objects by the garage, a world map with ten cities, day and night and weather with real effects, events with decisions, rival companies that grow by themselves, buying companies (cash, loan, shares, talks), reputation and brand, weekly tasks and long-term goals. Details: `CHANGELOG.md`, `docs/PLAN_1.0.md`.
+
+| Story | Service area | World map | Skills | Buying a company |
+|---|---|---|---|---|
+| ![](docs/screenshots/30_intro_ru.png) | ![](docs/screenshots/62_home_all_objects_ru.png) | ![](docs/screenshots/50_map_ru.png) | ![](docs/screenshots/42_company_skills_ru.png) | ![](docs/screenshots/46_deal_ru.png) |
+
+### Earlier versions
 
 Working and covered by automated tests:
 * Main menu (Play/Continue, New game with confirmation, Settings, language switch).
@@ -32,9 +40,9 @@ Working and covered by automated tests:
 
 * Phase 4: stages 3 "Oil Extraction" and 4 "Refinery", Industry tab: three oil fields with wells and pumpjacks, crude storage in barrels, a refinery turning crude into gasoline and diesel, bulk market sales with auto-sell, offline earnings for the industry.
 
-* Phase 5: stage 5 "Logistics" (fuel trucks, depot, delivery queue, own supply of your stations, delivery contracts in 3 regions), research tree (12 projects), stage 6 and prestige with permanent Reputation, Company tab.
+* Phase 5: stage 5 "Logistics" (fuel trucks, depot, delivery queue, own supply of your stations, delivery contracts in 3 regions), research tree (12 projects), stage 6 and prestige with permanent Legacy (called Reputation before 1.0), Company tab.
 
-Not yet implemented (see `TODO.md`): stage 6 extras (several refineries, international network, acquisitions), animations for the industry and trucks, monetization, Android export. Known limitations are listed in `TODO.md`.
+Not yet implemented (see `TODO.md`): monetization, consent flow, Android export. Known limitations are listed in `TODO.md`.
 
 ### Look
 
@@ -69,6 +77,13 @@ Screenshots of the real UI (needs a display, e.g. Xvfb):
 ```bash
 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 720x1280 \
   res://tools/screenshot.tscn -- --out=/tmp/oil_empire_shots
+```
+
+Screenshots of the 1.0 screens, and a bot that plays the game to measure its pace:
+
+```bash
+xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 720x1280 res://tools/screenshot_empire.tscn -- --out=/tmp/shots
+godot --headless --path . res://tools/balance_bot.tscn -- --hours=4
 ```
 
 ## Documents

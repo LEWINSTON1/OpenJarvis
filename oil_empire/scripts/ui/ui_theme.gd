@@ -129,8 +129,8 @@ static func build() -> Theme:
 			sb.border_color = LINE if chip[0] == "Chip" else ACCENT_DARK
 			sb.set_border_width_all(2)
 			t.set_stylebox(state, chip[0], sb)
-	t.set_stylebox("normal", "LineEdit", _card(CARD, 14, false))
-	t.set_stylebox("focus", "LineEdit", StyleBoxEmpty.new())
+	t.set_stylebox("normal", "LineEdit", _field(LINE))
+	t.set_stylebox("focus", "LineEdit", _field(ACCENT))
 	t.set_color("font_color", "LineEdit", INK)
 	t.set_color("caret_color", "LineEdit", ACCENT_DARK)
 	t.set_color("font_placeholder_color", "LineEdit", INK_SOFT)
@@ -267,3 +267,13 @@ static func _flat(color: Color, radius: int) -> StyleBoxFlat:
 	sb.set_corner_radius_all(radius)
 	sb.anti_aliasing = true
 	return sb
+
+
+## A text field: white with a visible border.
+static func _field(border: Color) -> StyleBoxFlat:
+	var s := _flat(CARD, 14)
+	s.set_border_width_all(3)
+	s.border_color = border
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	return s

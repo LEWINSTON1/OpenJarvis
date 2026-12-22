@@ -25,9 +25,10 @@ func _init() -> void:
 	header.custom_minimum_size = Vector2(0, 260)
 	header.alignment = BoxContainer.ALIGNMENT_END
 	col.add_child(header)
-	var title := UIFx.label("GAME_TITLE", "HeroLabel")
+	var title := UIFx.label("GAME_TITLE", "HeroLabel", true)  # two lines: wider than a phone
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_constant_override("outline_size", 0)
+	title.add_theme_constant_override("line_spacing", -22)
 	header.add_child(title)
 	var subtitle := UIFx.label("MENU_SUBTITLE", "CaptionLabel", true)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

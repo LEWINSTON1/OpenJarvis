@@ -174,6 +174,16 @@ func test_locked_tabs_explain_themselves() -> void:
 		assert_false(main.nav_locks[tab].visible, tab + " opened")
 
 
+func test_menu_fits_the_width() -> void:
+	main.show_screen(main.SCREEN_MENU)
+	for lang in ["en", "ru"]:
+		LocalizationManager.set_language(lang)
+		await wait_frames(3)
+		assert_le(main.menu.get_child(main.menu.get_child_count() - 1).get_combined_minimum_size().x, 720.0, lang)
+		assert_eq(main.menu.size.x, 720.0)
+	LocalizationManager.set_language("en")
+
+
 func test_every_page_fits_the_width_in_both_languages() -> void:
 	await _rich()
 	GameManager.upgrade_cafe()

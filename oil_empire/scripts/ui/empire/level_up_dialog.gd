@@ -49,11 +49,16 @@ func _init(r: Dictionary) -> void:
 	if not r["features"].is_empty():
 		col.add_child(HSeparator.new())
 		UIKit.text(col, "LVL_UP_UNLOCKED", "CaptionLabel")
-		for id in r["features"].slice(0, 6):
+		# Several levels at once (an old save, a long absence): the window must
+		# still fit the screen, the rest is on the road map.
+		var shown: Array = r["features"].slice(0, 4)
+		for id in shown:
 			var f := cfg.get_feature(id)
 			var h := UIKit.head(col, f["icon"], f["name_key"], UIKit.tr_key(f["desc_key"]), 48)
 			if not LockInfo.is_open(id):
 				h["caption"].text = UIKit.tr_key("LOCK_STAGE_HINT")
+		if r["features"].size() > shown.size():
+			UIKit.text(col, UIKit.tr_key("LVL_UP_MORE").format({"n": r["features"].size() - shown.size()}), "CaptionLabel")
 	ok_button = UIKit.button(col, "LVL_UP_OK", close, "AccentButton", 84)
 
 

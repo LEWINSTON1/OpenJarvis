@@ -41,21 +41,31 @@
 - [x] Delivery contracts in 3 regions
 - [x] Research tree with dependencies (12 projects); prestige with Reputation; Company tab
 - [x] Offline for fleet and contracts; save v5; 216 tests
-- [ ] Stage 6 content beyond prestige: multiple refineries, international network, company acquisitions, regional markets — not implemented yet
+- [x] Stage 6 content beyond prestige: refineries in cities, foreign countries, company acquisitions, regional markets (1.0.0)
 - [x] Truck and refinery animations — 3D world (0.6.0)
+
+## Version 1.0.0 — PETROLEUM EMPIRE ✅ (2026-12-22)
+- [x] Story, levels, locks, skills, staff, cafe, service area, map, day/night, weather, events, rivals, M&A, brand, goals (`docs/PLAN_1.0.md`)
+- [x] Balance bot, honest company figures, test runner fails on script errors
 
 ## Phase 6 — AdMob rewarded ads, Play Billing, consent (UMP), analytics backend (Shop tab)
 ## Phase 7 — Android release: SDK, export preset, adaptive icon, signing, AAB, store listing EN/RU, privacy policy, Data safety
 
-## Known limitations (as of Phase 5)
+## Known limitations (1.0.0)
+- City enterprises, rivals and purchased companies are shown on the map and in lists, not as 3D scenes.
+- "Production objects" bought with a company become objects in cities (rig, refinery, depot); they work on their own and do not feed the Industry tab's tanks.
+- Pace is measured with a bot up to 8.5 h of active play (stage 6 after about 6.5 h); foreign countries and buying the big rivals are only covered by tests, not by a full playthrough.
+- Rivals run in ticks of 2 minutes and use the same city demand, but have no car-by-car simulation.
+- Time away: weather, events and rivals are credited in simplified form (averages).
+
+## Known limitations carried over
 - Android build not produced: Android SDK cannot be downloaded in the current environment (`dl.google.com` blocked). No `export_presets.cfg` yet (will be created and verified together with the SDK).
 - Offline earnings use the average customer (closed form), so they can differ from live play by a few percent. With an attendant, fuel left in the tank after an absence is approximate.
 - Rewarded "double offline earnings" is not offered yet: it needs the AdMob plugin (Phase 6). `OfflineProgress.apply` already accepts a multiplier.
 - Audio is not verified by ear: tests check buses, volumes and persistence; the browser plays sound only after the first tap.
 - Vibration was not tested on a device.
 - Simulation keeps running while the menu/settings are open (intended idle behaviour) but is paused when the app is closed.
-- Tabs: Home, Stations (stage 2), Industry (stage 3), Company (stage 5, with research and prestige), Missions, Settings. Research is a section of Company, not its own tab, so the bar holds 6 tabs; the Shop tab comes with monetization (Phase 6).
-- Stage 6 "Oil Empire" currently opens the prestige only: multiple refineries, an international network, acquisitions and regional markets from the spec are not implemented.
+- Tabs: Home, Stations, Map, Industry, Company, Missions, Settings; closed ones show a lock. Research is the "Science" page of Company; the Shop tab comes with monetization (Phase 6).
 - Only stations can be own-supplied with gasoline; the garage keeps buying wholesale. Diesel is used by contracts and the market only.
 - Research finished during an absence takes effect from the return (offline earnings use the bonuses you had when you left).
 - Contracts have no penalty for expiring (only the bonus is lost).
@@ -70,5 +80,5 @@
 - Only up to 6 trucks are drawn (the depot holds up to 10); the rest are counted in the Fleet card.
 - Trucks returning from a trip that started before the game was loaded drive back from the east.
 - Tested on desktop Linux (headless + Xvfb software rendering) only; not yet on a physical Android device.
-- Market: rivals are simulated as price levels only (no stations of theirs on the map). Offline credit uses average prices over the absence (exact for linear parts, an approximation where a station runs out of fuel mid-way).
+- Offline credit uses average prices over the absence (exact for linear parts, an approximation where a station runs out of fuel mid-way).
 - Sound: all sounds are synthesized by `tools/gen_audio.py`; not checked on phone speakers yet.

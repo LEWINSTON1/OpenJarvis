@@ -15,15 +15,13 @@ func build() -> void:
 	var rows: Array = []
 	for i in steps.size():
 		if i > 0:
-			var arrow := UIFx.label("›", "SectionLabel")
-			arrow.custom_minimum_size = Vector2(44, 18)
-			arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			arrow.rotation = PI * 0.5
-			arrow.pivot_offset = Vector2(22, 14)
-			var holder := Control.new()
-			holder.custom_minimum_size = Vector2(44, 20)
-			holder.add_child(arrow)
-			col.add_child(holder)
+			var arrow := Control.new()
+			arrow.custom_minimum_size = Vector2(44, 20)
+			arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			arrow.draw.connect(func() -> void:
+				arrow.draw_line(Vector2(22, 0), Vector2(22, 10), UITheme.ACCENT, 5.0)
+				arrow.draw_colored_polygon(PackedVector2Array([Vector2(12, 8), Vector2(32, 8), Vector2(22, 20)]), UITheme.ACCENT))
+			col.add_child(arrow)
 		var h := UIKit.hbox(col, 14)
 		var pic := UIFx.icon_rect(steps[i]["icon"], 44)
 		h.add_child(pic)
@@ -37,5 +35,5 @@ func build() -> void:
 			var open: bool = now[i]["open"]
 			rows[i][0].modulate.a = 1.0 if open else 0.45
 			var unit := "UNIT_BBL" if str(now[i]["unit"]).begins_with("bbl") else "UNIT_LITERS"
-			rows[i][2].text = tr(unit).format({"value": NumberFormat.compact(float(now[i]["value"]))}) if open else tr("CHAIN_CLOSED")
+			rows[i][2].text = tr(unit).format({"value": NumberFormat.compact(float(now[i]["value"]))}) if open else tr("CHAIN_OFF" if now[i].get("off", false) else "CHAIN_CLOSED")
 			rows[i][2].theme_type_variation = "SectionLabel" if open else "CaptionLabel")

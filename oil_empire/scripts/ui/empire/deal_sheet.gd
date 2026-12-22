@@ -45,7 +45,7 @@ func _build(box: LiveBox) -> void:
 	var i := Deals.info(st, cfg, id)
 	var col := UIKit.card(box, "", 6)
 	for r in [["DEAL_VALUE", NumberFormat.money_short(i["value"])], ["DEAL_ASK", NumberFormat.money_short(i["ask"])], ["DEAL_PROFIT", NumberFormat.money_short(i["profit"])],
-			["DEAL_COSTS", NumberFormat.money_short(i["costs"])], ["DEAL_DEBT", NumberFormat.money_short(i["debt"])], ["DEAL_STAFF", str(i["staff"])],
+			["DEAL_COSTS", NumberFormat.money_short(i["costs"])], ["DEAL_DEBT", NumberFormat.money_short(i["debt"])], ["DEAL_DEBT_PAY", NumberFormat.money_short(i["debt_pay"])], ["DEAL_STAFF", str(i["staff"])],
 			["DEAL_OBJECTS", str(i["objects"])], ["DEAL_REPUTATION", str(roundi(i["reputation"]))], ["DEAL_CONDITION", UIKit.pct(i["condition"])], ["DEAL_STAKE", UIKit.pct(i["stake"])]]:
 		UIKit.stat_row(col, r[0], r[1])
 	if Player.level(st) < Deals.required_level(cfg, id):

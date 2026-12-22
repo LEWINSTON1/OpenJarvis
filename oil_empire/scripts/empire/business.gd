@@ -196,6 +196,6 @@ static func chain(state: GameState, cfg: GameConfig) -> Array[Dictionary]:
 	out.append({"id": "refine", "icon": "refinery", "name_key": "CHAIN_REFINE", "value": refined, "unit": "bbl", "open": ref})
 	out.append({"id": "products", "icon": "gasoline", "name_key": "CHAIN_PRODUCTS", "value": refined * cfg.ind("liters_per_barrel") * (y[0] + y[1]), "unit": "l", "open": ref})
 	out.append({"id": "trucks", "icon": "truck", "name_key": "CHAIN_TRUCKS", "value": Logistics.fleet_capacity(state, cfg), "unit": "l_stock", "open": fleet})
-	out.append({"id": "own", "icon": "station", "name_key": "CHAIN_OWN", "value": own_l, "unit": "l", "open": fleet and own_l > 0.0})
+	out.append({"id": "own", "icon": "station", "name_key": "CHAIN_OWN", "value": own_l, "unit": "l", "open": fleet and own_l > 0.0, "off": fleet})
 	out.append({"id": "sales", "icon": "car", "name_key": "CHAIN_SALES", "value": garage_l + station_l + city_l, "unit": "l", "open": true})
 	return out

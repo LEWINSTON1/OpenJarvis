@@ -260,14 +260,31 @@ func _draw_bubble(p: Vector2, r: float, progress: float) -> void:
 
 # --- Weather --------------------------------------------------------------------
 
+static var _puff_texture: GradientTexture2D
+
+
+## A soft round spot, stretched into a drifting bank of fog.
+static func _puff() -> GradientTexture2D:
+	if _puff_texture == null:
+		var g := Gradient.new()
+		g.set_color(0, Color.WHITE)
+		g.set_color(1, Color(1, 1, 1, 0))
+		_puff_texture = GradientTexture2D.new()
+		_puff_texture.gradient = g
+		_puff_texture.fill = GradientTexture2D.FILL_RADIAL
+		_puff_texture.fill_from = Vector2(0.5, 0.5)
+		_puff_texture.fill_to = Vector2(1.0, 0.5)
+	return _puff_texture
+
+
 ## Rain, snow, fog and gusts over the picture, by the sky's amounts.
 func _draw_weather(sky: WorldSky) -> void:
 	if sky.fog > 0.02:
 		overlay.draw_rect(Rect2(Vector2.ZERO, size), Color(0.86, 0.9, 0.94, 0.34 * sky.fog))
-		for i in 5:
-			var y := size.y * (0.1 + 0.2 * i)
-			var x := fmod(_time * (14.0 + i * 5.0) + i * 230.0, size.x * 1.6) - size.x * 0.6
-			overlay.draw_rect(Rect2(x, y, size.x * 0.6, 26), Color(1, 1, 1, 0.13 * sky.fog))
+		for i in 6:
+			var y := size.y * (0.02 + 0.15 * i)
+			var x := fmod(_time * (14.0 + i * 5.0) + i * 330.0, size.x * 1.8) - size.x * 0.8
+			overlay.draw_texture_rect(_puff(), Rect2(x, y, size.x * 0.8, 130), false, Color(1, 1, 1, 0.5 * sky.fog))
 	if sky.rain > 0.02:
 		var lines := PackedVector2Array()
 		for i in 70:

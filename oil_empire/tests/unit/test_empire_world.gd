@@ -485,3 +485,17 @@ func test_unanswered_offer_expires_as_refused() -> void:
 		Companies._offer(st, cfg)
 	assert_true(Companies.offer(st).is_empty())
 	assert_eq(int(Companies.rec(st, "blue")["truce"]), 0)
+
+
+func test_shown_profit_of_a_company_is_what_the_player_gets() -> void:
+	for id in ["greenhill", "ironford", "blackwell", "riverton", "northgate", "seaport", "goldbridge"]:
+		Cities.open(st, cfg, id)
+	mods()
+	for d in Companies.rivals(cfg) + Companies.targets(cfg):
+		var shown: float = Deals.info(st, cfg, d["id"])["profit"]
+		var pay: float = Deals.info(st, cfg, d["id"])["debt_pay"]
+		var before := Business.total_profit(st, cfg)
+		assert_true(Deals.buy_full(st, cfg, d["id"])["ok"], d["id"])
+		mods()
+		var got := Business.total_profit(st, cfg) - before
+		assert_almost(got, shown - pay, maxf(60.0, absf(shown) * 0.06), d["id"])

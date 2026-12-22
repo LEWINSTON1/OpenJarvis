@@ -2,6 +2,34 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [1.0.0] — 2026-12-22 — PETROLEUM EMPIRE
+
+### Added
+- **Story:** Mark, the former owner, sells you the garage once, on the first start, and becomes your first manager: avatar, advice, hints about problems and affordable upgrades; trained to level 5 he can become regional director.
+- **Player level** with XP, titles, a "NEW LEVEL!" window, cash, skill points, gold barrels every 5 levels and a permanent price bonus. Systems open by level; closed tabs and features show a lock with what is needed. "Road to the empire" lists everything and the five chapters.
+- **Skills:** 24 perks in three branches (Business, Production, Logistics) with links, prerequisites and exact percentages.
+- **Staff:** manager, engineer, accountant, logistician, regional manager, production director, and barista, cashier, cook, administrator for the cafe; each with a name, face, talent, wage, experience and training.
+- **Cafe** by the garage: 5 sizes that look different, 9 products with your own prices, 9 ingredients, auto-restock for a fee, queues and lost guests.
+- **Service area:** shop, car wash, truck park, service centre, truckers' hotel, EV chargers; each with workers, levels and income, standing in the 3D world. New garage upgrades: parking, modern equipment, automatic checkout.
+- **World map:** ten cities of six types in two parts of the world, each with population, demand, competition, land and fuel prices; buy land and build stations, cafes, warehouses, depots, rigs, refineries, terminals, offices.
+- **Living world:** morning, day, evening, night, seven kinds of weather with visuals; they change demand, cafe taste and delivery speed. Game time speed in Settings.
+- **Events** with a duration and real effects, some with a decision.
+- **Rival companies** (Blue Fuel, Rocket Gas, Sunny Petrol) with capital, debts and staff that open stations, change prices, buy trucks, take contracts, react to you, and offer partnership or their business when you dominate.
+- **Buying companies:** seven small ones and the three rivals; cash, loan or shares of 25 %; talks with offers, counter-offers and trade-ins. Debts come along.
+- **Reputation and brand:** six parts make the 0–100 rating; name, logo and colour repaint your buildings and trucks.
+- Company tab with every enterprise, fuel chain in Industry, weekly tasks, long-term goals, a fuller "While you were away" window, About window with the version.
+- `tools/balance_bot.tscn`, `tools/screenshot_empire.tscn`.
+
+### Changed
+- The game's title is PETROLEUM EMPIRE. The save folder keeps its old name, so progress stays.
+- The permanent bonus for selling the company is now called **Legacy**; "Reputation" is the company's rating.
+- Stages 2–6 also need a player level. Older saves keep every stage they had and get a level from their statistics.
+
+### Fixed
+- The profit shown for a company on sale was up to four times what the buyer got; rivals sold more fuel than their pumps could handle.
+- A test that broke off with a script error counted as passed; the runner now fails it.
+- Pages rebuilt while their own button was being handled.
+
 ## [0.7.0] — 2026-12-22 — Fuel prices, rivals, oil exchange, refuelling bubble, new music
 
 ### Added

@@ -74,30 +74,43 @@ static func info(state: GameState, cfg: GameConfig, id: String) -> Dictionary:
 	var value := 0.0
 	if Companies.is_rival(cfg, id):
 		var r := Companies.rec(state, id)
-		var f := Companies.rival_flow(state, cfg, id)
 		out["debt"] = float(r["debt"])
 		out["reputation"] = float(r["reputation"])
-		out["profit"] = f["profit"]
-		out["costs"] = f["costs"]
 		for city in r["stations"]:
 			value += int(r["stations"][city]) * float(dc["value_per_station"]) * float(Cities.get_def(cfg, city)["build_mult"])
 		value += (int(r["cafes"]) + int(r["trucks"])) * 20000.0
 	else:
-		# As it runs now, among what the player already has in the city.
-		var mine: Array = Cities.objects(state, d["city"])
-		var together := mine + list.map(func(a: Dictionary) -> Dictionary: return a["object"])
-		var with_it := Cities.flow(state, cfg, d["city"], together)
-		var without := Cities.flow(state, cfg, d["city"])
-		out["profit"] = with_it["profit"] - without["profit"]
-		out["costs"] = with_it["costs"] - without["costs"]
 		for a in list:
 			value += Cities.object_value(cfg, d["city"], a["object"]) * 0.7
+	var extra := gain(state, cfg, id, list)
+	out["profit"] = extra["profit"]
+	out["costs"] = extra["costs"]
+	out["debt_pay"] = out["debt"] / float(dc["loan"]["minutes"])
 	value += maxf(0.0, out["profit"]) * float(dc["value_minutes"]) * 0.4
 	out["value"] = roundf(maxf(value * 0.25, value - out["debt"]))
 	out["ask"] = roundf(out["value"] * (1.25 if d["owner"] == "tough" else 1.15)
 		* (0.85 if int(Companies.rec(state, id).get("sale", 0)) > 0 else 1.0))
 	out["stake"] = float(Companies.rec(state, id).get("stake", 0.0))
 	out["price"] = roundf(out["ask"] * (1.0 - out["stake"]))
+	return out
+
+
+## What the objects would add to the player's profit and costs a minute, next
+## to what the player already has in those cities and without the seller there.
+static func gain(state: GameState, cfg: GameConfig, id: String, list: Array[Dictionary]) -> Dictionary:
+	var out := {"profit": 0.0, "costs": 0.0}
+	var by_city := {}
+	for a in list:
+		by_city.get_or_add(a["city"], []).append(a["object"])
+	var r := Companies.rec(state, id)
+	var was: bool = r["owned"]
+	for city in by_city:
+		var without := Cities.flow(state, cfg, city)
+		r["owned"] = true
+		var with_it := Cities.flow(state, cfg, city, Cities.objects(state, city) + by_city[city])
+		r["owned"] = was
+		for k in out:
+			out[k] += with_it[k] - without[k]
 	return out
 
 

@@ -91,7 +91,6 @@ func _pick(parent: Control, logo: String, color: Color, chosen: bool, action: Ca
 	var b := UIFx.button("", "ChipActive" if chosen else "Chip")
 	b.custom_minimum_size = Vector2(68, 68)
 	var badge := LogoBadge.new(logo, color, 50)
-	badge.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	badge.position = Vector2(9, 9)
 	badge.size = Vector2(50, 50)
 	b.add_child(badge)

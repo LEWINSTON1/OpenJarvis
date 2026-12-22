@@ -1,7 +1,7 @@
 {
  "_comment": "Player levels. XP to reach level L = quad*(L-1)^2 + lin*(L-1). XP is derived: sum of weight * stat ^ power over 'sources' plus XP rewards. 'features' open at a level (and, if 'stage' is given, with that business stage). 'eras' are the five big stages of the company; an era is reached when all its conditions and those of the eras before it are met.",
- "quad": 12,
- "lin": 30,
+ "quad": 14,
+ "lin": 50,
  "max_level": 60,
  "sources": [
   { "stat": "lifetime_revenue", "weight": 10, "power": 0.4 },

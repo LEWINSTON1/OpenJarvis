@@ -169,5 +169,23 @@ Estimated pace (not play-tested): ≈ $3–5K/min of income in stage 5 → stage
 
 **Offline.** The garage and stations use the time-weighted average demand. Industry uses the average commodity prices.
 
-## Pending balance work
-* Later stages: crude (bbl) → refinery ratios, logistics capacity, research multipliers, prestige Reputation curve.
+## Version 1.0 (`data/empire/*.json`)
+* **Levels:** XP to reach level L = 14·(L−1)² + 50·(L−1). XP is derived from lifetime statistics (e.g. 10·revenue^0.4) plus rewards.
+* **Rival companies:** a rival sells at most what its stations can pump, like the player. They grow from 5–7 stations to 13–16 and then level off at about $20–25K profit a minute.
+* **Company prices:** the profit shown before a purchase is what the player's own objects would add, at the player's prices and next to what the player already has there. A test buys all ten companies and compares.
+
+### Measured pace (`tools/balance_bot.tscn`)
+A simple bot that always plays, claims everything and buys the best payback (no offline time, no price tuning):
+
+| Play time | Level | Stage | Profit/min |
+|---|---|---|---|
+| 0:06 | 5 | 1 | $200 |
+| 0:23 | 6 | 2 | $225 |
+| 2:00 | 10 | 3 | $1.1K |
+| 3:33 | 15 | 3 | $5.9K |
+| 4:14 | 17 | 4 | $11K |
+| 5:01 | 19 | 5 | $16K |
+| 6:37 | 23 | 6 | $38K |
+| 8:05 | 27 | 6 | $82K |
+
+Longest gap between two purchases: 17–20 minutes. The balance never went negative. Foreign countries and the purchase of the three big rivals were not reached in the 8.5 simulated hours.

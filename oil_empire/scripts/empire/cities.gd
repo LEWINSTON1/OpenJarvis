@@ -237,6 +237,12 @@ static func strength(cfg: GameConfig, o: Dictionary) -> float:
 	return size_factor(cfg, o) * float(o["condition"])
 
 
+## Liters a minute a station of this level can pump, in used condition.
+static func station_capacity(cfg: GameConfig, id: String, level: int) -> float:
+	var o := new_object("station", clampi(level, 1, int(cfg.emp("cities")["max_level"])), 0.8)
+	return float(kind_def(cfg, "station")["capacity_l"]) * strength(cfg, o) * float(get_def(cfg, id)["build_mult"])
+
+
 ## Fuel demand of the city now, liters per minute (a local event can raise it).
 static func demand(state: GameState, cfg: GameConfig, id: String) -> float:
 	return float(get_def(cfg, id)["demand_l_min"]) * (1.0 + Events.city_demand(state, cfg, id))

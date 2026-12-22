@@ -346,3 +346,20 @@ func test_site_workers_limit_and_reputation_gate() -> void:
 	Sites.step(st, cfg, 10.0)
 	assert_false(st.sites["shop"]["open"])
 	assert_almost(st.cash, 0.0)
+
+
+func test_every_condition_shown_to_the_player_has_a_text() -> void:
+	var all := []
+	for list in [cfg.missions, cfg.achievements]:
+		for m in list:
+			all.append(m["condition"])
+	for s in cfg.stages:
+		all.append_array(s["conditions"])
+	for e in Player.eras(cfg):
+		all.append_array(e.get("conditions", []))
+	assert_gt(all.size(), 40)
+	for lang in ["en", "ru"]:
+		TranslationServer.set_locale(lang)
+		for c in all:
+			assert_false(ConditionText.label(c).begins_with("COND_"), str(c))
+	TranslationServer.set_locale("en")

@@ -375,8 +375,8 @@ PRICE_HINT,"Applies to the garage and all your stations. Cheaper than the rivals
 RIVALS_TITLE,Rivals,Конкуренты
 RIVALS_NEXT,They change prices in {time},Сменят цены через {time}
 RIVAL_BLUE,Blue Fuel,Blue Fuel
-RIVAL_ROCKET,Rocket Gas,«Ракета-Газ»
-RIVAL_SUNNY,Sunny Petrol,«Солнечный бензин»
+RIVAL_ROCKET,Rocket Gas,Rocket Gas
+RIVAL_SUNNY,Sunny Petrol,Sunny Petrol
 EXCHANGE_TITLE,Oil exchange,Нефтяная биржа
 EXCHANGE_NEXT,New quotes in {time},Новые цены через {time}
 EXCHANGE_PRICE,Crude: {price} per barrel ({change}),Нефть: {price} за баррель ({change})
@@ -797,7 +797,7 @@ LVL_UP_OK,Great!,Отлично!
 ROAD_TITLE,Path to the empire,Путь к империи
 ROAD_OPEN,Path to the empire,Путь к империи
 ROAD_DONE,Open,Открыто
-HOME_ERA,Stage {n} of 5: {name},Этап {n} из 5: {name}
+HOME_ERA,Chapter {n} of 5: {name},Глава {n} из 5: {name}
 HOME_PROFIT,Total profit,Общая прибыль
 HOME_ENTERPRISES,Enterprises,Предприятия
 HOME_TASKS,Active tasks,Задания
@@ -940,7 +940,7 @@ DEALS_NEWS,Market news,Новости рынка
 DEALS_NO_NEWS,Quiet so far.,Пока тихо.
 DEAL_VALUE,Market value,Рыночная стоимость
 DEAL_ASK,Asking price,Цена владельца
-DEAL_PROFIT,Profit per minute,Прибыль в минуту
+DEAL_PROFIT,You would earn per minute,Принесёт вам в минуту
 DEAL_COSTS,Costs per minute,Расходы в минуту
 DEAL_DEBT,Debts (pass to you),Долги (перейдут к вам)
 DEAL_STAFF,Employees,Сотрудников
@@ -1059,3 +1059,28 @@ NOTIFY_OWNED,You already have it,Это уже ваше
 MIS_REWARD_XP,{cash} · +{xp} XP,{cash} · +{xp} опыта
 MIS_REWARD_TOKENS,", barrels: {n}",", бочек: {n}"
 COND_LEVEL,Player level,Уровень игрока
+LVL_UP_MORE,and {n} more: see the road to the empire,и ещё {n}: смотрите «Путь к империи»
+CHAIN_OFF,off,выключено
+COND_STAT_CAFES_OPENED,Cafes opened,Открыто кафе
+COND_STAT_CITIES_OPENED,Cities opened,Открыто городов
+COND_STAT_CONTRACTS_COMPLETED,Contracts completed,Выполнено контрактов
+COND_STAT_COUNTRIES_OPENED,Countries entered,Открыто стран
+COND_STAT_DAILY_CLAIMED,Daily tasks done,Выполнено ежедневных заданий
+COND_STAT_FUEL_PURCHASED_L,"Fuel bought, L","Куплено топлива, л"
+COND_STAT_LITERS_SOLD,"Fuel sold, L","Продано топлива, л"
+COND_STAT_OBJECTS_BUILT,Objects in cities,Объектов в городах
+COND_STAT_PRESTIGES,Companies sold,Продано компаний
+COND_STAT_REPUTATION_EARNED,Legacy earned,Получено Наследия
+COND_STAT_RESEARCH_COMPLETED,Research completed,Завершено исследований
+COND_STAT_UPGRADES_BOUGHT,Upgrades bought,Куплено улучшений
+DEAL_DEBT_PAY,Debt payments per minute,Платежи по долгу в минуту
+COND_STAT_STAFF_HIRED,People hired,Нанято сотрудников
+COND_STAT_CAFE_SERVED,Cafe guests served,Обслужено гостей кафе
+COND_STAT_EVENTS_DECIDED,Events decided,Принято решений в событиях
+COND_STAT_CRUDE_REFINED,"Oil refined, bbl","Переработано нефти, барр."
+COND_STAT_BEST_CAPITALIZATION,"Company worth, $","Стоимость компании, $"
+COND_STAT_BEST_TOTAL_SHARE,Best market share,Лучшая доля рынка
+COND_STAT_CITIES_LED,Cities where you lead,"Городов, где вы лидер"
+COND_STAT_CITY_STATIONS,Stations in cities,АЗС в городах
+COND_STAT_COMPANIES_BOUGHT,Companies bought,Куплено компаний
+COND_STAT_RIVALS_BOUGHT,Rivals bought,Куплено конкурентов
