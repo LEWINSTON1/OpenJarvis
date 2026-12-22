@@ -168,6 +168,26 @@ def gui_command() -> List[str]:
     return [python, "-m", "openjarvis.assistant.app.launcher"]
 
 
+def start_detached(flags: Optional[List[str]] = None) -> None:
+    """Start the app in its own process that outlives this console.
+
+    Leaves the console's job object where allowed, so closing the terminal
+    (or the tool that started it) does not take Jarvis down with it."""
+    command = gui_command() + list(flags or [])
+    if sys.platform != "win32":
+        subprocess.Popen(command, close_fds=True, start_new_session=True)  # noqa: S603
+        return
+    detached, new_group, breakaway = 0x00000008, 0x00000200, 0x01000000
+    try:
+        subprocess.Popen(  # noqa: S603
+            command, close_fds=True, creationflags=detached | new_group | breakaway
+        )
+    except OSError:  # the job does not allow breaking away
+        subprocess.Popen(  # noqa: S603
+            command, close_fds=True, creationflags=detached | new_group
+        )
+
+
 def _quote(parts: List[str]) -> str:
     return subprocess.list2cmdline(parts)
 

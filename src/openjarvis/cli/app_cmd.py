@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 import sys
 
 import click
@@ -43,11 +42,7 @@ def app(
             launcher.open_window(existing["port"], existing["token"])
         click.echo("J.A.R.V.I.S. уже запущен — открываю окно.")
         return
-    command = launcher.gui_command() + flags
-    kwargs = {}
-    if sys.platform == "win32":
-        kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED, NEW_GROUP
-    subprocess.Popen(command, close_fds=True, **kwargs)  # noqa: S603
+    launcher.start_detached(flags)
     click.echo(
         "J.A.R.V.I.S. запускается. Окно откроется само, значок — у часов. "
         "Это окно консоли можно закрыть."
