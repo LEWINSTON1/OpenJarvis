@@ -193,6 +193,44 @@ class VoiceSession:
             )
         return substitute, speed
 
+    def _speech_config(self) -> Any:
+        from openjarvis.core.config import load_config
+
+        config = self._config if self._config is not None else load_config()
+        return getattr(config, "speech", None)
+
+    def get_max_spoken_sentences(self) -> int:
+        """``speech.max_spoken_sentences`` (0 = speak everything)."""
+        try:
+            return int(getattr(self._speech_config(), "max_spoken_sentences", 4))
+        except (TypeError, ValueError):
+            return 4
+
+    def barge_in_transcriber(self) -> Any:
+        """A function that transcribes a short phrase heard while Jarvis
+        talks, or None when ``speech.barge_in`` is off or STT is missing."""
+        speech = self._speech_config()
+        if not bool(getattr(speech, "barge_in", True)):
+            return None
+        if not self._stt_resolved:
+            return None  # never load a model just to listen for «стоп»
+        backend = self._stt_backend
+        if backend is None:
+            return None
+        language = self.get_stt_language()
+
+        def transcribe(wav: bytes) -> str:
+            kwargs: dict[str, Any] = {}
+            if getattr(backend, "supports_hotwords", False) is True:
+                kwargs["hotwords"] = VOICE_HOTWORDS + ", стоп, хватит"
+            with self._stt_lock:
+                result = backend.transcribe(
+                    wav, format="wav", language=language, **kwargs
+                )
+            return getattr(result, "text", "") or ""
+
+        return transcribe
+
     def discard_tts_backend(self) -> None:
         """Forget a backend that failed synthesis and allow the next fallback."""
         self._tts_backend = None
@@ -212,6 +250,15 @@ def read_voice_input(
     ``on_submit`` runs as soon as the prompt returns, before any recording, so
     background speech (break reminders) can stay out of the microphone.
     """
+    from openjarvis.speech.interrupt import SPEECH_STOP
+
+    pending = SPEECH_STOP.take_command()
+    if pending:
+        # Said while Jarvis was talking: «Джарвис, открой стим».
+        console.print(f"[bold]You (voice):[/bold] {_terminal_safe_text(pending)}")
+        if on_submit is not None:
+            on_submit()
+        return pending
     try:
         typed = input(VOICE_PROMPT)
     except (EOFError, KeyboardInterrupt):
@@ -291,8 +338,55 @@ def speak(text: str, console: Any, session: VoiceSession | None = None) -> None:
         console.print(f"[red]Invalid speech config: {_terminal_safe_text(exc)}[/red]")
         return
 
+    from openjarvis.speech.interrupt import SPEECH_STOP, interruptible
+
+    text = _limit_spoken(text, active_session.get_max_spoken_sentences())
     chunks = _split_for_speech(text)
+    transcribe = active_session.barge_in_transcriber()
+    with interruptible(SPEECH_STOP, transcribe=transcribe):
+        _speak_chunks(chunks, console, active_session, play_wav)
+    if SPEECH_STOP.is_set():
+        console.print("[dim]Остановлено.[/dim]")
+
+
+def _limit_spoken(text: str, max_sentences: int) -> str:
+    """Speak only the first sentences of a long reply; all of it is on screen."""
+    if max_sentences <= 0:
+        return text
+    sentences = [s for s in _SENTENCE_BREAK.split(text.strip()) if s]
+    if len(sentences) <= max_sentences:
+        return text
+    return " ".join(sentences[:max_sentences]) + " Остальное — на экране."
+
+
+def _with_stop(play_wav: Any) -> Any:
+    """Pass the stop flag to play_wav when it accepts one."""
+    import inspect
+
+    from openjarvis.speech.interrupt import SPEECH_STOP
+
+    try:
+        accepts = "stop_event" in inspect.signature(play_wav).parameters
+    except (TypeError, ValueError):
+        accepts = False
+    if not accepts:
+        return play_wav
+
+    def play(audio: Any, sample_rate: int = 24000) -> None:
+        play_wav(audio, sample_rate=sample_rate, stop_event=SPEECH_STOP)
+
+    return play
+
+
+def _speak_chunks(
+    chunks: list[str], console: Any, active_session: "VoiceSession", play_wav: Any
+) -> None:
+    from openjarvis.speech.interrupt import SPEECH_STOP
+
+    play_wav = _with_stop(play_wav)
     while (backend := active_session.get_tts_backend()) is not None:
+        if SPEECH_STOP.is_set():
+            return
         try:
             synth_kwargs = active_session.synth_kwargs_for(backend, console)
             # Only the first chunk decides whether this backend works; once it
@@ -383,8 +477,12 @@ def _play_pipelined(
         producer.start()
 
     try:
+        from openjarvis.speech.interrupt import SPEECH_STOP
+
         result = first
         for remaining in range(len(rest), -1, -1):
+            if SPEECH_STOP.is_set():
+                return
             if isinstance(result, Exception):
                 console.print(
                     f"[dim yellow]Voice playback stopped: "
@@ -395,6 +493,8 @@ def _play_pipelined(
                 play_wav(result.audio, sample_rate=result.sample_rate)
             if remaining:
                 while True:
+                    if SPEECH_STOP.is_set():
+                        return
                     try:
                         result = results.get(timeout=0.05)
                     except queue.Empty:

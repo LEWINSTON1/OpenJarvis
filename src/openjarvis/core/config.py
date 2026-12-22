@@ -1666,6 +1666,13 @@ class SpeechConfig:
     tts_backend: str = "kokoro"  # kokoro, openai_tts, cartesia, elevenlabs, fish_audio
     voice_id: str = "bm_george"
     voice_speed: float = 1.0
+    # Long replies: speak only the first sentences, the rest stays on screen
+    # (0 = speak everything).
+    max_spoken_sentences: int = 4
+    # Say «стоп» / «хватит» (or «Джарвис, …») while Jarvis talks to stop him.
+    barge_in: bool = True
+    # System-wide hotkey that stops speech, e.g. from inside a game.
+    stop_hotkey: str = "ctrl+alt+s"
 
 
 @dataclass(slots=True)

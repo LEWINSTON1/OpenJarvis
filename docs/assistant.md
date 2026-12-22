@@ -338,3 +338,16 @@ jarvis assistant telegram disconnect   # forgets the session on this computer
 To end the session on Telegram's side as well: Settings → Devices → end
 the "Jarvis" session. Broadcast channels, bots and muted chats are not
 reported; set `assistant.telegram_include_bots = true` to include bots.
+
+## Stopping Jarvis while he talks
+
+- Say «стоп», «хватит», «замолчи» (or «Джарвис, …» with a new command, which
+  then runs at once). The microphone is checked only while Jarvis speaks, and
+  only a short phrase that is a stop word counts, so his own voice from
+  speakers does not stop him.
+- Press any key in the Jarvis window.
+- Press **Ctrl+Alt+S** anywhere, e.g. inside a game (`speech.stop_hotkey`).
+
+Long replies: only the first `speech.max_spoken_sentences` (4) are spoken, the
+full text stays on screen. `speech.barge_in = false` turns off listening for
+«стоп».

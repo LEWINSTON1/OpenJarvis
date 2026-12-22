@@ -92,6 +92,10 @@ ASSISTANT_NOTE = (
     "что не можешь, и не объясняй, как сделать это вручную. Коротко попроси "
     "повторить проще, например: «открой стим», «громкость 50», «пауза», "
     "«следующий трек», «найди на ютубе ...»."
+    " Твои ответы озвучиваются голосом, поэтому отвечай коротко: одно–три "
+    "предложения, если пользователь не просит подробностей. Без списков, "
+    "таблиц и markdown. Держись как Джарвис из фильмов: вежливо, спокойно, "
+    "с лёгкой иронией, можешь обращаться к пользователю «сэр»."
 )
 
 @click.command()
@@ -365,11 +369,20 @@ def chat(
         # Overlap model loading with the user's first utterance instead of
         # paying for it inside the first turn.
         voice_session.warm_up()
+    stop_hint = ""
+    if voice_session is not None:
+        from openjarvis.speech.interrupt import start_global_hotkey
+
+        hotkey = getattr(config.speech, "stop_hotkey", "") or ""
+        if hotkey and start_global_hotkey(hotkey):
+            stop_hint = f", {hotkey.upper()} from anywhere"
 
     # Print banner
     voice_hint = (
         "  [magenta]Voice mode ON[/magenta] — type normally, or press Enter "
         "to speak; silence stops recording.\n"
+        "  [magenta]Stop talking:[/magenta] say «стоп», press any key"
+        f"{stop_hint}.\n"
         if voice_mode
         else ""
     )

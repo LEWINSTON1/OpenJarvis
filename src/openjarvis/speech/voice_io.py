@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import io
+import time
 import wave
 from pathlib import Path
+from typing import Any
 
 _SAMPLE_RATE = 16000
 _CHANNELS = 1
@@ -114,7 +116,7 @@ def play_audio_file(path: str | Path) -> None:
         sd.stop()
 
 
-def play_wav(audio: bytes, sample_rate: int = 24000) -> None:
+def play_wav(audio: bytes, sample_rate: int = 24000, stop_event: Any = None) -> None:
     """Play raw WAV bytes through the default output device.
 
     If the bytes are a valid WAV file, sample rate is read from the header;
@@ -144,7 +146,22 @@ def play_wav(audio: bytes, sample_rate: int = 24000) -> None:
         sr = sample_rate
 
     sd.play(data, sr)
-    sd.wait()
+    if stop_event is None:
+        sd.wait()
+        return
+    # Poll instead of sd.wait() so a stop request cuts the sentence short.
+    duration = len(data) / float(sr or 1)
+    deadline = time.monotonic() + duration + 1.0
+    while time.monotonic() < deadline:
+        if stop_event.is_set():
+            sd.stop()
+            return
+        try:
+            if not sd.get_stream().active:
+                return
+        except Exception:  # noqa: BLE001 - stream already gone
+            return
+        time.sleep(0.03)
 
 
 __all__ = ["play_audio_file", "play_wav", "record_until_silence"]
