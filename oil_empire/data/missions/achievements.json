@@ -1,286 +1,335 @@
 {
-  "_comment": "Long-term achievements: unlock automatically, reward claimed once. Same condition types as missions.",
-  "achievements": [
-    {
-      "id": "a_rev_10k",
-      "title_key": "ACH_REV_10K",
-      "condition": {
-        "type": "stat",
-        "stat": "lifetime_revenue",
-        "target": 10000
-      },
-      "reward": {
-        "cash": 250
-      }
-    },
-    {
-      "id": "a_rev_100k",
-      "title_key": "ACH_REV_100K",
-      "condition": {
-        "type": "stat",
-        "stat": "lifetime_revenue",
-        "target": 100000
-      },
-      "reward": {
-        "cash": 2500
-      }
-    },
-    {
-      "id": "a_rev_1m",
-      "title_key": "ACH_REV_1M",
-      "condition": {
-        "type": "stat",
-        "stat": "lifetime_revenue",
-        "target": 1000000
-      },
-      "reward": {
-        "cash": 20000
-      }
-    },
-    {
-      "id": "a_cust_1k",
-      "title_key": "ACH_CUST_1K",
-      "condition": {
-        "type": "stat",
-        "stat": "customers_served",
-        "target": 1000
-      },
-      "reward": {
-        "cash": 300
-      }
-    },
-    {
-      "id": "a_cust_10k",
-      "title_key": "ACH_CUST_10K",
-      "condition": {
-        "type": "stat",
-        "stat": "customers_served",
-        "target": 10000
-      },
-      "reward": {
-        "cash": 3000
-      }
-    },
-    {
-      "id": "a_liters_100k",
-      "title_key": "ACH_LITERS_100K",
-      "condition": {
-        "type": "stat",
-        "stat": "liters_sold",
-        "target": 100000
-      },
-      "reward": {
-        "cash": 2000
-      }
-    },
-    {
-      "id": "a_stage_2",
-      "title_key": "ACH_STAGE_2",
-      "condition": {
-        "type": "stage",
-        "target": 2
-      },
-      "reward": {
-        "cash": 500
-      }
-    },
-    {
-      "id": "a_station_1",
-      "title_key": "ACH_STATION_1",
-      "condition": {
-        "type": "stations_owned",
-        "target": 1
-      },
-      "reward": {
-        "cash": 400
-      }
-    },
-    {
-      "id": "a_station_3",
-      "title_key": "ACH_STATION_3",
-      "condition": {
-        "type": "stations_owned",
-        "target": 3
-      },
-      "reward": {
-        "cash": 5000
-      }
-    },
-    {
-      "id": "a_upgrades_50",
-      "title_key": "ACH_UPGRADES_50",
-      "condition": {
-        "type": "stat",
-        "stat": "upgrades_bought",
-        "target": 50
-      },
-      "reward": {
-        "cash": 1500
-      }
-    },
-    {
-      "id": "a_daily_10",
-      "title_key": "ACH_DAILY_10",
-      "condition": {
-        "type": "stat",
-        "stat": "daily_claimed",
-        "target": 10
-      },
-      "reward": {
-        "cash": 1000
-      }
-    },
-    {
-      "id": "a_stage_3",
-      "title_key": "ACH_STAGE_3",
-      "condition": {
-        "type": "stage",
-        "target": 3
-      },
-      "reward": {
-        "cash": 3000
-      }
-    },
-    {
-      "id": "a_well_1",
-      "title_key": "ACH_WELL_1",
-      "condition": {
-        "type": "stat",
-        "stat": "wells_drilled",
-        "target": 1
-      },
-      "reward": {
-        "cash": 1500
-      }
-    },
-    {
-      "id": "a_wells_10",
-      "title_key": "ACH_WELLS_10",
-      "condition": {
-        "type": "stat",
-        "stat": "wells_drilled",
-        "target": 10
-      },
-      "reward": {
-        "cash": 20000
-      }
-    },
-    {
-      "id": "a_crude_10k",
-      "title_key": "ACH_CRUDE_10K",
-      "condition": {
-        "type": "stat",
-        "stat": "crude_produced",
-        "target": 10000
-      },
-      "reward": {
-        "cash": 10000
-      }
-    },
-    {
-      "id": "a_stage_4",
-      "title_key": "ACH_STAGE_4",
-      "condition": {
-        "type": "stage",
-        "target": 4
-      },
-      "reward": {
-        "cash": 10000
-      }
-    },
-    {
-      "id": "a_refined_100k",
-      "title_key": "ACH_REFINED_100K",
-      "condition": {
-        "type": "stat",
-        "stat": "gasoline_produced_l",
-        "target": 100000
-      },
-      "reward": {
-        "cash": 15000
-      }
-    },
-    {
-      "id": "a_stage_5",
-      "title_key": "ACH_STAGE_5",
-      "condition": {
-        "type": "stage",
-        "target": 5
-      },
-      "reward": {
-        "cash": 25000
-      }
-    },
-    {
-      "id": "a_delivered_100k",
-      "title_key": "ACH_DELIVERED_100K",
-      "condition": {
-        "type": "stat",
-        "stat": "liters_delivered",
-        "target": 100000
-      },
-      "reward": {
-        "cash": 30000
-      }
-    },
-    {
-      "id": "a_contracts_10",
-      "title_key": "ACH_CONTRACTS_10",
-      "condition": {
-        "type": "stat",
-        "stat": "contracts_completed",
-        "target": 10
-      },
-      "reward": {
-        "cash": 50000
-      }
-    },
-    {
-      "id": "a_research_5",
-      "title_key": "ACH_RESEARCH_5",
-      "condition": {
-        "type": "stat",
-        "stat": "research_completed",
-        "target": 5
-      },
-      "reward": {
-        "cash": 50000
-      }
-    },
-    {
-      "id": "a_stage_6",
-      "title_key": "ACH_STAGE_6",
-      "condition": {
-        "type": "stage",
-        "target": 6
-      },
-      "reward": {
-        "cash": 100000
-      }
-    },
-    {
-      "id": "a_prestige_1",
-      "title_key": "ACH_PRESTIGE_1",
-      "condition": {
-        "type": "stat",
-        "stat": "prestiges",
-        "target": 1
-      },
-      "reward": {
-        "cash": 5000
-      }
-    },
-    {
-      "id": "a_reputation_50",
-      "title_key": "ACH_REPUTATION_50",
-      "condition": {
-        "type": "stat",
-        "stat": "reputation_earned",
-        "target": 50
-      },
-      "reward": {
-        "cash": 20000
-      }
-    }
-  ]
+ "_comment": "Long-term achievements: unlock automatically, reward claimed once. Same condition types as missions. reward: cash, xp, tokens and 'bonus' (a permanent modifier, see Bonuses). 'goal': shown among the long-term goals.",
+ "achievements": [
+  {
+   "id": "a_first_customer",
+   "title_key": "ACH_FIRST_CUSTOMER",
+   "condition": { "type": "stat", "target": 1, "stat": "customers_served" },
+   "reward": { "cash": 20, "xp": 5 }
+  },
+  {
+   "id": "a_rev_1k",
+   "title_key": "ACH_REV_1K",
+   "condition": { "type": "stat", "target": 1000, "stat": "lifetime_revenue" },
+   "reward": { "cash": 60, "xp": 10 }
+  },
+  {
+   "id": "a_liters_1k",
+   "title_key": "ACH_LITERS_1K",
+   "condition": { "type": "stat", "target": 1000, "stat": "liters_sold" },
+   "reward": { "cash": 60, "xp": 10 }
+  },
+  {
+   "id": "a_rev_10k",
+   "title_key": "ACH_REV_10K",
+   "condition": { "type": "stat", "stat": "lifetime_revenue", "target": 10000 },
+   "reward": { "cash": 250, "xp": 20 }
+  },
+  {
+   "id": "a_rev_100k",
+   "title_key": "ACH_REV_100K",
+   "condition": { "type": "stat", "stat": "lifetime_revenue", "target": 100000 },
+   "reward": { "cash": 2500, "xp": 20 }
+  },
+  {
+   "id": "a_rev_1m",
+   "title_key": "ACH_REV_1M",
+   "condition": { "type": "stat", "stat": "lifetime_revenue", "target": 1000000 },
+   "reward": { "cash": 20000, "xp": 20 }
+  },
+  {
+   "id": "a_cust_1k",
+   "title_key": "ACH_CUST_1K",
+   "condition": { "type": "stat", "stat": "customers_served", "target": 1000 },
+   "reward": { "cash": 300, "xp": 20 }
+  },
+  {
+   "id": "a_cust_10k",
+   "title_key": "ACH_CUST_10K",
+   "condition": { "type": "stat", "stat": "customers_served", "target": 10000 },
+   "reward": { "cash": 3000, "xp": 20 }
+  },
+  {
+   "id": "a_liters_100k",
+   "title_key": "ACH_LITERS_100K",
+   "condition": { "type": "stat", "stat": "liters_sold", "target": 100000 },
+   "reward": { "cash": 2000, "xp": 20 }
+  },
+  {
+   "id": "a_stage_2",
+   "title_key": "ACH_STAGE_2",
+   "condition": { "type": "stage", "target": 2 },
+   "reward": { "cash": 500, "xp": 20 }
+  },
+  {
+   "id": "a_station_1",
+   "title_key": "ACH_STATION_1",
+   "condition": { "type": "stations_owned", "target": 1 },
+   "reward": { "cash": 400, "xp": 20 }
+  },
+  {
+   "id": "a_station_3",
+   "title_key": "ACH_STATION_3",
+   "condition": { "type": "stations_owned", "target": 3 },
+   "reward": { "cash": 5000, "xp": 20 }
+  },
+  {
+   "id": "a_upgrades_50",
+   "title_key": "ACH_UPGRADES_50",
+   "condition": { "type": "stat", "stat": "upgrades_bought", "target": 50 },
+   "reward": { "cash": 1500, "xp": 20 }
+  },
+  {
+   "id": "a_daily_10",
+   "title_key": "ACH_DAILY_10",
+   "condition": { "type": "stat", "stat": "daily_claimed", "target": 10 },
+   "reward": { "cash": 1000, "xp": 20 }
+  },
+  {
+   "id": "a_stage_3",
+   "title_key": "ACH_STAGE_3",
+   "condition": { "type": "stage", "target": 3 },
+   "reward": { "cash": 3000, "xp": 20 }
+  },
+  {
+   "id": "a_well_1",
+   "title_key": "ACH_WELL_1",
+   "condition": { "type": "stat", "stat": "wells_drilled", "target": 1 },
+   "reward": { "cash": 1500, "xp": 20 }
+  },
+  {
+   "id": "a_wells_10",
+   "title_key": "ACH_WELLS_10",
+   "condition": { "type": "stat", "stat": "wells_drilled", "target": 10 },
+   "reward": { "cash": 20000, "xp": 20 }
+  },
+  {
+   "id": "a_crude_10k",
+   "title_key": "ACH_CRUDE_10K",
+   "condition": { "type": "stat", "stat": "crude_produced", "target": 10000 },
+   "reward": { "cash": 10000, "xp": 20 }
+  },
+  {
+   "id": "a_stage_4",
+   "title_key": "ACH_STAGE_4",
+   "condition": { "type": "stage", "target": 4 },
+   "reward": { "cash": 10000, "xp": 20 }
+  },
+  {
+   "id": "a_refined_100k",
+   "title_key": "ACH_REFINED_100K",
+   "condition": { "type": "stat", "stat": "gasoline_produced_l", "target": 100000 },
+   "reward": { "cash": 15000, "xp": 20 }
+  },
+  {
+   "id": "a_stage_5",
+   "title_key": "ACH_STAGE_5",
+   "condition": { "type": "stage", "target": 5 },
+   "reward": { "cash": 25000, "xp": 20 }
+  },
+  {
+   "id": "a_delivered_100k",
+   "title_key": "ACH_DELIVERED_100K",
+   "condition": { "type": "stat", "stat": "liters_delivered", "target": 100000 },
+   "reward": { "cash": 30000, "xp": 20 }
+  },
+  {
+   "id": "a_contracts_10",
+   "title_key": "ACH_CONTRACTS_10",
+   "condition": { "type": "stat", "stat": "contracts_completed", "target": 10 },
+   "reward": { "cash": 50000, "xp": 20 }
+  },
+  {
+   "id": "a_research_5",
+   "title_key": "ACH_RESEARCH_5",
+   "condition": { "type": "stat", "stat": "research_completed", "target": 5 },
+   "reward": { "cash": 50000, "xp": 20 }
+  },
+  {
+   "id": "a_stage_6",
+   "title_key": "ACH_STAGE_6",
+   "condition": { "type": "stage", "target": 6 },
+   "reward": { "cash": 100000, "xp": 20 }
+  },
+  {
+   "id": "a_prestige_1",
+   "title_key": "ACH_PRESTIGE_1",
+   "condition": { "type": "stat", "stat": "prestiges", "target": 1 },
+   "reward": { "cash": 5000, "xp": 20 }
+  },
+  {
+   "id": "a_reputation_50",
+   "title_key": "ACH_REPUTATION_50",
+   "condition": { "type": "stat", "stat": "reputation_earned", "target": 50 },
+   "reward": { "cash": 20000, "xp": 20 }
+  },
+  {
+   "id": "a_staff_1",
+   "title_key": "ACH_STAFF_1",
+   "condition": { "type": "stat", "target": 1, "stat": "staff_hired" },
+   "reward": { "cash": 200, "xp": 15 }
+  },
+  {
+   "id": "a_cafe_1",
+   "title_key": "ACH_CAFE_1",
+   "condition": { "type": "stat", "target": 1, "stat": "cafes_opened" },
+   "reward": { "cash": 500, "xp": 20 }
+  },
+  {
+   "id": "a_cafe_1k",
+   "title_key": "ACH_CAFE_1K",
+   "condition": { "type": "stat", "target": 1000, "stat": "cafe_served" },
+   "reward": { "cash": 2500, "xp": 30 }
+  },
+  {
+   "id": "a_profit_1m",
+   "title_key": "ACH_PROFIT_1M",
+   "condition": { "type": "stat", "target": 1000000, "stat": "lifetime_profit" },
+   "reward": { "cash": 25000, "xp": 50, "tokens": 1 }
+  },
+  {
+   "id": "a_city_1",
+   "title_key": "ACH_CITY_1",
+   "condition": { "type": "stat", "target": 1, "stat": "cities_opened" },
+   "reward": { "cash": 2000, "xp": 30 }
+  },
+  {
+   "id": "a_level_10",
+   "title_key": "ACH_LEVEL_10",
+   "condition": { "type": "level", "target": 10 },
+   "reward": { "cash": 5000, "xp": 0, "tokens": 1 }
+  },
+  {
+   "id": "a_level_20",
+   "title_key": "ACH_LEVEL_20",
+   "condition": { "type": "level", "target": 20 },
+   "reward": { "cash": 60000, "xp": 0, "tokens": 2 }
+  },
+  {
+   "id": "a_events_10",
+   "title_key": "ACH_EVENTS_10",
+   "condition": { "type": "stat", "target": 10, "stat": "events_decided" },
+   "reward": { "cash": 3000, "xp": 30, "tokens": 1 }
+  },
+  {
+   "id": "g_refinery",
+   "title_key": "GOAL_REFINERY",
+   "condition": { "type": "stat", "target": 1, "stat": "crude_refined" },
+   "reward": {
+    "cash": 15000,
+    "xp": 60,
+    "tokens": 1,
+    "bonus": { "stat": "refinery_capacity", "value": 0.05 }
+   },
+   "goal": true
+  },
+  {
+   "id": "g_stations_10",
+   "title_key": "GOAL_STATIONS_10",
+   "condition": { "type": "stat", "target": 10, "stat": "city_stations" },
+   "reward": {
+    "cash": 80000,
+    "xp": 120,
+    "tokens": 2,
+    "bonus": { "stat": "demand", "value": 0.05 }
+   },
+   "goal": true
+  },
+  {
+   "id": "g_cities_5",
+   "title_key": "GOAL_CITIES_5",
+   "condition": { "type": "stat", "target": 5, "stat": "cities_opened" },
+   "reward": {
+    "cash": 100000,
+    "xp": 120,
+    "tokens": 2,
+    "bonus": { "stat": "city_income", "value": 0.05 }
+   },
+   "goal": true
+  },
+  {
+   "id": "g_company_1",
+   "title_key": "GOAL_COMPANY_1",
+   "condition": { "type": "stat", "target": 1, "stat": "companies_bought" },
+   "reward": {
+    "cash": 20000,
+    "xp": 60,
+    "tokens": 1,
+    "bonus": { "stat": "contract_price", "value": 0.05 }
+   },
+   "goal": true
+  },
+  {
+   "id": "g_leader",
+   "title_key": "GOAL_LEADER",
+   "condition": { "type": "stat", "target": 1, "stat": "cities_led" },
+   "reward": {
+    "cash": 40000,
+    "xp": 80,
+    "tokens": 1,
+    "bonus": { "stat": "city_income", "value": 0.05 }
+   },
+   "goal": true
+  },
+  {
+   "id": "g_share_25",
+   "title_key": "GOAL_SHARE_25",
+   "condition": { "type": "stat", "target": 0.25, "stat": "best_total_share" },
+   "reward": {
+    "cash": 150000,
+    "xp": 150,
+    "tokens": 2,
+    "bonus": { "stat": "revenue", "value": 0.05 }
+   },
+   "goal": true
+  },
+  {
+   "id": "g_rival",
+   "title_key": "GOAL_RIVAL",
+   "condition": { "type": "stat", "target": 1, "stat": "rivals_bought" },
+   "reward": {
+    "cash": 300000,
+    "xp": 200,
+    "tokens": 3,
+    "bonus": { "stat": "demand", "value": 0.05 }
+   },
+   "goal": true
+  },
+  {
+   "id": "g_international",
+   "title_key": "GOAL_INTERNATIONAL",
+   "condition": { "type": "stat", "target": 1, "stat": "countries_opened" },
+   "reward": {
+    "cash": 250000,
+    "xp": 200,
+    "tokens": 2,
+    "bonus": { "stat": "revenue", "value": 0.05 }
+   },
+   "goal": true
+  },
+  {
+   "id": "g_network",
+   "title_key": "GOAL_NETWORK",
+   "condition": { "type": "stat", "target": 3, "stat": "countries_opened" },
+   "reward": {
+    "cash": 1500000,
+    "xp": 400,
+    "tokens": 4,
+    "bonus": { "stat": "city_income", "value": 0.1 }
+   },
+   "goal": true
+  },
+  {
+   "id": "g_billion",
+   "title_key": "GOAL_BILLION",
+   "condition": { "type": "stat", "target": 1000000000.0, "stat": "best_capitalization" },
+   "reward": {
+    "cash": 20000000,
+    "xp": 1000,
+    "tokens": 5,
+    "bonus": { "stat": "revenue", "value": 0.15 }
+   },
+   "goal": true
+  }
+ ]
 }

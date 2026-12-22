@@ -23,18 +23,33 @@ static func profit(quantity: float, selling_price: float, unit_cost: float) -> f
 
 
 static func tank_capacity(state: GameState, cfg: GameConfig) -> float:
-	return cfg.num("base_tank_capacity_l") + Upgrades.effect_total(state, cfg, "tank_capacity_bonus_l")
+	return (cfg.num("base_tank_capacity_l") + Upgrades.effect_total(state, cfg, "tank_capacity_bonus_l")) * (1.0 + cfg.mod("storage"))
 
 
 ## production = base * level multiplier (1 + sum of percentage bonuses).
 static func pump_rate(state: GameState, cfg: GameConfig) -> float:
-	return cfg.num("base_pump_rate_lps") * (1.0 + Upgrades.effect_total(state, cfg, "pump_rate_bonus"))
+	return cfg.num("base_pump_rate_lps") * (1.0 + Upgrades.effect_total(state, cfg, "pump_rate_bonus")) * maxf(0.1, 1.0 + cfg.mod("service_speed"))
+
+
+## Seconds a car needs besides pumping (pulling in, paying).
+static func service_overhead(state: GameState, cfg: GameConfig) -> float:
+	return maxf(0.2, cfg.num("service_overhead_s") - Upgrades.effect_total(state, cfg, "overhead_cut_s"))
+
+
+## Average seconds per car at the garage pump.
+static func service_time(state: GameState, cfg: GameConfig) -> float:
+	return service_overhead(state, cfg) + average_demand(cfg) / pump_rate(state, cfg)
+
+
+## Cars that can wait at the garage.
+static func queue_max(state: GameState, cfg: GameConfig) -> int:
+	return int(cfg.num("queue_max") + Upgrades.effect_total(state, cfg, "queue_bonus"))
 
 
 ## Seconds between customer arrivals: base interval / (1 + traffic bonus).
 static func arrival_interval(state: GameState, cfg: GameConfig) -> float:
 	return cfg.num("customer_interval_s") / (1.0 + Upgrades.effect_total(state, cfg, "arrival_rate_bonus")) \
-		/ maxf(0.05, 1.0 + cfg.mod("demand"))
+		/ maxf(0.05, 1.0 + cfg.mod("demand")) / (1.0 + cfg.mod("garage_traffic"))
 
 
 static func average_demand(cfg: GameConfig) -> float:
@@ -141,7 +156,7 @@ static func sanitize(state: GameState, cfg: GameConfig) -> void:
 	# Capacity depends on upgrade levels, so clamp fuel after fixing levels.
 	state.fuel_l = minf(state.fuel_l, tank_capacity(state, cfg))
 	var queue: Array = state.sim.get("queue", [])
-	var max_queue := int(cfg.num("queue_max"))
+	var max_queue := queue_max(state, cfg)
 	while queue.size() > max_queue:
 		queue.pop_back()
 

@@ -13,14 +13,18 @@ extends RefCounted
 
 ## Step used to credit the oil industry offline (8 h = 480 steps).
 const INDUSTRY_STEP_S := 60.0
-## Industry stats copied from the offline scratch run (the shared totals,
-## e.g. lifetime_revenue, are applied from the result totals).
-const INDUSTRY_STATS: Array[String] = [
-	"crude_produced", "crude_sold", "crude_refined", "gasoline_produced_l", "diesel_produced_l", "industry_revenue",
-	"liters_delivered", "deliveries", "contracts_completed", "contracts_expired", "contract_revenue",
+## Statistics of the scratch run that are applied from the result totals;
+## all others are copied as they are.
+const TOTALS: Array[String] = [
+	"lifetime_revenue", "lifetime_profit", "operating_costs", "liters_sold", "customers_served",
+	"fuel_purchased_l", "fuel_purchase_spent", "station_revenue",
 ]
+## Cities change slowly and are the most work, so they take longer steps.
+const CITY_STEP_S := 300.0
 ## Step used when trucks are involved (8 h = 2,880 steps).
 const LOGISTICS_STEP_S := 10.0
+## State blocks of the 1.0 systems that run while the game is closed.
+const EMPIRE_BLOCKS: Array[String] = ["personnel", "cafe", "sites", "cities", "finance", "brand"]
 const R_NONE := "none"          # nothing to apply (too short / no time)
 const R_CLOCK_BACK := "clock_back"
 
@@ -63,9 +67,12 @@ static func mark_active(state: GameState, now_unix: int) -> void:
 static func compute(state: GameState, cfg: GameConfig, seconds: float) -> Dictionary:
 	var saved := cfg.mods.duplicate()
 	var t := clampf(seconds if is_finite(seconds) else 0.0, 0.0, max_seconds(cfg))
-	var mods := saved.duplicate()
-	mods.merge(Market.average_modifiers(state, cfg, t), true)
-	cfg.set_modifiers(mods)
+	if cfg.empire.is_empty():
+		var mods := saved.duplicate()
+		mods.merge(Market.average_modifiers(state, cfg, t), true)
+		cfg.set_modifiers(mods)
+	else:
+		cfg.set_modifiers(Bonuses.collect(state, cfg, t))
 	var result := _compute(state, cfg, seconds)
 	cfg.set_modifiers(saved)
 	return result
@@ -77,6 +84,8 @@ static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dicti
 		"fuel_bought_l": 0.0, "fuel_cost": 0.0, "wages": 0.0, "operating_costs": 0.0,
 		"customers_served": 0.0, "customers_lost": 0.0, "net_cash": 0.0,
 		"garage": {}, "stations": [], "station_revenue": 0.0, "industry": {},
+		"cafe_revenue": 0.0, "site_revenue": 0.0, "city_revenue": 0.0, "industry_revenue": 0.0, "salaries": 0.0,
+		"deliveries": 0.0, "contracts": 0.0, "dividends": 0.0, "problems": [],
 	}
 	var cap := max_seconds(cfg)
 	var t := clampf(seconds if is_finite(seconds) else 0.0, 0.0, cap)
@@ -89,7 +98,7 @@ static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dicti
 	# Garage
 	var demand := Economy.average_demand(cfg)
 	var interval := Economy.arrival_interval(state, cfg)
-	var service := cfg.num("service_overhead_s") + demand / Economy.pump_rate(state, cfg)
+	var service := Economy.service_time(state, cfg)
 	var lps := demand / maxf(interval, service)
 	var hired := Staff.is_hired(state, cfg)
 	var g := two_phase(state.cash, state.fuel_l, lps, retail, wholesale,
@@ -134,8 +143,10 @@ static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dicti
 
 	# Oil industry (and, with trucks, stations + fleet): the same step
 	# functions as live play on a scratch copy. Industry alone is linear
-	# within a step (one-minute steps); trucks need shorter ones.
-	if stepped or (not cfg.industry.is_empty() and _industry_active(state)):
+	# within a step (one-minute steps); trucks need shorter ones. Staff, cafe,
+	# service area, cities and loans (1.0) run along in one-minute steps.
+	var empire := not cfg.empire.is_empty()
+	if empire or stepped or (not cfg.industry.is_empty() and _industry_active(state)):
 		var scratch := GameState.new()
 		scratch.cash = cash
 		scratch.stage = state.stage
@@ -143,8 +154,19 @@ static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dicti
 		scratch.logistics = state.logistics.duplicate(true)
 		if stepped:
 			scratch.stations.assign(state.stations.duplicate(true))
+		if empire:
+			scratch.upgrade_levels = state.upgrade_levels
+			scratch.fuel_l = g["fuel_end"]
+			scratch.player = state.player
+			scratch.companies = state.companies
+			scratch.market = state.market
+			scratch.world = {"t": Clockwork.now(state), "speed": state.world["speed"], "events": Events.empty()}
+			for key in EMPIRE_BLOCKS:
+				scratch.set(key, state.get(key).duplicate(true))
 		var step_s := LOGISTICS_STEP_S if stepped else INDUSTRY_STEP_S
 		var left := t
+		var biz := 0.0
+		var city := 0.0
 		while left > Economy.EPS:
 			var dt := minf(step_s, left)
 			if stepped:
@@ -153,6 +175,15 @@ static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dicti
 			if stepped:
 				Logistics.step(scratch, cfg, dt)
 			left -= dt
+			if empire:
+				biz += dt
+				city += dt
+				if biz >= INDUSTRY_STEP_S - Economy.EPS or left <= Economy.EPS:
+					Business.step(scratch, cfg, biz, false)
+					biz = 0.0
+				if city >= CITY_STEP_S - Economy.EPS or left <= Economy.EPS:
+					Cities.step(scratch, cfg, city)
+					city = 0.0
 		scratch.logistics["events"] = []
 		result["industry"] = {"state": scratch.industry, "logistics": scratch.logistics,
 			"stations": scratch.stations if stepped else [], "stats": scratch.stats}
@@ -164,10 +195,40 @@ static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dicti
 		result["fuel_bought_l"] += scratch.stat("fuel_purchased_l")
 		result["station_revenue"] += scratch.stat("station_revenue")
 		cash = scratch.cash
+		if empire:
+			result["empire"] = {}
+			for key in EMPIRE_BLOCKS:
+				result["empire"][key] = scratch.get(key)
+			for key in ["cafe_revenue", "site_revenue", "city_revenue", "industry_revenue", "deliveries", "dividends"]:
+				result[key] = scratch.stat(key)
+			result["contracts"] = scratch.stat("contracts_completed")
+			result["salaries"] = scratch.stat("salaries_paid")
+			result["problems"] = _problems(state, cfg, scratch, g)
 
 	result["fuel_cost"] = result["fuel_bought_l"] * wholesale
 	result["net_cash"] = cash - state.cash
 	return result
+
+
+## What went wrong meanwhile: translation keys for the summary.
+static func _problems(state: GameState, cfg: GameConfig, scratch: GameState, g: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if g["fuel_end"] < 1.0:
+		out.append("OFF_PROBLEM_FUEL")
+	for st in scratch.stations:
+		if st.get("status", "ok") != Stations.STATUS_OK and not "OFF_PROBLEM_STATION" in out:
+			out.append("OFF_PROBLEM_STATION")
+	if Cafe.level(state) > 0 and Cafe.menu(scratch, cfg).any(func(p: Dictionary) -> bool: return not Cafe.in_stock(scratch, p)):
+		out.append("OFF_PROBLEM_CAFE")
+	if Personnel.list(scratch).any(func(p: Dictionary) -> bool: return not p["paid"]):
+		out.append("OFF_PROBLEM_UNPAID")
+	if Finance.loans(scratch).any(func(l: Dictionary) -> bool: return l["late"]):
+		out.append("OFF_PROBLEM_LOAN")
+	if scratch.stat("contracts_expired") > 0.0:
+		out.append("OFF_PROBLEM_CONTRACT")
+	if float(scratch.brand["clean"]) < 0.35:
+		out.append("OFF_PROBLEM_DIRTY")
+	return out
 
 
 static func _industry_active(state: GameState) -> bool:
@@ -238,8 +299,11 @@ static func apply(state: GameState, cfg: GameConfig, r: Dictionary, multiplier: 
 			state.logistics = ind["logistics"]
 		if not ind.get("stations", []).is_empty():
 			state.stations.assign(ind["stations"])
-		for key in INDUSTRY_STATS:
-			state.add_stat(key, float(ind["stats"].get(key, 0.0)))
+		for key in ind["stats"]:
+			if not key in TOTALS:
+				state.add_stat(key, float(ind["stats"][key]))
+	for key in r.get("empire", {}):
+		state.set(key, r["empire"][key])
 	state.add_stat("lifetime_revenue", float(r["revenue"]) + bonus)
 	state.add_stat("lifetime_profit", float(r["profit"]) + bonus)
 	state.add_stat("liters_sold", float(r["liters_sold"]))
@@ -251,6 +315,10 @@ static func apply(state: GameState, cfg: GameConfig, r: Dictionary, multiplier: 
 	state.add_stat("offline_seconds", float(r["seconds"]))
 	Research.advance(state, cfg, float(r["seconds"]))
 	Market.advance(state, cfg, float(r["seconds"]))
+	if not cfg.empire.is_empty():
+		Clockwork.advance(state, cfg, float(r["seconds"]))
+		Events.skip(state, float(r["seconds"]))
+		Companies.advance(state, cfg, float(r["seconds"]))
 	# Cars that were waiting at the garage have long gone.
 	state.sim["queue"] = []
 	state.sim["serving"] = {}

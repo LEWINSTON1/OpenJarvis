@@ -57,7 +57,8 @@ static func pumps(cfg: GameConfig, station: Dictionary, override: Dictionary = {
 
 
 static func pump_rate(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
-	return float(type_def(cfg, station).get("pump_rate_lps", 1.0)) * (1.0 + effect(cfg, station, "pump_rate_bonus", override))
+	return float(type_def(cfg, station).get("pump_rate_lps", 1.0)) * (1.0 + effect(cfg, station, "pump_rate_bonus", override)) \
+		* maxf(0.1, 1.0 + cfg.mod("service_speed"))
 
 
 static func arrival_interval(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
@@ -67,7 +68,7 @@ static func arrival_interval(cfg: GameConfig, station: Dictionary, override: Dic
 
 
 static func tank_capacity(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
-	return float(type_def(cfg, station).get("tank_capacity_l", 0.0)) * (1.0 + effect(cfg, station, "tank_capacity_bonus", override))
+	return float(type_def(cfg, station).get("tank_capacity_l", 0.0)) * (1.0 + effect(cfg, station, "tank_capacity_bonus", override) + cfg.mod("storage"))
 
 
 static func service_time(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
@@ -86,7 +87,7 @@ static func operating_cost_per_second(cfg: GameConfig, station: Dictionary, over
 	var t := type_def(cfg, station)
 	return (float(t.get("operating_cost_per_min", 0.0))
 		+ float(t.get("operating_cost_per_pump_min", 0.0)) * pumps(cfg, station, override)) / 60.0 \
-		* maxf(0.0, 1.0 - cfg.mod("running_costs"))
+		* cfg.cost_factor(["running_costs"])
 
 
 ## Retail price with research and reputation bonuses.

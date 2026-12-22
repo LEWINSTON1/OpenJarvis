@@ -1,0 +1,13 @@
+{
+ "_comment": "Service-area objects across the road from the garage. Per minute: demand = customers*(1+0.5*(level-1))*demand modifiers; served = min(demand, workers*per_worker); profit = served*(ticket-unit_cost) - wages - upkeep. Places for workers = level + 1. Upgrade cost = build_cost*growth^level.",
+ "max_level": 5,
+ "per_level": 0.5,
+ "sites": [
+  { "id": "shop", "feature": "shop", "icon": "shop", "build_cost": 6000, "growth": 2.6, "customers": 14, "ticket": 9, "unit_cost": 4.5, "wage": 6, "per_worker": 8, "upkeep": 6, "min_reputation": 0, "name_key": "SITE_SHOP", "desc_key": "SITE_SHOP_DESC" },
+  { "id": "wash", "feature": "wash", "icon": "wash", "build_cost": 14000, "growth": 2.5, "customers": 9, "ticket": 16, "unit_cost": 3, "wage": 8, "per_worker": 5, "upkeep": 12, "min_reputation": 0, "name_key": "SITE_WASH", "desc_key": "SITE_WASH_DESC" },
+  { "id": "truckpark", "feature": "truckpark", "icon": "truckpark", "build_cost": 45000, "growth": 2.4, "customers": 6, "ticket": 48, "unit_cost": 8, "wage": 12, "per_worker": 4, "upkeep": 30, "min_reputation": 0, "name_key": "SITE_TRUCKPARK", "desc_key": "SITE_TRUCKPARK_DESC" },
+  { "id": "service", "feature": "service", "icon": "service", "build_cost": 80000, "growth": 2.4, "customers": 5, "ticket": 110, "unit_cost": 35, "wage": 22, "per_worker": 2.5, "upkeep": 50, "min_reputation": 0, "name_key": "SITE_SERVICE", "desc_key": "SITE_SERVICE_DESC" },
+  { "id": "hotel", "feature": "hotel", "icon": "hotel", "build_cost": 180000, "growth": 2.4, "customers": 4, "ticket": 230, "unit_cost": 50, "wage": 30, "per_worker": 4, "upkeep": 120, "min_reputation": 55, "name_key": "SITE_HOTEL", "desc_key": "SITE_HOTEL_DESC" },
+  { "id": "ev", "feature": "ev", "icon": "ev", "build_cost": 350000, "growth": 2.3, "customers": 16, "ticket": 95, "unit_cost": 20, "wage": 18, "per_worker": 16, "upkeep": 160, "min_reputation": 0, "name_key": "SITE_EV", "desc_key": "SITE_EV_DESC" }
+ ]
+}

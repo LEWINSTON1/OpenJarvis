@@ -1,0 +1,167 @@
+{
+ "_comment": "Cafe by the garage. visitors/min = level base + garage_share of the fuel customers, times demand modifiers. A visitor buys if a product on the menu is in stock and the price suits: weight = popularity * (standard/price)^elasticity * weather factor. Serving speed is limited by baristas (drinks), cooks (food) and the till. 'helper' is what gets done without staff. More than 'queue' waiting people leave.",
+ "elasticity": 1.6,
+ "price_min": 0.6,
+ "price_max": 2.0,
+ "price_step": 0.1,
+ "garage_share": 0.3,
+ "fuel_draw": 0.03,
+ "helper": 0.35,
+ "till_s": 4,
+ "restock_fee": 0.15,
+ "restock_below": 0.3,
+ "levels": [
+  {
+   "cost": 2500,
+   "visitors": 10,
+   "queue": 4,
+   "stock": 120,
+   "upkeep": 4,
+   "slots": { "barista": 1, "cashier": 0, "cook": 0, "admin": 0 }
+  },
+  {
+   "cost": 9000,
+   "visitors": 20,
+   "queue": 8,
+   "stock": 250,
+   "upkeep": 10,
+   "slots": { "barista": 2, "cashier": 1, "cook": 0, "admin": 0 }
+  },
+  {
+   "cost": 35000,
+   "visitors": 36,
+   "queue": 14,
+   "stock": 500,
+   "upkeep": 25,
+   "slots": { "barista": 2, "cashier": 1, "cook": 2, "admin": 0 }
+  },
+  {
+   "cost": 130000,
+   "visitors": 60,
+   "queue": 22,
+   "stock": 900,
+   "upkeep": 60,
+   "slots": { "barista": 3, "cashier": 2, "cook": 3, "admin": 1 }
+  },
+  {
+   "cost": 450000,
+   "visitors": 95,
+   "queue": 35,
+   "stock": 1600,
+   "upkeep": 140,
+   "slots": { "barista": 5, "cashier": 3, "cook": 4, "admin": 1 }
+  }
+ ],
+ "ingredients": [
+  { "id": "beans", "price": 0.35, "name_key": "ING_BEANS" },
+  { "id": "tea", "price": 0.2, "name_key": "ING_TEA" },
+  { "id": "milk", "price": 0.3, "name_key": "ING_MILK" },
+  { "id": "sugar", "price": 0.05, "name_key": "ING_SUGAR" },
+  { "id": "cups", "price": 0.1, "name_key": "ING_CUPS" },
+  { "id": "bread", "price": 0.5, "name_key": "ING_BREAD" },
+  { "id": "sausage", "price": 0.8, "name_key": "ING_SAUSAGE" },
+  { "id": "pastry", "price": 1.1, "name_key": "ING_PASTRY" },
+  { "id": "soda", "price": 0.7, "name_key": "ING_SODA" }
+ ],
+ "products": [
+  {
+   "id": "coffee",
+   "level": 1,
+   "kind": "drink",
+   "price": 3.5,
+   "prep_s": 5,
+   "popularity": 1.0,
+   "temp": "hot",
+   "recipe": { "beans": 1, "cups": 1, "sugar": 1 },
+   "name_key": "CAFE_COFFEE"
+  },
+  {
+   "id": "tea",
+   "level": 1,
+   "kind": "drink",
+   "price": 3.0,
+   "prep_s": 4,
+   "popularity": 0.7,
+   "temp": "hot",
+   "recipe": { "tea": 1, "cups": 1, "sugar": 1 },
+   "name_key": "CAFE_TEA"
+  },
+  {
+   "id": "pastry",
+   "level": 1,
+   "kind": "counter",
+   "price": 4.5,
+   "prep_s": 2,
+   "popularity": 0.8,
+   "temp": "any",
+   "recipe": { "pastry": 1 },
+   "name_key": "CAFE_PASTRY"
+  },
+  {
+   "id": "americano",
+   "level": 2,
+   "kind": "drink",
+   "price": 4.0,
+   "prep_s": 5,
+   "popularity": 0.8,
+   "temp": "hot",
+   "recipe": { "beans": 1, "cups": 1 },
+   "name_key": "CAFE_AMERICANO"
+  },
+  {
+   "id": "cappuccino",
+   "level": 2,
+   "kind": "drink",
+   "price": 5.0,
+   "prep_s": 8,
+   "popularity": 1.0,
+   "temp": "hot",
+   "recipe": { "beans": 1, "milk": 1, "cups": 1, "sugar": 1 },
+   "name_key": "CAFE_CAPPUCCINO"
+  },
+  {
+   "id": "cold",
+   "level": 2,
+   "kind": "counter",
+   "price": 4.0,
+   "prep_s": 2,
+   "popularity": 0.8,
+   "temp": "cold",
+   "recipe": { "soda": 1, "cups": 1 },
+   "name_key": "CAFE_COLD"
+  },
+  {
+   "id": "hotdog",
+   "level": 3,
+   "kind": "food",
+   "price": 6.5,
+   "prep_s": 9,
+   "popularity": 1.0,
+   "temp": "any",
+   "recipe": { "bread": 1, "sausage": 1 },
+   "name_key": "CAFE_HOTDOG"
+  },
+  {
+   "id": "sandwich",
+   "level": 3,
+   "kind": "food",
+   "price": 7.5,
+   "prep_s": 10,
+   "popularity": 0.9,
+   "temp": "any",
+   "recipe": { "bread": 2, "sausage": 1 },
+   "name_key": "CAFE_SANDWICH"
+  },
+  {
+   "id": "latte",
+   "level": 4,
+   "kind": "drink",
+   "price": 6.5,
+   "prep_s": 9,
+   "popularity": 1.1,
+   "temp": "hot",
+   "recipe": { "beans": 1, "milk": 2, "cups": 1, "sugar": 1 },
+   "name_key": "CAFE_LATTE"
+  }
+ ]
+}

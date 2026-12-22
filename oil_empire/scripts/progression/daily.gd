@@ -31,35 +31,65 @@ static func seconds_to_reset(now_unix: int, bias_min: int) -> int:
 	return 86400 - posmod(local, 86400)
 
 
+## Seconds until the next Monday, local time.
+static func seconds_to_week_reset(now_unix: int, bias_min: int) -> int:
+	return seconds_to_reset(now_unix, bias_min) + (6 - posmod(day_number(now_unix, bias_min) + 3, 7)) * 86400
+
+
+## Weeks start on Monday (day 0 of unix time was a Thursday).
+static func week_number(day: int) -> int:
+	return floori((day + 3) / 7.0)
+
+
 ## Makes sure today's missions exist; returns true if a new day started.
 static func ensure_today(state: GameState, cfg: GameConfig, bias_min: int) -> bool:
-	if cfg.daily.is_empty():
-		return false
 	var day := day_number(maxi(state.max_seen_unix, state.last_active_unix), bias_min)
-	if not state.daily.is_empty() and int(state.daily.get("day", -1)) >= day:
-		return false
-	var templates: Array = cfg.daily["templates"]
+	var fresh := _new_tasks(state, cfg, cfg.daily, state.daily, day)
+	if not fresh.is_empty():
+		state.daily = fresh
+	return not fresh.is_empty()
+
+
+## The same for this week's tasks.
+static func ensure_week(state: GameState, cfg: GameConfig, bias_min: int) -> bool:
+	var week := week_number(day_number(maxi(state.max_seen_unix, state.last_active_unix), bias_min))
+	var fresh := _new_tasks(state, cfg, cfg.weekly, state.weekly, week)
+	if not fresh.is_empty():
+		state.weekly = fresh
+	return not fresh.is_empty()
+
+
+## A new task set for period `n`, or {} while the current one lasts.
+static func _new_tasks(state: GameState, cfg: GameConfig, data: Dictionary, current: Dictionary, n: int) -> Dictionary:
+	if data.is_empty() or (not current.is_empty() and int(current.get("day", -1)) >= n):
+		return {}
+	var templates: Array = data["templates"].filter(func(t: Dictionary) -> bool:
+		return not t.has("feature") or Progression.has_feature(state, cfg, t["feature"]))
 	var ids: Array = []
 	for t in templates:
 		ids.append(t["id"])
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(day)
-	for i in range(ids.size() - 1, 0, -1):  # Fisher-Yates, seeded by the day
+	rng.seed = hash(n)
+	for i in range(ids.size() - 1, 0, -1):  # Fisher-Yates, seeded by the period
 		var j := rng.randi_range(0, i)
 		var tmp: Variant = ids[i]
 		ids[i] = ids[j]
 		ids[j] = tmp
-	var picks := ids.slice(0, int(cfg.daily["count"]))
+	var picks := ids.slice(0, int(data["count"]))
 	var baseline := {}
 	for t in templates:
 		if picks.has(t["id"]):
 			baseline[t["stat"]] = state.stat(t["stat"])
-	state.daily = {"day": day, "picks": picks, "baseline": baseline, "stage": state.stage, "claimed": []}
-	return true
+	return {"day": n, "picks": picks, "baseline": baseline, "stage": state.stage, "claimed": []}
+
+
+## The task set a template belongs to: weekly ids start with "w_".
+static func box(state: GameState, id: String) -> Dictionary:
+	return state.weekly if id.begins_with("w_") else state.daily
 
 
 static func template(cfg: GameConfig, id: String) -> Dictionary:
-	for t in cfg.daily.get("templates", []):
+	for t in cfg.daily.get("templates", []) + cfg.weekly.get("templates", []):
 		if t["id"] == id:
 			return t
 	return {}
@@ -71,15 +101,15 @@ static func _by_stage(values: Array, stage: int) -> float:
 
 ## Target and reward are fixed for the day by the stage when it started.
 static func target(state: GameState, t: Dictionary) -> float:
-	return _by_stage(t["target"], int(state.daily.get("stage", 1)))
+	return _by_stage(t["target"], int(box(state, t["id"]).get("stage", 1)))
 
 
 static func reward(state: GameState, t: Dictionary) -> float:
-	return _by_stage(t["reward"], int(state.daily.get("stage", 1)))
+	return _by_stage(t["reward"], int(box(state, t["id"]).get("stage", 1)))
 
 
 static func progress(state: GameState, t: Dictionary) -> float:
-	var base := float(state.daily.get("baseline", {}).get(t["stat"], state.stat(t["stat"])))
+	var base := float(box(state, t["id"]).get("baseline", {}).get(t["stat"], state.stat(t["stat"])))
 	return maxf(0.0, state.stat(t["stat"]) - base)
 
 
@@ -88,12 +118,20 @@ static func is_complete(state: GameState, t: Dictionary) -> bool:
 
 
 static func is_claimed(state: GameState, id: String) -> bool:
-	return id in state.daily.get("claimed", [])
+	return id in box(state, id).get("claimed", [])
 
 
 static func todays(state: GameState, cfg: GameConfig) -> Array[Dictionary]:
+	return _picked(cfg, state.daily)
+
+
+static func this_week(state: GameState, cfg: GameConfig) -> Array[Dictionary]:
+	return _picked(cfg, state.weekly)
+
+
+static func _picked(cfg: GameConfig, tasks: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for id in state.daily.get("picks", []):
+	for id in tasks.get("picks", []):
 		var t := template(cfg, id)
 		if not t.is_empty():
 			out.append(t)
@@ -102,7 +140,7 @@ static func todays(state: GameState, cfg: GameConfig) -> Array[Dictionary]:
 
 static func claimable_count(state: GameState, cfg: GameConfig) -> int:
 	var n := 0
-	for t in todays(state, cfg):
+	for t in todays(state, cfg) + this_week(state, cfg):
 		if not is_claimed(state, t["id"]) and is_complete(state, t):
 			n += 1
 	return n
@@ -110,7 +148,7 @@ static func claimable_count(state: GameState, cfg: GameConfig) -> int:
 
 ## Returns {ok, reason, cash}.
 static func claim(state: GameState, cfg: GameConfig, id: String) -> Dictionary:
-	if not id in state.daily.get("picks", []) or template(cfg, id).is_empty():
+	if not id in box(state, id).get("picks", []) or template(cfg, id).is_empty():
 		return {"ok": false, "reason": R_UNKNOWN, "cash": 0.0}
 	if is_claimed(state, id):
 		return {"ok": false, "reason": R_CLAIMED, "cash": 0.0}
@@ -118,8 +156,9 @@ static func claim(state: GameState, cfg: GameConfig, id: String) -> Dictionary:
 	if not is_complete(state, t):
 		return {"ok": false, "reason": R_NOT_DONE, "cash": 0.0}
 	var cash := reward(state, t)
-	state.daily["claimed"].append(id)
+	box(state, id)["claimed"].append(id)
 	Economy.add_cash(state, cash)
-	state.add_stat("daily_claimed", 1.0)
+	state.add_stat("weekly_claimed" if id.begins_with("w_") else "daily_claimed", 1.0)
+	Missions.pay_extras(state, t)
 	state.add_stat("mission_rewards", cash)
 	return {"ok": true, "reason": R_OK, "cash": cash}

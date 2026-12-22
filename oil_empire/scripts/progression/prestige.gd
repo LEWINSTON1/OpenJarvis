@@ -2,13 +2,17 @@ class_name Prestige
 extends RefCounted
 ## Prestige ("Sell the company and start over", stage 6).
 ##
+## (Shown to the player as "Legacy"; since 1.0 "Reputation" is the public
+## opinion of the company, see Brand.)
+##
 ## Reputation earned = floor(points_at_base * sqrt(run revenue / base_revenue))
 ## minus nothing: each run is scored on its own revenue. Every Reputation
 ## point adds bonus_per_point to all sales prices, forever.
 ##
 ## Reset: cash, fuel, garage upgrades, stations, oil fields, refinery,
-## trucks, contracts, stage (back to 1).
-## Kept: Reputation, research, statistics, achievements and claimed
+## trucks, contracts, stage (back to 1), cafe, service area, cities, staff
+## (except Mark), bought companies, stakes and loans.
+## Kept: Legacy, player level, skills, brand, research, statistics, achievements and claimed
 ## rewards (no reward is paid twice), daily missions, settings.
 
 const R_OK := ""
@@ -62,6 +66,20 @@ static func activate(state: GameState, cfg: GameConfig) -> Dictionary:
 	state.stations.clear()
 	state.industry = Industry.empty()
 	state.logistics = Logistics.empty()
+	state.cafe = Cafe.empty()
+	state.sites = Sites.empty()
+	state.cities = Cities.empty()
+	state.finance = Finance.empty()
+	state.companies = Companies.empty()
+	Companies.ensure(state, cfg)
+	# Mark stays, as station manager; everyone else leaves.
+	var mark := Personnel.find(state, Personnel.MARK).duplicate()
+	state.personnel = Personnel.empty()
+	if not mark.is_empty():
+		mark["role"] = "manager"
+		Personnel.list(state)[0] = mark
+	state.player["mark_promoted"] = false
+	state.world["events"] = Events.empty()
 	# Research in progress is kept as well (it was paid for).
 	state.run_start = state.stats.duplicate()
 	return {"ok": true, "reason": R_OK, "points": points}

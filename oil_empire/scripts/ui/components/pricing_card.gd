@@ -114,7 +114,7 @@ func _step(direction: int) -> void:
 func _match() -> void:
 	var cfg: GameConfig = GameManager.config
 	var st: GameState = GameManager.state
-	GameManager.set_price_ratio(Market.rival_average(cfg, Market.period(st, cfg)))
+	GameManager.set_price_ratio(Market.rival_average_for(st, cfg))
 	UIFx.pop(price_label, 0.12)
 
 
@@ -137,7 +137,7 @@ func refresh() -> void:
 	margin_label.text = tr("PRICE_MARGIN").format({
 		"margin": NumberFormat.money(price - cost), "cost": NumberFormat.money(cost)})
 	var k := Market.period(st, cfg)
-	var avg := Market.rival_average(cfg, k)
+	var avg := Market.rival_average_for(st, cfg)
 	match_button.disabled = absf(avg - ratio) < cfg.mk("price_step") * 0.5
 	timer_label.text = tr("RIVALS_NEXT").format({"time": NumberFormat.duration(Market.next_reprice_in(st, cfg))})
 	var prices := Market.rival_prices(st, cfg)

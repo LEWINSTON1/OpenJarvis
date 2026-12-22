@@ -57,7 +57,7 @@ static func _arrive(state: GameState, cfg: GameConfig, events: Array[Dictionary]
 	if state.fuel_l <= Economy.EPS:
 		state.add_stat("customers_lost", 1.0)
 		events.append({"type": EV_LOST, "id": id, "reason": LOST_NO_FUEL})
-	elif queue.size() >= int(cfg.num("queue_max")):
+	elif queue.size() >= Economy.queue_max(state, cfg):
 		state.add_stat("customers_lost", 1.0)
 		events.append({"type": EV_LOST, "id": id, "reason": LOST_QUEUE_FULL})
 	else:
@@ -84,7 +84,7 @@ static func _process_service(state: GameState, cfg: GameConfig, dt: float, event
 				continue
 			serving = {
 				"id": next["id"], "demand": float(next["demand"]), "dispensed": 0.0,
-				"overhead_left": cfg.num("service_overhead_s"),
+				"overhead_left": Economy.service_overhead(state, cfg),
 			}
 			sim["serving"] = serving
 			events.append({"type": EV_SERVICE_STARTED, "id": serving["id"]})

@@ -1,0 +1,84 @@
+{
+ "_comment": "Game time and weather, both deterministic functions of the world clock (seconds), so offline time uses the same weather. A day has four parts of day_s/4; weather changes every weather_s. The first day is always sunny and neutral. Seasons last season_days. 'speeds' are the choices in Settings (they change how fast days pass, not income).",
+ "day_s": 480,
+ "weather_s": 160,
+ "season_days": 5,
+ "speeds": [ 0.5, 1.0, 2.0 ],
+ "parts": [
+  {
+   "id": "morning",
+   "icon": "w_morning",
+   "mods": { "demand": 0.06 }
+  },
+  {
+   "id": "day",
+   "icon": "w_sunny",
+   "mods": { "demand": 0.06 }
+  },
+  {
+   "id": "evening",
+   "icon": "w_evening",
+   "mods": { "demand": 0.1 }
+  },
+  {
+   "id": "night",
+   "icon": "w_night",
+   "mods": { "demand": -0.22 }
+  }
+ ],
+ "weather": [
+  {
+   "id": "sunny",
+   "icon": "w_sunny",
+   "mods": {}
+  },
+  {
+   "id": "hot",
+   "icon": "w_hot",
+   "mods": { "cold_drinks": 0.6, "hot_drinks": -0.25, "demand": 0.03 }
+  },
+  {
+   "id": "cloudy",
+   "icon": "w_cloudy",
+   "mods": {}
+  },
+  {
+   "id": "rain",
+   "icon": "w_rain",
+   "mods": { "demand": -0.08, "hot_drinks": 0.35, "cold_drinks": -0.2, "truck_speed": -0.05 }
+  },
+  {
+   "id": "snow",
+   "icon": "w_snow",
+   "mods": { "demand": -0.12, "hot_drinks": 0.5, "cold_drinks": -0.4, "truck_speed": -0.25 }
+  },
+  {
+   "id": "wind",
+   "icon": "w_wind",
+   "mods": { "demand": -0.04, "truck_speed": -0.08, "hot_drinks": 0.1 }
+  },
+  {
+   "id": "fog",
+   "icon": "w_fog",
+   "mods": { "demand": -0.06, "truck_speed": -0.15 }
+  }
+ ],
+ "seasons": [
+  {
+   "id": "spring",
+   "table": { "sunny": 4, "cloudy": 3, "rain": 3, "wind": 1, "fog": 1 }
+  },
+  {
+   "id": "summer",
+   "table": { "sunny": 5, "hot": 4, "cloudy": 2, "rain": 1 }
+  },
+  {
+   "id": "autumn",
+   "table": { "sunny": 2, "cloudy": 3, "rain": 4, "wind": 2, "fog": 2 }
+  },
+  {
+   "id": "winter",
+   "table": { "sunny": 2, "cloudy": 2, "snow": 5, "wind": 1, "fog": 1 }
+  }
+ ]
+}

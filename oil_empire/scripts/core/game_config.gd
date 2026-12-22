@@ -17,11 +17,16 @@ const EXTRA_FILES := {
 	"res://data/logistics/logistics.json": ["logistics", ""],
 	"res://data/research/research.json": ["research", "projects"],
 	"res://data/economy/market.json": ["market", ""],
+	"res://data/missions/weekly.json": ["weekly", ""],
 }
-## Modifier stats that research and reputation may change (see mod()).
+## Systems of version 1.0: data/empire/<name>.json, read with emp(name).
+const EMPIRE_FILES: Array[String] = ["levels", "perks", "staff", "cafe", "sites", "cities", "world", "events", "companies", "brand"]
+## Modifier stats that bonuses may change (see mod() and Bonuses).
 const MOD_STATS: Array[String] = [
 	"station_traffic", "station_price", "well_output", "refinery_capacity", "truck_speed",
 	"truck_capacity", "running_costs", "contract_price", "offline_hours", "revenue",
+	"demand", "service_speed", "storage", "production_costs", "transport_costs", "extra_trucks",
+	"city_income", "cafe_speed", "hot_drinks", "cold_drinks", "market_crude", "market_gasoline", "market_diesel",
 ]
 
 ## Numeric garage keys that must exist and be > 0.
@@ -35,13 +40,13 @@ const REQUIRED_NON_NEGATIVE_KEYS: Array[String] = [
 	"starting_cash", "starting_fuel_l", "service_overhead_s",
 ]
 ## Stats an upgrade effect may modify (see Economy for how each is applied).
-const KNOWN_STATS: Array[String] = ["pump_rate_bonus", "tank_capacity_bonus_l", "arrival_rate_bonus", "auto_restock"]
+const KNOWN_STATS: Array[String] = ["pump_rate_bonus", "tank_capacity_bonus_l", "arrival_rate_bonus", "auto_restock", "queue_bonus", "overhead_cut_s"]
 ## Required numeric sub-section values: section -> {key: minimum (exclusive when > 0 required)}.
 const SECTIONS := {
 	"employee": {"wage_per_min": 0.0, "restock_below_ratio": 0.0},
 	"offline": {"max_hours": 0.0, "min_seconds": 0.0, "live_gap_seconds": 0.0},
 }
-const MISSION_CONDITIONS: Array[String] = ["stat", "upgrade_level", "stage", "stations_owned"]
+const MISSION_CONDITIONS: Array[String] = ["stat", "upgrade_level", "stage", "stations_owned", "level"]
 const STATION_STATS: Array[String] = ["extra_pumps", "pump_rate_bonus", "arrival_rate_bonus", "tank_capacity_bonus"]
 const STATION_TYPE_POSITIVE: Array[String] = [
 	"price", "base_pumps", "pump_rate_lps", "customer_interval_s", "avg_demand_l",
@@ -57,7 +62,12 @@ var stages: Array[Dictionary] = []
 var stations: Dictionary = {}
 ## Daily missions: {count, templates[]}.
 var daily: Dictionary = {}
+## Weekly tasks, same format as daily.
+var weekly: Dictionary = {}
 var achievements: Array[Dictionary] = []
+## Data of the 1.0 systems by file name; empty in small test configs, where
+## those systems then stay inert.
+var empire: Dictionary = {}
 ## Stages 3-4: oil fields, wells, crude storage, refinery, market prices.
 var industry: Dictionary = {}
 ## Stage 5: trucks, depot, fleet upgrades, contracts and regions.
@@ -103,6 +113,10 @@ static func load_default() -> GameConfig:
 			extra[field] = data[key]
 		else:
 			cfg.errors.append("%s: missing '%s' array" % [path, key])
+	extra["empire"] = {}
+	for file in EMPIRE_FILES:
+		var data: Variant = cfg._read_json("res://data/empire/%s.json" % file)
+		extra["empire"][file] = data if data is Dictionary else {}
 	cfg._setup(garage_data if garage_data is Dictionary else {}, upgrade_list, mission_list, extra)
 	return cfg
 
@@ -185,6 +199,44 @@ func station_num(key: String) -> float:
 ## Runtime modifier (research, reputation); 0 when none.
 func mod(stat: String) -> float:
 	return float(mods.get(stat, 0.0))
+
+
+## What is left of a cost after the given cost bonuses (each a mod stat).
+func cost_factor(stats: Array) -> float:
+	var k := 1.0
+	for s in stats:
+		k *= maxf(0.1, 1.0 - mod(s))
+	return k
+
+
+## Data of a 1.0 system, e.g. emp("cafe"); {} when not loaded.
+func emp(file: String) -> Dictionary:
+	return empire.get(file, {})
+
+
+## The entry with this id in a list of dictionaries, or {}.
+static func find(list: Array, id: String) -> Dictionary:
+	for e in list:
+		if e["id"] == id:
+			return e
+	return {}
+
+
+## Everything that opens with the player's level, in level order.
+func features() -> Array:
+	return emp("levels").get("features", [])
+
+
+func get_feature(id: String) -> Dictionary:
+	return find(features(), id)
+
+
+## The first feature above level `lv`, or {}.
+func next_feature(lv: int) -> Dictionary:
+	for f in features():
+		if int(f["level"]) > lv:
+			return f
+	return {}
 
 
 func set_modifiers(values: Dictionary) -> void:
@@ -292,6 +344,8 @@ func _setup(garage_data: Dictionary, upgrade_list: Array, mission_list: Array = 
 			research.append(r)
 	stations = extra.get("stations", {})
 	daily = extra.get("daily", {})
+	weekly = extra.get("weekly", {})
+	empire = extra.get("empire", {})
 	industry = extra.get("industry", {})
 	achievements.clear()
 	for a in extra.get("achievements", []):
@@ -363,10 +417,13 @@ func _validate() -> void:
 	_validate_reward_items(achievements, "achievement", reward_ids)
 	_validate_stages()
 	_validate_stations()
-	_validate_daily()
+	_validate_daily(daily)
+	_validate_daily(weekly)
 	_validate_industry()
 	_validate_logistics()
 	_validate_research()
+	if not empire.is_empty():
+		_validate_empire()
 	# Prerequisites must reference existing upgrades (checked after all ids are known).
 	for def in upgrades:
 		var prereqs: Variant = def.get("prerequisites", [])
@@ -389,6 +446,8 @@ func _validate_reward_items(items: Array, kind: String, ids: Dictionary) -> void
 		var reward: Variant = m.get("reward")
 		if not reward is Dictionary or not _is_number(reward.get("cash")) or float(reward["cash"]) < 0.0:
 			errors.append("%s %s: invalid reward" % [kind, mid])
+		elif reward.has("bonus") and not (reward["bonus"] is Dictionary and str(reward["bonus"].get("stat", "")) in MOD_STATS):
+			errors.append("%s %s: invalid bonus" % [kind, mid])
 
 
 func _validate_condition(where: String, cond: Variant) -> void:
@@ -453,14 +512,14 @@ func _validate_stations() -> void:
 			errors.append("station upgrade %s: growth must be >= 1" % uid)
 
 
-func _validate_daily() -> void:
-	if daily.is_empty():
+func _validate_daily(set_: Dictionary) -> void:
+	if set_.is_empty():
 		return
-	var templates: Variant = daily.get("templates")
+	var templates: Variant = set_.get("templates")
 	if not templates is Array or templates.is_empty():
 		errors.append("daily.templates must be a non-empty array")
 		return
-	if not _is_number(daily.get("count")) or int(daily["count"]) < 1 or int(daily["count"]) > templates.size():
+	if not _is_number(set_.get("count")) or int(set_["count"]) < 1 or int(set_["count"]) > templates.size():
 		errors.append("daily.count must be between 1 and the number of templates")
 	for t in templates:
 		var tid := str(t.get("id", ""))
@@ -605,6 +664,69 @@ func _validate_research() -> void:
 				if not ids.has(str(q)):
 					errors.append("research %s: requires unknown or later project '%s'" % [rid, q])
 		ids[rid] = true
+
+
+## Cross-references of the 1.0 data: known stats, existing ids.
+func _validate_empire() -> void:
+	for file in EMPIRE_FILES:
+		if emp(file).is_empty():
+			errors.append("empire.%s is empty" % file)
+			return
+	for src in emp("levels")["sources"]:
+		if not GameState.STAT_KEYS.has(src["stat"]):
+			errors.append("levels: unknown stat '%s'" % src["stat"])
+	for e in emp("levels")["eras"]:
+		for c in e["conditions"]:
+			_validate_condition("era %d" % int(e["n"]), c)
+	var last := 0
+	for f in features():
+		if int(f["level"]) < last:
+			errors.append("levels: features must be sorted by level (%s)" % f["id"])
+		last = int(f["level"])
+	var seen := {}
+	for p in emp("perks")["perks"]:
+		_validate_effect("perk " + p["id"], p["effect"]["stat"], p["effect"]["value"])
+		for q in p["requires"]:
+			if not seen.has(q):
+				errors.append("perk %s: requires unknown or later perk '%s'" % [p["id"], q])
+		seen[p["id"]] = true
+	for r in emp("staff")["roles"]:
+		if get_feature(r["feature"]).is_empty():
+			errors.append("staff %s: unknown feature" % r["id"])
+		for e in r["effects"]:
+			if not e["stat"] in ["work", "cleaning"]:
+				_validate_effect("staff " + r["id"], e["stat"], e["base"])
+	for p in emp("cafe")["products"]:
+		for i in p["recipe"]:
+			if find(emp("cafe")["ingredients"], i).is_empty():
+				errors.append("cafe %s: unknown ingredient '%s'" % [p["id"], i])
+	for s in emp("sites")["sites"]:
+		if get_feature(s["feature"]).is_empty():
+			errors.append("site %s: unknown feature" % s["id"])
+	for c in emp("cities")["cities"]:
+		if find(emp("cities")["types"], c["type"]).is_empty():
+			errors.append("city %s: unknown type" % c["id"])
+	for e in emp("events")["events"]:
+		for box in [e] + e.get("options", []):
+			for stat in box.get("mods", {}):
+				if stat != "city_demand":
+					_validate_effect("event " + e["id"], stat, box["mods"][stat])
+	for part in ["parts", "weather"]:
+		for w in emp("world")[part]:
+			for stat in w["mods"]:
+				_validate_effect("world " + w["id"], stat, w["mods"][stat])
+	var companies := emp("companies")
+	for d in companies["rivals"] + companies["targets"]:
+		if not companies["owners"].has(d["owner"]):
+			errors.append("company %s: unknown owner type" % d["id"])
+		for city in (d["cities"].keys() if d.has("cities") else [d["city"]]):
+			if find(emp("cities")["cities"], city).is_empty():
+				errors.append("company %s: unknown city '%s'" % [d["id"], city])
+
+
+func _validate_effect(where: String, stat: Variant, value: Variant) -> void:
+	if not str(stat) in MOD_STATS or not _is_number(value):
+		errors.append("%s: unknown stat '%s' or bad value" % [where, stat])
 
 
 func _read_json(path: String) -> Variant:

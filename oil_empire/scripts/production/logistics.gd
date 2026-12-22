@@ -142,7 +142,7 @@ static func truck_capacity(state: GameState, cfg: GameConfig) -> float:
 
 
 static func speed_multiplier(state: GameState, cfg: GameConfig) -> float:
-	return 1.0 + _upgrade_effect(state, cfg, "speed_bonus") + cfg.mod("truck_speed")
+	return maxf(0.2, 1.0 + _upgrade_effect(state, cfg, "speed_bonus") + cfg.mod("truck_speed"))
 
 
 ## One-way driving time to a place `distance` times as far as a station.
@@ -157,7 +157,7 @@ static func fleet_capacity(state: GameState, cfg: GameConfig) -> float:
 
 
 static func max_trucks(state: GameState, cfg: GameConfig) -> int:
-	return int(cfg.log_sub("depot", "base_trucks") + cfg.log_sub("depot", "trucks_per_level") * int(state.logistics["depot_level"]))
+	return int(cfg.log_sub("depot", "base_trucks") + cfg.log_sub("depot", "trucks_per_level") * int(state.logistics["depot_level"]) + cfg.mod("extra_trucks"))
 
 
 static func truck_price(state: GameState, cfg: GameConfig) -> float:
@@ -174,7 +174,7 @@ static func upgrade_cost(state: GameState, cfg: GameConfig, id: String) -> float
 
 
 static func cost_per_second(state: GameState, cfg: GameConfig) -> float:
-	return trucks(state).size() * cfg.log_sub("truck", "cost_per_min") / 60.0 * maxf(0.0, 1.0 - cfg.mod("running_costs"))
+	return trucks(state).size() * cfg.log_sub("truck", "cost_per_min") / 60.0 * cfg.cost_factor(["running_costs", "transport_costs"])
 
 
 static func check_buy_truck(state: GameState, cfg: GameConfig) -> String:

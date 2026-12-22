@@ -10,7 +10,7 @@
   "trend_swing": 0.05,
   "trend_periods": 20,
   "rivals": [
-    { "id": "falcon", "name_key": "RIVAL_FALCON", "base": 0.95, "swing": 0.06, "seed": 11 },
+    { "id": "blue", "name_key": "RIVAL_BLUE", "base": 0.95, "swing": 0.06, "seed": 11 },
     { "id": "rocket", "name_key": "RIVAL_ROCKET", "base": 1.00, "swing": 0.08, "seed": 23 },
     { "id": "sunny", "name_key": "RIVAL_SUNNY", "base": 1.05, "swing": 0.05, "seed": 37 }
   ],

@@ -106,12 +106,12 @@ static func wells_cost_per_second(state: GameState, cfg: GameConfig) -> float:
 	var total := 0.0
 	for f in state.industry["fields"]:
 		total += f["wells"].size() * float(cfg.get_field_type(f["type"]).get("well_cost_per_min", 0.0))
-	return total / 60.0 * maxf(0.0, 1.0 - cfg.mod("running_costs"))
+	return total / 60.0 * cfg.cost_factor(["running_costs", "production_costs"])
 
 
 static func crude_capacity(state: GameState, cfg: GameConfig, level_override: int = -1) -> float:
 	var lv: int = state.industry["crude_storage_level"] if level_override < 0 else level_override
-	return cfg.ind_sub("crude_storage", "base_bbl") + cfg.ind_sub("crude_storage", "per_level_bbl") * lv
+	return (cfg.ind_sub("crude_storage", "base_bbl") + cfg.ind_sub("crude_storage", "per_level_bbl") * lv) * (1.0 + cfg.mod("storage"))
 
 
 static func owns_field(state: GameState, type_id: String) -> bool:
@@ -174,15 +174,15 @@ static func yields(state: GameState, cfg: GameConfig, override: Dictionary = {})
 
 
 static func gasoline_capacity(state: GameState, cfg: GameConfig, override: Dictionary = {}) -> float:
-	return cfg.ind_sub("refinery", "gasoline_storage_l") * (1.0 + _ref_effect(state, cfg, "storage_bonus", override))
+	return cfg.ind_sub("refinery", "gasoline_storage_l") * (1.0 + _ref_effect(state, cfg, "storage_bonus", override) + cfg.mod("storage"))
 
 
 static func diesel_capacity(state: GameState, cfg: GameConfig, override: Dictionary = {}) -> float:
-	return cfg.ind_sub("refinery", "diesel_storage_l") * (1.0 + _ref_effect(state, cfg, "storage_bonus", override))
+	return cfg.ind_sub("refinery", "diesel_storage_l") * (1.0 + _ref_effect(state, cfg, "storage_bonus", override) + cfg.mod("storage"))
 
 
 static func refinery_cost_per_second(cfg: GameConfig) -> float:
-	return cfg.ind_sub("refinery", "cost_per_min") / 60.0 * maxf(0.0, 1.0 - cfg.mod("running_costs"))
+	return cfg.ind_sub("refinery", "cost_per_min") / 60.0 * cfg.cost_factor(["running_costs", "production_costs"])
 
 
 static func refinery_upgrade_cost(state: GameState, cfg: GameConfig, id: String) -> float:

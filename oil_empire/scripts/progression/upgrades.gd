@@ -7,6 +7,7 @@ const R_UNKNOWN := "unknown"
 const R_MAX_LEVEL := "max_level"
 const R_LOCKED := "locked"
 const R_NO_CASH := "no_cash"
+const R_LEVEL := "level_locked"
 
 
 static func level(state: GameState, id: String) -> int:
@@ -15,6 +16,11 @@ static func level(state: GameState, id: String) -> int:
 
 static func max_level(cfg: GameConfig, id: String) -> int:
 	return int(cfg.get_upgrade(id).get("max_level", 0))
+
+
+## Player level the upgrade opens at.
+static func min_level(cfg: GameConfig, id: String) -> int:
+	return int(cfg.get_upgrade(id).get("min_level", 1)) if not cfg.empire.is_empty() else 1
 
 
 static func is_maxed(state: GameState, cfg: GameConfig, id: String) -> bool:
@@ -42,6 +48,8 @@ static func check(state: GameState, cfg: GameConfig, id: String) -> String:
 		return R_UNKNOWN
 	if is_maxed(state, cfg, id):
 		return R_MAX_LEVEL
+	if Player.level(state) < min_level(cfg, id):
+		return R_LEVEL
 	if not unmet_prerequisite(state, cfg, id).is_empty():
 		return R_LOCKED
 	if state.cash + Economy.EPS < next_cost(state, cfg, id):

@@ -16,6 +16,10 @@ const STAT_KEYS: Array[String] = [
 	"liters_delivered", "deliveries", "contracts_completed", "contracts_expired", "contract_revenue",
 	"research_completed", "prestiges", "reputation_earned",
 	"crude_bought", "crude_purchase_spent",
+	"weekly_claimed", "objects_opened", "cafes_opened", "cafe_revenue", "cafe_served", "cafe_lost", "cafe_supplies",
+	"site_revenue", "site_served", "cities_opened", "countries_opened", "objects_built", "city_stations", "city_revenue",
+	"staff_hired", "salaries_paid", "events_decided", "companies_bought", "rivals_bought", "dividends", "loans_paid",
+	"best_city_share", "best_total_share", "best_capitalization", "cities_led",
 ]
 
 var cash: float = 0.0
@@ -57,6 +61,18 @@ var run_start: Dictionary = {}
 ## Pricing and oil exchange, see Market.empty(): game clock, your price
 ## level, trader deals this period.
 var market: Dictionary = {}
+## Version 1.0, each block described in the class of the same name:
+var player: Dictionary = {}      # Player: level, XP rewards, points, tokens, perks
+var personnel: Dictionary = {}   # Personnel: people and job offers
+var cafe: Dictionary = {}        # Cafe
+var sites: Dictionary = {}       # Sites: service area
+var cities: Dictionary = {}      # Cities: opened cities with land and objects
+var world: Dictionary = {}       # Clockwork: world clock, speed; Events
+var companies: Dictionary = {}   # Companies, Deals: rivals and targets
+var finance: Dictionary = {}     # Finance: loans
+var brand: Dictionary = {}       # Brand: look and reputation 0..100
+## Weekly tasks, same format as `daily`.
+var weekly: Dictionary = {}
 
 
 static func new_game(cfg: GameConfig) -> GameState:
@@ -68,6 +84,7 @@ static func new_game(cfg: GameConfig) -> GameState:
 	s.last_active_unix = s.created_at_unix
 	s.max_seen_unix = s.created_at_unix
 	s._ensure_defaults()
+	Companies.ensure(s, cfg)
 	return s
 
 
@@ -98,6 +115,16 @@ func to_dict() -> Dictionary:
 		"reputation": reputation,
 		"run_start": run_start.duplicate(),
 		"market": market.duplicate(true),
+		"player": player.duplicate(true),
+		"personnel": personnel.duplicate(true),
+		"cafe": cafe.duplicate(true),
+		"sites": sites.duplicate(true),
+		"cities": cities.duplicate(true),
+		"world": world.duplicate(true),
+		"companies": companies.duplicate(true),
+		"finance": finance.duplicate(true),
+		"brand": brand.duplicate(true),
+		"weekly": weekly.duplicate(true),
 	}
 
 
@@ -133,22 +160,8 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 					"status": "ok",
 					"own_supply": st.get("own_supply") is bool and st["own_supply"],
 				})
-	var raw_daily: Variant = d.get("daily", {})
-	if raw_daily is Dictionary and raw_daily.get("picks") is Array and raw_daily.get("baseline") is Dictionary:
-		var base := {}
-		for k in raw_daily["baseline"]:
-			base[str(k)] = _f(raw_daily["baseline"][k], 0.0)
-		var picks: Array = []
-		for id in raw_daily["picks"]:
-			if id is String:
-				picks.append(id)
-		var claimed_daily: Array = []
-		if raw_daily.get("claimed") is Array:
-			for id in raw_daily["claimed"]:
-				if id is String:
-					claimed_daily.append(id)
-		s.daily = {"day": int(_f(raw_daily.get("day"), 0.0)), "picks": picks, "baseline": base,
-			"stage": maxi(1, int(_f(raw_daily.get("stage"), 1.0))), "claimed": claimed_daily}
+	s.daily = _parse_tasks(d.get("daily"))
+	s.weekly = _parse_tasks(d.get("weekly"))
 	var seen: Variant = d.get("seen_achievements", [])
 	if seen is Array:
 		for id in seen:
@@ -158,6 +171,18 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 	s.logistics = Logistics.parse(d.get("logistics", {}), s.stations.size())
 	s.research = Research.parse(d.get("research", {}))
 	s.market = Market.parse(d.get("market", {}))
+	s.player = Player.parse(d.get("player"))
+	s.personnel = Personnel.parse(d.get("personnel"))
+	s.cafe = Cafe.parse(d.get("cafe"))
+	s.sites = Sites.parse(d.get("sites"))
+	s.cities = Cities.parse(d.get("cities"))
+	s.world = Clockwork.parse(d.get("world"))
+	s.companies = Companies.parse(d.get("companies"))
+	s.finance = Finance.parse(d.get("finance"))
+	s.brand = Brand.parse(d.get("brand"))
+	# Saves from before 1.0 belong to someone who knows the garage already.
+	if not d.has("player"):
+		s.player["intro_done"] = true
 	s.reputation = maxf(0.0, floorf(_f(d.get("reputation"), 0.0)))
 	var rs: Variant = d.get("run_start", {})
 	if rs is Dictionary:
@@ -173,6 +198,7 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 			s.stats[key] = _f(st.get(key), 0.0)
 	s.sim = _parse_sim(d.get("sim", {}))
 	s._ensure_defaults()
+	Companies.ensure(s, cfg)
 	Economy.sanitize(s, cfg)
 	return s
 
@@ -199,6 +225,33 @@ func _ensure_defaults() -> void:
 		research = Research.empty()
 	if market.is_empty():
 		market = Market.empty()
+	if player.is_empty():
+		player = Player.empty()
+	if personnel.is_empty():
+		personnel = Personnel.empty()
+	if cafe.is_empty():
+		cafe = Cafe.empty()
+	if world.is_empty():
+		world = Clockwork.empty()
+	if companies.is_empty():
+		companies = Companies.empty()
+	if finance.is_empty():
+		finance = Finance.empty()
+	if brand.is_empty():
+		brand = Brand.empty()
+
+
+## Daily or weekly tasks from a save, {} if unusable.
+static func _parse_tasks(raw: Variant) -> Dictionary:
+	if not raw is Dictionary or not raw.get("picks") is Array or not raw.get("baseline") is Dictionary:
+		return {}
+	var base := {}
+	for k in raw["baseline"]:
+		base[str(k)] = _f(raw["baseline"][k], 0.0)
+	var only_text := func(v: Variant) -> Array:
+		return v.filter(func(id: Variant) -> bool: return id is String) if v is Array else []
+	return {"day": int(_f(raw.get("day"), 0.0)), "picks": only_text.call(raw["picks"]), "baseline": base,
+		"stage": maxi(1, int(_f(raw.get("stage"), 1.0))), "claimed": only_text.call(raw.get("claimed"))}
 
 
 static func _parse_sim(raw: Variant) -> Dictionary:

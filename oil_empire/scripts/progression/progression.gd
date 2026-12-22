@@ -19,7 +19,9 @@ static func has_feature(state: GameState, cfg: GameConfig, feature: String) -> b
 	for n in range(1, state.stage + 1):
 		if feature in cfg.get_stage(n).get("unlocks", []):
 			return true
-	return false
+	# Features of 1.0 that open with the player's level alone.
+	var f := cfg.get_feature(feature)
+	return not f.is_empty() and not f.has("stage") and Player.level(state) >= int(f["level"])
 
 
 static func check_unlock(state: GameState, cfg: GameConfig) -> String:

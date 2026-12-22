@@ -1,0 +1,92 @@
+{
+ "_comment": "Random events. The next one starts first_s..., then every interval_s [min,max] of play. Events with options wait decide_s for the player, then the last option (doing nothing) applies. cost_min = minutes of current profit (at least cost_floor). mods act for duration_s. 'fuel_l' options sell that much fuel from the garage tank at 'pays' times the retail price. Events do not start while the game is closed; running ones run out.",
+ "first_s": 240,
+ "interval_s": [ 300, 540 ],
+ "decide_s": 90,
+ "cost_floor": 40,
+ "events": [
+  {
+   "id": "demand_surge",
+   "icon": "car",
+   "level": 3,
+   "weight": 3,
+   "good": true,
+   "duration_s": 180,
+   "mods": { "demand": 0.35 }
+  },
+  {
+   "id": "oil_drop",
+   "icon": "exchange",
+   "level": 8,
+   "weight": 2,
+   "good": false,
+   "duration_s": 240,
+   "mods": { "market_crude": -0.25 }
+  },
+  {
+   "id": "breakdown",
+   "icon": "service",
+   "level": 3,
+   "weight": 3,
+   "good": false,
+   "duration_s": 240,
+   "options": [
+    { "id": "repair", "cost_min": 1.5 },
+    {
+     "id": "wait",
+     "mods": { "service_speed": -0.35 }
+    }
+   ]
+  },
+  {
+   "id": "rival_promo",
+   "icon": "price",
+   "level": 4,
+   "weight": 2,
+   "good": false,
+   "duration_s": 300,
+   "options": [
+    {
+     "id": "answer",
+     "cost_min": 2.0,
+     "mods": { "demand": 0.1 }
+    },
+    {
+     "id": "ignore",
+     "mods": { "demand": -0.18 }
+    }
+   ]
+  },
+  {
+   "id": "transport_up",
+   "icon": "truck",
+   "level": 13,
+   "weight": 2,
+   "good": false,
+   "duration_s": 300,
+   "mods": { "transport_costs": -0.5 }
+  },
+  {
+   "id": "special_order",
+   "icon": "contract",
+   "level": 3,
+   "weight": 3,
+   "good": true,
+   "duration_s": 1,
+   "options": [
+    { "id": "deliver", "fuel_l": 100, "pays": 1.8 },
+    { "id": "refuse" }
+   ]
+  },
+  {
+   "id": "city_demand",
+   "icon": "city",
+   "level": 7,
+   "weight": 3,
+   "good": true,
+   "duration_s": 300,
+   "needs": "city",
+   "mods": { "city_demand": 0.5 }
+  }
+ ]
+}

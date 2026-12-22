@@ -34,6 +34,18 @@ signal prestige_done(points: int)
 ## Prices moved (rivals or commodity quotes), your price changed, or a
 ## trade with an oil company went through.
 signal market_changed(what: String)
+## Anything of the 1.0 systems changed through the player: "perk", "staff",
+## "cafe", "site", "city", "deal", "loan", "brand", "event", "token", "speed".
+signal empire_changed(what: String)
+## New player level, see Player.check_level_up.
+signal level_up(result: Dictionary)
+## A random event: type started | asked | ended | expired | decided.
+signal event_changed(type: String, event_id: String)
+## Day part or weather changed.
+signal world_changed
+## What the rival companies did: [{key, company, city, n}].
+signal company_news(news: Array[Dictionary])
+signal city_opened(city_id: String)
 ## Emitted after time away was credited (see OfflineProgress.compute).
 ## `show` is false for short gaps (e.g. a few seconds in the background).
 signal offline_report(result: Dictionary, show: bool)
@@ -50,6 +62,9 @@ const MAX_FRAME_DELTA := 0.5
 const AUTOSAVE_INTERVAL_S := 30.0
 ## How often achievements and the daily rollover are checked (seconds).
 const CHECK_INTERVAL_S := 1.0
+## Cafe, staff, cities and the other 1.0 systems advance in this step.
+const BUSINESS_STEP_S := 1.0
+const INF_SECONDS := 1e9
 
 var config: GameConfig
 var state: GameState
@@ -63,6 +78,7 @@ var clock := func() -> int: return int(Time.get_unix_time_from_system())
 var _accum := 0.0
 var _autosave_timer := 0.0
 var _check_timer := 0.0
+var _business_acc := 0.0
 ## Minutes east of UTC used for the daily reset (injectable for tests).
 var tz_bias_min := Daily.local_bias_minutes()
 var _clock := 0.0
@@ -125,6 +141,7 @@ func _begin() -> void:
 	running = true
 	_accum = 0.0
 	_autosave_timer = 0.0
+	_business_acc = 0.0
 	_income_log.clear()
 	AnalyticsManager.track("session_start")
 	game_started.emit()
@@ -198,11 +215,28 @@ func _periodic_checks() -> void:
 		return
 	if Daily.ensure_today(state, config, tz_bias_min):
 		daily_refreshed.emit()
+	if Daily.ensure_week(state, config, tz_bias_min):
+		daily_refreshed.emit()
 	if Progression.has_feature(state, config, "logistics"):
 		Logistics.ensure_board(state, config)
 	var ids := Missions.newly_unlocked_achievements(state, config)
 	if not ids.is_empty():
 		achievements_unlocked.emit(ids)
+	if not config.empire.is_empty():
+		Business.record_bests(state, config)
+		check_level_up()
+
+
+## Pays out every level reached since the last check.
+func check_level_up() -> void:
+	var r := Player.check_level_up(state, config)
+	if r.is_empty():
+		return
+	refresh_modifiers()
+	AnalyticsManager.track("level_up", {"level": int(r["to"])})
+	level_up.emit(r)
+	resources_changed.emit()
+	save_now()
 
 
 func _tick(dt: float) -> void:
@@ -211,6 +245,10 @@ func _tick(dt: float) -> void:
 	if Market.advance(state, config, dt):
 		refresh_modifiers()
 		market_changed.emit("prices")
+	_business_acc += dt
+	if _business_acc >= BUSINESS_STEP_S - Economy.EPS:
+		_business_tick(_business_acc)
+		_business_acc = 0.0
 	for ev in Staff.step(state, config, dt):
 		auto_restocked.emit(ev["liters"], ev["cost"])
 	var other_revenue := Stations.step(state, config, dt) + Industry.step(state, config, dt) \
@@ -236,6 +274,26 @@ func _tick(dt: float) -> void:
 				customer_served.emit(ev["id"], ev["liters"], ev["revenue"])
 			GarageSim.EV_LOST:
 				customer_lost.emit(ev["id"], ev["reason"])
+
+
+## One second of the 1.0 systems.
+func _business_tick(dt: float) -> void:
+	if config.empire.is_empty():
+		return
+	var revenue := Business.step(state, config, dt)
+	if revenue > 0.0:
+		_income_log.append([_clock, revenue])
+	var sky := Clockwork.advance(state, config, dt)
+	var happened := Events.step(state, config, dt)
+	var news := Companies.advance(state, config, dt)
+	refresh_modifiers()  # reputation, staff, weather and events move them
+	if sky:
+		world_changed.emit()
+	for ev in happened:
+		event_changed.emit(ev["type"], ev["id"])
+	if not news.is_empty():
+		company_news.emit(news)
+		market_changed.emit("prices")
 
 
 # --- Queries ---------------------------------------------------------------
@@ -438,11 +496,189 @@ func _industry_action(r: Dictionary, what: String) -> bool:
 	return true
 
 
-## Research and Reputation bonuses -> config modifiers read by the modules.
+## All bonuses (see Bonuses) -> config modifiers read by the modules.
 func refresh_modifiers() -> void:
-	var mods := Research.modifiers(state, config)
-	mods.merge(Market.modifiers(state, config), true)
-	config.set_modifiers(mods)
+	config.set_modifiers(Bonuses.collect(state, config))
+
+
+# Actions of the 1.0 systems. Each returns whether it worked; a refusal is
+# announced with action_failed(reason).
+
+func _empire_action(r: Dictionary, what: String) -> bool:
+	if not booted:
+		return false
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	refresh_modifiers()
+	empire_changed.emit(what)
+	_periodic_checks()
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+func finish_intro() -> void:
+	state.player["intro_done"] = true
+	AnalyticsManager.track("intro_done")
+	save_now()
+
+
+func buy_perk(id: String) -> bool:
+	return booted and _empire_action(Perks.buy(state, config, id), "perk")
+
+
+func hire_staff(role: String, index: int) -> bool:
+	return booted and _empire_action(Personnel.hire(state, config, role, index), "staff")
+
+
+func other_candidates(role: String) -> void:
+	Personnel.next_candidates(state, role)
+	empire_changed.emit("staff")
+
+
+func dismiss_staff(id: String) -> bool:
+	return booted and _empire_action({"ok": Personnel.dismiss(state, id), "reason": Personnel.R_UNKNOWN}, "staff")
+
+
+func train_staff(id: String, with_token: bool = false) -> bool:
+	return booted and _empire_action(Personnel.train(state, config, id, with_token), "staff")
+
+
+func promote_mark() -> bool:
+	return booted and _empire_action({"ok": Personnel.promote_mark(state, config), "reason": Personnel.R_UNKNOWN}, "staff")
+
+
+## Finishes the running research at once for one token.
+func rush_research() -> bool:
+	var id := Research.current(state)
+	if not booted or id.is_empty() or not Player.spend_token(state):
+		action_failed.emit(Personnel.R_NO_TOKENS)
+		return false
+	Research.advance(state, config, INF_SECONDS)
+	research_completed.emit(id)
+	return _empire_action({"ok": true}, "token")
+
+
+func upgrade_cafe() -> bool:
+	return booted and _empire_action(Cafe.upgrade(state, config), "cafe")
+
+
+func set_cafe_price(product: String, ratio: float) -> void:
+	if booted and Cafe.set_price(state, config, product, ratio):
+		empire_changed.emit("cafe")
+
+
+func set_cafe_auto(on: bool) -> void:
+	state.cafe["auto"] = on
+	empire_changed.emit("cafe")
+	save_now()
+
+
+func fill_cafe(ingredient: String = "") -> bool:
+	if not booted:
+		return false
+	if Cafe.fill_cost(state, config, ingredient) < 0.01:
+		action_failed.emit(Cafe.R_FULL)
+		return false
+	return _empire_action({"ok": Cafe.fill(state, config, ingredient) > 0.0, "reason": Cafe.R_NO_CASH}, "cafe_stock")
+
+
+func upgrade_site(id: String) -> bool:
+	return booted and _empire_action(Sites.upgrade(state, config, id), "site")
+
+
+func hire_site_worker(id: String) -> bool:
+	return booted and _empire_action(Sites.hire(state, config, id), "site")
+
+
+func dismiss_site_worker(id: String) -> bool:
+	return booted and _empire_action({"ok": Sites.dismiss(state, id), "reason": Sites.R_UNKNOWN}, "site")
+
+
+func open_city(id: String) -> bool:
+	if not booted or not _empire_action(Cities.open(state, config, id), "city"):
+		return false
+	AnalyticsManager.track("city_opened", {"city": id})
+	city_opened.emit(id)
+	return true
+
+
+func buy_land(city: String) -> bool:
+	return booted and _empire_action(Cities.buy_land(state, config, city), "city")
+
+
+func build_in_city(city: String, kind: String) -> bool:
+	return booted and _empire_action(Cities.build(state, config, city, kind), "city")
+
+
+func upgrade_city_object(city: String, index: int) -> bool:
+	return booted and _empire_action(Cities.upgrade(state, config, city, index), "city")
+
+
+func repair_city_object(city: String, index: int) -> bool:
+	return booted and _empire_action(Cities.repair(state, config, city, index), "city")
+
+
+func decide_event(option: String) -> bool:
+	var id := str(Events.pending(state).get("id", ""))
+	if not booted or not _empire_action(Events.decide(state, config, option), "event"):
+		return false
+	event_changed.emit("decided", id)
+	return true
+
+
+func set_world_speed(index: int) -> void:
+	state.world["speed"] = clampi(index, 0, config.emp("world")["speeds"].size() - 1)
+	empire_changed.emit("speed")
+	save_now()
+
+
+## Offers `cash` (and one of your enterprises) for a company. Returns the
+## owner's answer, see Deals.propose.
+func propose_deal(id: String, cash: float, trade: Dictionary = {}) -> Dictionary:
+	if not booted:
+		return {"ok": false, "reason": Deals.R_UNKNOWN, "answer": Deals.REJECT, "counter": 0.0}
+	var r := Deals.propose(state, config, id, cash, trade)
+	if _empire_action(r, "deal") and r["answer"] == Deals.ACCEPT:
+		_bought(id)
+	return r
+
+
+## way: full | loan | stake.
+func buy_company(id: String, way: String) -> bool:
+	if not booted:
+		return false
+	var r: Dictionary
+	match way:
+		"loan":
+			r = Deals.buy_with_loan(state, config, id)
+		"stake":
+			r = Deals.buy_stake(state, config, id)
+		_:
+			r = Deals.buy_full(state, config, id)
+	if not _empire_action(r, "deal"):
+		return false
+	if Companies.is_owned(state, id):
+		_bought(id)
+	return true
+
+
+func _bought(id: String) -> void:
+	AnalyticsManager.track("company_bought", {"company": id})
+	market_changed.emit("prices")
+
+
+func repay_loan(id: String) -> bool:
+	return booted and _empire_action(Finance.repay(state, id), "loan")
+
+
+func set_brand(company_name: String, logo: String, hex: String) -> bool:
+	return booted and _empire_action({"ok": Brand.set_look(state, config, company_name, logo, hex), "reason": "invalid"}, "brand")
+
+
+func clean_up() -> bool:
+	return booted and _empire_action(Brand.clean_up(state, config), "brand")
 
 
 ## Sets the fuel price level for the garage and every station (see Market).

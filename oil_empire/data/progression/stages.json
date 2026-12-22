@@ -17,6 +17,10 @@
       "cost": 1000,
       "conditions": [
         {
+          "type": "level",
+          "target": 4
+        },
+        {
           "type": "stat",
           "stat": "lifetime_revenue",
           "target": 4000
@@ -37,6 +41,10 @@
       "desc_key": "STAGE_3_DESC",
       "cost": 10000,
       "conditions": [
+        {
+          "type": "level",
+          "target": 8
+        },
         {
           "type": "stations_owned",
           "target": 2
@@ -59,6 +67,10 @@
       "cost": 30000,
       "conditions": [
         {
+          "type": "level",
+          "target": 10
+        },
+        {
           "type": "stat",
           "stat": "crude_produced",
           "target": 3000
@@ -79,6 +91,10 @@
       "desc_key": "STAGE_5_DESC",
       "cost": 100000,
       "conditions": [
+        {
+          "type": "level",
+          "target": 13
+        },
         {
           "type": "stat",
           "stat": "gasoline_produced_l",
@@ -101,6 +117,10 @@
       "desc_key": "STAGE_6_DESC",
       "cost": 500000,
       "conditions": [
+        {
+          "type": "level",
+          "target": 18
+        },
         {
           "type": "stat",
           "stat": "lifetime_revenue",

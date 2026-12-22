@@ -374,7 +374,7 @@ PRICE_MATCH,Match the rivals' average,Как в среднем у конкуре
 PRICE_HINT,"Applies to the garage and all your stations. Cheaper than the rivals: more cars, less profit per liter. Dearer: fewer cars. If your pumps already have a queue, a higher price earns more.","Действует в гараже и на всех заправках. Дешевле конкурентов — больше машин, но меньше прибыли с литра. Дороже — машин меньше. Если у колонок уже очередь, выгоднее поднять цену."
 RIVALS_TITLE,Rivals,Конкуренты
 RIVALS_NEXT,They change prices in {time},Сменят цены через {time}
-RIVAL_FALCON,Blue Falcon Fuel,«Синий сокол»
+RIVAL_BLUE,Blue Fuel,Blue Fuel
 RIVAL_ROCKET,Rocket Gas,«Ракета-Газ»
 RIVAL_SUNNY,Sunny Petrol,«Солнечный бензин»
 EXCHANGE_TITLE,Oil exchange,Нефтяная биржа

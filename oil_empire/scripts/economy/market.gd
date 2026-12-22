@@ -130,6 +130,21 @@ static func rival_average(cfg: GameConfig, k: int) -> float:
 	return total / list.size()
 
 
+## The same with the rivals' own decisions (price wars, see Companies);
+## companies you bought are no longer rivals.
+static func rival_average_for(state: GameState, cfg: GameConfig, k: int = -1) -> float:
+	var at := period(state, cfg) if k < 0 else k
+	var list := rivals(cfg)
+	var total := 0.0
+	var n := 0
+	for i in list.size():
+		var id := str(list[i].get("id", ""))
+		if not Companies.is_owned(state, id):
+			total += rival_index(cfg, i, at) * (1.0 + Companies.price_adj(state, id))
+			n += 1
+	return total / n if n > 0 else 1.0
+
+
 static func price_ratio(state: GameState) -> float:
 	return float(state.market.get("price_ratio", 1.0))
 
@@ -158,7 +173,7 @@ static func rival_average_safe(v: float) -> float:
 
 ## Customer multiplier right now (1 = as many as at the standard price).
 static func demand(state: GameState, cfg: GameConfig) -> float:
-	return demand_for(cfg, price_ratio(state), rival_average(cfg, period(state, cfg)))
+	return demand_for(cfg, price_ratio(state), rival_average_for(state, cfg))
 
 
 ## Garage price per liter of each rival now (and in the previous period, to
@@ -169,10 +184,14 @@ static func rival_prices(state: GameState, cfg: GameConfig) -> Array[Dictionary]
 	var k := period(state, cfg)
 	var list := rivals(cfg)
 	for i in list.size():
+		var id := str(list[i].get("id", ""))
+		if Companies.is_owned(state, id):
+			continue
+		var adj := 1.0 + Companies.price_adj(state, id)
 		out.append({
-			"id": str(list[i].get("id", "")), "name_key": str(list[i].get("name_key", "")),
-			"price": base * rival_index(cfg, i, k),
-			"before": base * rival_index(cfg, i, maxi(0, k - 1)),
+			"id": id, "name_key": str(list[i].get("name_key", "")),
+			"price": base * rival_index(cfg, i, k) * adj,
+			"before": base * rival_index(cfg, i, maxi(0, k - 1)) * adj,
 		})
 	return out
 
@@ -253,7 +272,7 @@ static func average_modifiers(state: GameState, cfg: GameConfig, seconds: float)
 		guard += 1
 		var k := period_at(cfg, t)
 		var end := minf(t1, (k + 1) * p)
-		out["demand"] += demand_for(cfg, ratio, rival_average(cfg, k)) * (end - t)
+		out["demand"] += demand_for(cfg, ratio, rival_average_for(state, cfg, k)) * (end - t)
 		t = end
 	out["demand"] = out["demand"] / seconds - 1.0
 	# Commodities

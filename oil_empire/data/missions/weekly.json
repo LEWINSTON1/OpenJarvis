@@ -1,0 +1,14 @@
+{
+ "_comment": "Weekly tasks, same rules as daily.json, renewed on Monday (local time). Ids must start with 'w_'.",
+ "count": 3,
+ "templates": [
+  { "id": "w_serve", "title_key": "DAILY_SERVE", "stat": "customers_served", "target": [ 500, 3000, 9000, 20000 ], "reward": [ 500, 4000, 12000, 25000 ], "xp": 40, "tokens": 1 },
+  { "id": "w_sell", "title_key": "DAILY_SELL", "stat": "liters_sold", "target": [ 12000, 90000, 270000, 550000 ], "reward": [ 500, 4000, 12000, 25000 ], "xp": 40, "tokens": 1 },
+  { "id": "w_revenue", "title_key": "DAILY_REVENUE", "stat": "lifetime_revenue", "target": [ 15000, 140000, 420000, 900000 ], "reward": [ 600, 5000, 14000, 30000 ], "xp": 40, "tokens": 1 },
+  { "id": "w_upgrades", "title_key": "DAILY_UPGRADES", "stat": "upgrades_bought", "target": [ 12, 20, 25, 30 ], "reward": [ 400, 3000, 9000, 20000 ], "xp": 40, "tokens": 1 },
+  { "id": "w_daily", "title_key": "WEEKLY_DAILY", "stat": "daily_claimed", "target": [ 8 ], "reward": [ 400, 3000, 9000, 20000 ], "xp": 50, "tokens": 1 },
+  { "id": "w_cafe", "title_key": "DAILY_CAFE", "stat": "cafe_served", "feature": "cafe", "target": [ 500, 900, 1800, 3500 ], "reward": [ 1000, 4000, 12000, 25000 ], "xp": 40, "tokens": 1 },
+  { "id": "w_objects", "title_key": "WEEKLY_OBJECTS", "stat": "objects_opened", "feature": "shop", "target": [ 1, 1, 2, 3 ], "reward": [ 800, 4000, 14000, 30000 ], "xp": 50, "tokens": 1 },
+  { "id": "w_contracts", "title_key": "DAILY_CONTRACTS", "stat": "contracts_completed", "feature": "logistics", "target": [ 8 ], "reward": [ 60000 ], "xp": 60, "tokens": 1 }
+ ]
+}

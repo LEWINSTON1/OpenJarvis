@@ -6,6 +6,7 @@ extends RefCounted
 ##   upgrade_level   garage upgrade level >= target
 ##   stage           business stage >= target
 ##   stations_owned  number of owned stations >= target
+##   level           player level >= target
 ## Progress is always read from the state, never counted separately.
 
 
@@ -23,6 +24,8 @@ static func progress(state: GameState, cond: Dictionary) -> float:
 			return float(state.stage)
 		"stations_owned":
 			return float(state.stations.size())
+		"level":
+			return float(Player.level(state))
 	return 0.0
 
 

@@ -57,7 +57,15 @@ static func claim(state: GameState, cfg: GameConfig, id: String) -> Dictionary:
 	Economy.add_cash(state, cash)
 	state.add_stat("missions_claimed", 1.0)
 	state.add_stat("mission_rewards", cash)
+	pay_extras(state, get_def(cfg, id)["reward"])
 	return {"ok": true, "reason": R_OK, "cash": cash}
+
+
+## XP and tokens of a reward. (A permanent "bonus" needs no payment: Bonuses
+## reads it from the claimed goals.)
+static func pay_extras(state: GameState, reward: Dictionary) -> void:
+	Player.add_xp(state, float(reward.get("xp", 0.0)))
+	state.player["tokens"] = int(state.player["tokens"]) + int(reward.get("tokens", 0))
 
 
 ## The first mission whose reward has not been collected, or {} when all are done.
