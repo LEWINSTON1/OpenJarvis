@@ -146,6 +146,8 @@ func refresh() -> void:
 	for i in mini(prices.size(), rival_rows.size()):
 		var p: Dictionary = prices[i]
 		var row: Dictionary = rival_rows[i]
+		# A rival the player bought no longer competes.
+		(row["dot"] as Control).get_parent().visible = not Companies.is_owned(st, str(Companies.rivals(cfg)[i]["id"]) if i < Companies.rivals(cfg).size() else "")
 		(row["price"] as Label).text = NumberFormat.money(float(p["price"]))
 		var delta := float(p["price"]) - float(p["before"])
 		var change := row["change"] as Label

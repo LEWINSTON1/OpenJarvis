@@ -28,6 +28,7 @@ func before_each() -> void:
 	await wait_frames(2)
 	main.menu.continue_button.pressed.emit()
 	GameManager.running = false
+	veteran(main)
 	await wait_frames(1)
 
 
@@ -58,7 +59,7 @@ func _ready_for_stage_2() -> void:
 
 
 func test_stations_tab_hidden_until_stage_2() -> void:
-	assert_false(main.nav_buttons["stations"].visible)
+	assert_false(main.is_tab_open("stations"))
 	var card: StageCard = main.game_screen.stage_card
 	assert_true(card.visible)
 	assert_true(card.unlock_button.disabled, "requirements not met")
@@ -73,8 +74,8 @@ func test_unlock_stage_buy_and_upgrade_station() -> void:
 	assert_eq(GameManager.state.stage, 2)
 	assert_true(card.visible, "next stage (3) is shown")
 	assert_true(card.unlock_button.disabled, "stage 3 requirements not met yet")
-	assert_true(main.nav_buttons["stations"].visible, "Stations tab appears")
-	assert_true(main.game_screen.stage_name_label.text == tr("STAGE_2_NAME"))
+	assert_true(main.is_tab_open("stations"), "Stations tab appears")
+	assert_true(main.game_screen.stage_label.text.contains(tr("STAGE_2_NAME")))
 	main.nav_buttons["stations"].pressed.emit()
 	assert_eq(main.current, "stations")
 	var ss: StationsScreen = main.stations_screen

@@ -6,6 +6,10 @@ extends Control
 var cards: Array[MissionCard] = []
 var daily_cards: Array[MissionCard] = []
 var achievement_cards: Array[MissionCard] = []
+var weekly_cards: Array[MissionCard] = []
+var goal_cards: Array[MissionCard] = []
+var weekly_reset_label: Label
+var _weekly_box: VBoxContainer
 var summary_label: Label
 var daily_reset_label: Label
 var _col: VBoxContainer
@@ -44,6 +48,14 @@ func _init() -> void:
 		daily_cards.append(card)
 		_daily_box.add_child(card)
 
+	_weekly_box = _section("WEEKLY_TITLE")
+	weekly_reset_label = UIFx.label("", "CaptionLabel")
+	_weekly_box.add_child(weekly_reset_label)
+	for i in int(cfg.weekly.get("count", 0)):
+		var card := MissionCard.new("", false, MissionCard.KIND_DAILY)
+		weekly_cards.append(card)
+		_weekly_box.add_child(card)
+
 	_tutorial_box = _section("MIS_TUTORIAL_TITLE")
 	_tutorial_title = _tutorial_box.get_child(0)
 	summary_label = UIFx.label("", "CaptionLabel", true)
@@ -53,11 +65,14 @@ func _init() -> void:
 		cards.append(card)
 		_tutorial_box.add_child(card)
 
+	var goals := _section("GOALS_TITLE")
+	goals.add_child(UIFx.label("GOALS_HINT", "CaptionLabel", true))
 	_achievement_box = _section("ACH_TITLE")
 	for a in cfg.achievements:
-		var card := MissionCard.new(str(a["id"]), false, MissionCard.KIND_MISSION, "trophy")
-		achievement_cards.append(card)
-		_achievement_box.add_child(card)
+		var is_goal := bool(a.get("goal", false))
+		var card := MissionCard.new(str(a["id"]), false, MissionCard.KIND_MISSION, "globe" if is_goal else "trophy")
+		(goal_cards if is_goal else achievement_cards).append(card)
+		(goals if is_goal else _achievement_box).add_child(card)
 
 
 func _section(title_key: String) -> VBoxContainer:
@@ -89,6 +104,13 @@ func refresh() -> void:
 	for i in daily_cards.size():
 		daily_cards[i].mission_id = str(picks[i]) if i < picks.size() else ""
 		daily_cards[i].refresh()
+	var week: Array = st.weekly.get("picks", [])
+	_weekly_box.visible = not week.is_empty()
+	for i in weekly_cards.size():
+		weekly_cards[i].mission_id = str(week[i]) if i < week.size() else ""
+		weekly_cards[i].refresh()
+	var week_left := Daily.seconds_to_week_reset(GameManager.clock.call(), GameManager.tz_bias_min)
+	weekly_reset_label.text = tr("WEEKLY_RESETS_IN").format({"d": week_left / 86400, "h": (week_left % 86400) / 3600})
 	var left := Daily.seconds_to_reset(GameManager.clock.call(), GameManager.tz_bias_min)
 	daily_reset_label.text = tr("DAILY_RESETS_IN").format({"h": left / 3600, "m": (left % 3600) / 60})
 	summary_label.text = tr("MIS_SUMMARY").format({
@@ -96,4 +118,4 @@ func refresh() -> void:
 		"total": cfg.missions.size()})
 	# Finished tutorial goes to the bottom.
 	var tutorial_done := Missions.current(st, cfg).is_empty()
-	_col.move_child(_tutorial_box, _col.get_child_count() - 1 if tutorial_done else 2)
+	_col.move_child(_tutorial_box, _col.get_child_count() - 1 if tutorial_done else 1)

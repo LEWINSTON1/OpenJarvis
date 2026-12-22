@@ -29,6 +29,7 @@ func before_each() -> void:
 	await wait_frames(2)
 	main.menu.continue_button.pressed.emit()
 	GameManager.running = false
+	veteran(main)
 	await wait_frames(1)
 
 
@@ -72,7 +73,7 @@ func _ready_for_stage_5() -> void:
 
 func test_fleet_contracts_and_own_supply() -> void:
 	await _ready_for_stage_5()
-	assert_true(main.nav_buttons["company"].visible)
+	assert_true(main.is_tab_open("company"))
 	main.nav_buttons["industry"].pressed.emit()
 	await wait_frames(1)
 	var panel: LogisticsPanel = main.industry_screen.logistics_panel
@@ -105,6 +106,7 @@ func test_research_from_company_tab() -> void:
 	main.nav_buttons["company"].pressed.emit()
 	await wait_frames(1)
 	var scr: CompanyScreen = main.company_screen
+	scr.show_page("lab")
 	assert_false(scr.prestige_button.visible, "prestige opens at stage 6")
 	var row: Dictionary = scr.research_rows["r_marketing"]
 	assert_false(row["button"].disabled)
@@ -133,6 +135,7 @@ func test_prestige_asks_then_resets() -> void:
 	main.nav_buttons["company"].pressed.emit()
 	await wait_frames(1)
 	var scr: CompanyScreen = main.company_screen
+	scr.show_page("lab")
 	assert_true(scr.prestige_button.visible)
 	assert_false(scr.prestige_button.disabled)
 	scr.prestige_button.pressed.emit()
@@ -152,10 +155,10 @@ func test_prestige_asks_then_resets() -> void:
 	assert_almost(st.reputation, 10.0, 0.001, "10 * sqrt(6M / 5M) = 10.9 -> 10")
 	assert_eq(st.stations.size(), 0)
 	assert_true(Research.is_done(st, "r_marketing"), "research kept")
-	assert_almost(GameManager.config.mod("revenue"), 0.2, 0.0001, "+20 % prices")
+	assert_almost(Prestige.revenue_bonus(st, GameManager.config), 0.2, 0.0001, "+20 % prices")
 	assert_eq(main.current, "home")
-	assert_false(main.nav_buttons["stations"].visible, "tabs follow the reset stage")
-	assert_true(main.nav_buttons["company"].visible, "Company stays: Reputation is shown there")
+	assert_false(main.is_tab_open("stations"), "tabs follow the reset stage")
+	assert_true(main.is_tab_open("company"), "Company stays: Reputation is shown there")
 	var r := SaveManager.load_game()
 	assert_eq(int(r["data"]["state"]["stage"]), 1, "reset was saved")
 	var archived := false
@@ -172,7 +175,7 @@ func test_all_tabs_fit_the_screen_in_both_languages() -> void:
 		var visible_tabs := 0
 		for key in main.nav_buttons:
 			visible_tabs += 1 if main.nav_buttons[key].visible else 0
-		assert_eq(visible_tabs, 6, "Home, Stations, Industry, Company, Missions, Settings")
+		assert_eq(visible_tabs, 7, "Home, Stations, Map, Industry, Company, Missions, Settings")
 		assert_le(main.nav_bar.get_combined_minimum_size().x, 720.0, "nav bar fits a 720 px screen (%s)" % lang)
 		# Labels must fit without being cut: measure them unclipped.
 		for key in main.nav_buttons:

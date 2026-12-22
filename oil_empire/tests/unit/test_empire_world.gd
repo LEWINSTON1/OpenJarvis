@@ -441,3 +441,47 @@ func test_weekly_tasks() -> void:
 	assert_true(Daily.ensure_week(st, cfg, 0), "next week")
 	assert_eq(Daily.week_number(4), 1, "Monday 5 Jan 1970")
 	assert_eq(Daily.week_number(3), 0)
+
+
+# --- Offers from rivals ---------------------------------------------------------
+
+func _dominate() -> void:
+	city("greenhill", ["station", "station", "station"])
+	for id in ["blue", "rocket", "sunny"]:
+		Companies.rec(st, id)["stations"]["greenhill"] = 0
+	Companies.rec(st, "blue")["stations"]["greenhill"] = 1
+	for i in 12:
+		for o in Cities.objects(st, "greenhill"):
+			o["level"] = 5
+	assert_ge(Cities.share(st, cfg, "greenhill", Cities.objects(st, "greenhill")), 0.5)
+
+
+func test_dominated_rival_offers_a_partnership_with_real_effect() -> void:
+	_dominate()
+	Companies.rec(st, "blue")["profit"] = 500.0
+	var news := Companies._offer(st, cfg)
+	assert_eq(news.get("key", ""), "NEWS_OFFER_TRUCE")
+	assert_true(Companies.modifiers(st).is_empty(), "nothing before the answer")
+	assert_true(Companies.answer_offer(st, true))
+	assert_eq(int(Companies.rec(st, "blue")["truce"]), Companies.AGREEMENT_TICKS)
+	assert_almost(Companies.modifiers(st)["contract_price"], 0.04, 0.0001)
+	assert_false(Companies.answer_offer(st, true), "answered once")
+	assert_true(Companies._offer(st, cfg).is_empty(), "a pause before the next offer")
+
+
+func test_losing_rival_offers_itself_cheaper() -> void:
+	_dominate()
+	Companies.rec(st, "blue")["profit"] = -10.0
+	var before: float = Deals.info(st, cfg, "blue")["price"]
+	assert_eq(Companies._offer(st, cfg).get("key", ""), "NEWS_OFFER_SALE")
+	Companies.answer_offer(st, true)
+	assert_almost(Deals.info(st, cfg, "blue")["price"] / before, 0.85, 0.01)
+
+
+func test_unanswered_offer_expires_as_refused() -> void:
+	_dominate()
+	Companies._offer(st, cfg)
+	for i in Companies.OFFER_TICKS:
+		Companies._offer(st, cfg)
+	assert_true(Companies.offer(st).is_empty())
+	assert_eq(int(Companies.rec(st, "blue")["truce"]), 0)

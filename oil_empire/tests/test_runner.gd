@@ -7,7 +7,23 @@ extends Node
 const DIRS: Array[String] = ["res://tests/unit", "res://tests/integration"]
 
 
+## Collects script errors: Godot only prints them, and a test that breaks off
+## in the middle would otherwise count as passed.
+class ErrorCatcher:
+	extends Logger
+	var errors: Array[String] = []
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			errors.append("script error: %s (%s:%d)" % [rationale if not rationale.is_empty() else code, file, line])
+
+
+var _catcher := ErrorCatcher.new()
+
+
 func _ready() -> void:
+	OS.add_logger(_catcher)
 	await get_tree().process_frame
 	var code := await _run()
 	get_tree().quit(code)
@@ -39,9 +55,11 @@ func _run() -> int:
 					continue
 				var t: TestCase = script.new()
 				t.host = self
+				_catcher.errors.clear()
 				await t.before_each()
 				await t.call(method)
 				await t.after_each()
+				t.failures.append_array(_catcher.errors.duplicate())
 				if t.failures.is_empty():
 					passed += 1
 					print("  ok    ", full)

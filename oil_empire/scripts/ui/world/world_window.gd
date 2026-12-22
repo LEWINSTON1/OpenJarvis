@@ -16,6 +16,9 @@ var viewport: SubViewport
 var camera: Camera3D
 var overlay: Control
 var pan := 0.0
+## The camera glides when its preset changes (a new building widens home).
+var _view_size := 0.0
+var _view_pos := Vector3.ZERO
 var _pan_target := 0.0
 var _press := Vector2.ZERO
 var _press_pan := 0.0
@@ -79,17 +82,21 @@ func set_view(view: String) -> void:
 	view_id = view
 	pan = 0.0
 	_pan_target = 0.0
+	_view_size = 0.0
 	_place_camera()
 
 
 func view() -> Dictionary:
-	return WorldHub.VIEWS.get(view_id, WorldHub.VIEWS["home"])
+	return WorldHub.view_of(view_id)
 
 
 func _place_camera() -> void:
 	var v := view()
-	var focus: Vector3 = v["pos"] + Vector3(pan, 0, 0)
-	camera.size = v["size"]
+	var focus: Vector3 = (_view_pos if _view_size > 0.0 else v["pos"]) + Vector3(pan, 0, 0)
+	if _view_size <= 0.0:
+		_view_size = v["size"]
+		_view_pos = v["pos"]
+	camera.size = _view_size
 	if is_inside_tree() and camera.is_inside_tree():
 		camera.look_at_from_position(focus + CAM_OFFSET, focus, Vector3.UP)
 	else:
@@ -102,7 +109,12 @@ func _process(delta: float) -> void:
 	if WorldHub.instance:
 		WorldHub.instance.active_view = view_id
 	_time += delta
-	var limit: float = view()["pan"]
+	var v := view()
+	var limit: float = v["pan"]
+	if _view_size > 0.0:
+		var g := clampf(delta * 2.5, 0.0, 1.0)
+		_view_size = lerpf(_view_size, v["size"], g)
+		_view_pos = _view_pos.lerp(v["pos"], g)
 	if _drift:
 		_pan_target = sin(_time * 0.12) * limit
 	pan = lerpf(pan, clampf(_pan_target, -limit, limit), clampf(delta * 10.0, 0.0, 1.0))
@@ -150,7 +162,7 @@ func is_panning() -> bool:
 
 func _modal_open() -> bool:
 	for node in get_tree().get_nodes_in_group(TouchScroll.MODAL_GROUP):
-		if node is CanvasItem and node.is_visible_in_tree():
+		if node is CanvasItem and node.is_visible_in_tree() and not node.is_ancestor_of(self) and node.is_greater_than(self):
 			return true
 	return false
 
@@ -163,6 +175,8 @@ const FADE_PX := 36.0
 
 func _draw_overlay() -> void:
 	var bottom := size.y
+	if WorldHub.instance and WorldHub.instance.sky:
+		_draw_weather(WorldHub.instance.sky)
 	var clear := Color(UITheme.BG, 0.0)
 	overlay.draw_polygon(PackedVector2Array([Vector2(0, bottom - FADE_PX), Vector2(size.x, bottom - FADE_PX), Vector2(size.x, bottom), Vector2(0, bottom)]),
 		PackedColorArray([clear, clear, UITheme.BG, UITheme.BG]))
@@ -242,3 +256,33 @@ func _draw_bubble(p: Vector2, r: float, progress: float) -> void:
 		o.draw_arc(p, ring_r, -PI * 0.5, -PI * 0.5 + TAU * progress, maxi(8, int(48 * progress)), c, 7.0, true)
 	var icon_size := Vector2.ONE * (r * 0.95)
 	o.draw_texture_rect(_fuel_icon, Rect2(p - icon_size * 0.5, icon_size), false)
+
+
+# --- Weather --------------------------------------------------------------------
+
+## Rain, snow, fog and gusts over the picture, by the sky's amounts.
+func _draw_weather(sky: WorldSky) -> void:
+	if sky.fog > 0.02:
+		overlay.draw_rect(Rect2(Vector2.ZERO, size), Color(0.86, 0.9, 0.94, 0.34 * sky.fog))
+		for i in 5:
+			var y := size.y * (0.1 + 0.2 * i)
+			var x := fmod(_time * (14.0 + i * 5.0) + i * 230.0, size.x * 1.6) - size.x * 0.6
+			overlay.draw_rect(Rect2(x, y, size.x * 0.6, 26), Color(1, 1, 1, 0.13 * sky.fog))
+	if sky.rain > 0.02:
+		var lines := PackedVector2Array()
+		for i in 70:
+			var speed := 620.0 + (i % 7) * 60.0
+			var p := Vector2(fmod(i * 97.3 + _time * -90.0 + 9000.0, size.x + 60.0) - 30.0, fmod(i * 61.7 + _time * speed, size.y + 40.0) - 30.0)
+			lines.append(p)
+			lines.append(p + Vector2(-5, 26))
+		overlay.draw_rect(Rect2(Vector2.ZERO, size), Color(0.25, 0.35, 0.5, 0.10 * sky.rain))
+		overlay.draw_multiline(lines, Color(0.85, 0.93, 1.0, 0.65 * sky.rain), 2.0)
+	if sky.snow > 0.02:
+		for i in 60:
+			var p := Vector2(fmod(i * 83.1 + sin(_time * 0.8 + i) * 22.0 + 60.0, size.x), fmod(i * 47.9 + _time * (46.0 + (i % 5) * 16.0), size.y + 20.0) - 10.0)
+			overlay.draw_circle(p, 2.5 + (i % 3), Color(1, 1, 1, 0.9 * sky.snow))
+	if sky.wind > 0.02:
+		for i in 9:
+			var x := fmod(_time * (420.0 + i * 40.0) + i * 211.0, size.x + 300.0) - 200.0
+			var y := size.y * (0.12 + 0.1 * i) + sin(_time * 2.0 + i) * 8.0
+			overlay.draw_polyline(PackedVector2Array([Vector2(x, y), Vector2(x + 60, y - 5), Vector2(x + 130, y + 2)]), Color(1, 1, 1, 0.55 * sky.wind), 3.0, true)

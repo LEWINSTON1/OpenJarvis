@@ -2,7 +2,7 @@ class_name ConditionText
 extends RefCounted
 ## Human-readable text for a Conditions entry: "Sales revenue  $1,200 / $4,000".
 
-const MONEY_STATS: Array[String] = ["lifetime_revenue", "lifetime_profit", "station_revenue"]
+const MONEY_STATS: Array[String] = ["lifetime_revenue", "lifetime_profit", "station_revenue", "best_capitalization"]
 
 
 static func label(cond: Dictionary) -> String:
@@ -16,6 +16,8 @@ static func label(cond: Dictionary) -> String:
 			return TranslationServer.translate("COND_STAGE")
 		"stations_owned":
 			return TranslationServer.translate("COND_STATIONS")
+		"level":
+			return TranslationServer.translate("COND_LEVEL")
 	return ""
 
 

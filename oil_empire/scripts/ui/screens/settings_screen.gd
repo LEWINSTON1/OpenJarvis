@@ -17,6 +17,8 @@ var sfx_slider: HSlider
 var vibration_check: CheckButton
 var analytics_check: CheckButton
 var graphics_check: CheckButton
+var speed_buttons: Array[Button] = []
+var about_button: Button
 
 
 func _init() -> void:
@@ -63,6 +65,12 @@ func _init() -> void:
 	graphics_check = _toggle(graphics_card, "SETTINGS_GRAPHICS_HIGH", "graphics_high")
 	graphics_card.add_child(UIFx.label("SETTINGS_GRAPHICS_HINT", "CaptionLabel", true))
 
+	var time_card := _card(col, "SETTINGS_TIME")
+	var speeds := UIKit.hbox(time_card)
+	for i in 3:
+		speed_buttons.append(UIKit.button(speeds, "SETTINGS_SPEED_%d" % i, func() -> void: GameManager.set_world_speed(i), "GhostButton"))
+	UIKit.text(time_card, "SETTINGS_TIME_HINT", "CaptionLabel")
+
 	var privacy_card := _card(col, "SETTINGS_PRIVACY")
 	analytics_check = _toggle(privacy_card, "SETTINGS_ANALYTICS", "analytics_consent")
 	privacy_card.add_child(UIFx.label("SETTINGS_ANALYTICS_HINT", "CaptionLabel", true))
@@ -84,6 +92,7 @@ func _init() -> void:
 	menu_button.custom_minimum_size = Vector2(0, 76)
 	menu_button.pressed.connect(func() -> void: main_menu_requested.emit())
 	col.add_child(menu_button)
+	about_button = UIKit.button(col, "SETTINGS_ABOUT", func() -> void: UINav.open(about_dialog()), "GhostButton")
 	version_label = UIFx.label("", "CaptionLabel")
 	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(version_label)
@@ -132,7 +141,18 @@ func _card(parent: Control, title_key: String) -> VBoxContainer:
 	return col
 
 
+static func about_dialog() -> InfoDialog:
+	var st: GameState = GameManager.state
+	return InfoDialog.new(UIKit.tr_key("ABOUT_TITLE"), UIKit.tr_key("ABOUT_VERSION").format({"v": ProjectSettings.get_setting("application/config/version", "")})
+		+ "\n\n" + UIKit.tr_key("ABOUT_BODY"), [
+		[UIKit.tr_key("ABOUT_PLAYED"), NumberFormat.duration(st.play_time_s)], [UIKit.tr_key("ABOUT_LEVEL"), str(Player.level(st))],
+		[UIKit.tr_key("ABOUT_WORTH"), NumberFormat.money_short(Business.capitalization(st, GameManager.config))]])
+
+
 func _ready() -> void:
+	GameManager.empire_changed.connect(func(what: String) -> void:
+		if what == "speed":
+			refresh())
 	LocalizationManager.language_changed.connect(func(_c: String) -> void: refresh())
 	SaveManager.saved.connect(func(_t: int) -> void: refresh())
 	visibility_changed.connect(refresh)
@@ -160,7 +180,10 @@ func refresh() -> void:
 		last_saved_label.text = tr("SETTINGS_NEVER_SAVED")
 	save_button.disabled = not GameManager.booted
 	reset_button.disabled = not GameManager.booted
-	version_label.text = tr("SETTINGS_VERSION").format({"v": ProjectSettings.get_setting("application/config/version", "")})
+	for i in speed_buttons.size():
+		speed_buttons[i].theme_type_variation = "AccentButton" if i == int(GameManager.state.world["speed"]) else "GhostButton"
+		speed_buttons[i].disabled = not GameManager.booted
+	version_label.text = tr("ABOUT_TITLE") + "\n" + tr("ABOUT_VERSION").format({"v": ProjectSettings.get_setting("application/config/version", "")})
 
 
 func _on_save_pressed() -> void:

@@ -30,8 +30,6 @@ const ROOF_GREEN := Color("#3FA86B")
 const ROOF_DARK := Color("#4A5563")
 const GLASS := Color("#8FD3F5")
 const DOOR := Color("#8E6A4C")
-const BRAND := Color("#FF8A1E")
-const BRAND_DARK := Color("#E0661A")
 const WHITE := Color("#FBFBF8")
 const BLACK := Color("#2B2D35")
 const METAL := Color("#C7D0DA")
@@ -59,7 +57,21 @@ const CAR: Array[Color] = [
 ## Whether shadows and smooth edges are used (a setting for weak phones).
 static var high_quality := true
 
+## Company colour on canopies, signs, trucks and work clothes; the player may
+## change it (Company > Brand).
+static var BRAND := Color("#FF8A1E")
+static var BRAND_DARK := Color("#E0661A")
+
 static var _cache: Dictionary = {}
+
+
+## Returns true when the colour really changed.
+static func set_brand(c: Color) -> bool:
+	if c.is_equal_approx(BRAND):
+		return false
+	BRAND = c
+	BRAND_DARK = c.darkened(0.15)
+	return true
 
 
 ## Shared toon material for a colour. `unshaded` for glowing things (flames,

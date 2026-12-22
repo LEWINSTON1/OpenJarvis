@@ -28,6 +28,7 @@ func before_each() -> void:
 	await wait_frames(2)
 	main.menu.continue_button.pressed.emit()
 	GameManager.running = false
+	veteran(main)
 	await wait_frames(1)
 
 
@@ -64,13 +65,13 @@ func _ready_for_stage_3() -> void:
 func test_industry_tab_appears_with_stage_3() -> void:
 	_ready_for_stage_3()
 	await wait_frames(1)
-	assert_false(main.nav_buttons["industry"].visible)
+	assert_false(main.is_tab_open("industry"))
 	var card: StageCard = main.game_screen.stage_card
 	assert_false(card.unlock_button.disabled, "2 stations + $70K revenue")
 	card.unlock_button.pressed.emit()
 	await wait_frames(1)
 	assert_eq(GameManager.state.stage, 3)
-	assert_true(main.nav_buttons["industry"].visible)
+	assert_true(main.is_tab_open("industry"))
 	main.nav_buttons["industry"].pressed.emit()
 	await wait_frames(1)
 	assert_true(main.industry_screen.visible)
@@ -101,9 +102,10 @@ func test_buy_field_drill_and_sell() -> void:
 	assert_ge(crude, 2.9, "3 bbl/min")
 	assert_false(scr.resource_rows["crude"]["sell"].disabled)
 	var cash := GameManager.state.cash
+	var price := Industry.price(GameManager.config, "crude")
 	scr.resource_rows["crude"]["sell"].pressed.emit()
 	await wait_frames(1)
-	assert_almost(GameManager.state.cash - cash, crude * 50.0, 0.01)
+	assert_almost(GameManager.state.cash - cash, crude * price, 0.01)
 	assert_true(scr.resource_rows["crude"]["sell"].disabled, "nothing left")
 
 

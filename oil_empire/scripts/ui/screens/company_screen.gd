@@ -12,6 +12,14 @@ var research_box: VBoxContainer
 ## research id -> {card, name, desc, status, bar, button}
 var research_rows: Dictionary = {}
 var confirm_dialog: ConfirmDialog
+const PAGES: Array = [["enterprises", "COMPANY_TAB_ALL"], ["staff", "COMPANY_TAB_STAFF"], ["skills", "COMPANY_TAB_SKILLS"],
+	["market", "COMPANY_TAB_DEALS"], ["brand", "COMPANY_TAB_BRAND"], ["lab", "COMPANY_TAB_LAB"]]
+var page := "enterprises"
+var pages: Dictionary = {}
+var page_buttons: Dictionary = {}
+var lock_box: VBoxContainer
+var rush_button: Button
+var research_lock: VBoxContainer
 
 signal dialog_requested(dialog: Control)
 
@@ -45,12 +53,22 @@ func _init() -> void:
 	col.add_theme_constant_override("separation", 14)
 	pad.add_child(col)
 	col.add_child(UIFx.label("COMPANY_TITLE", "TitleLabel"))
-	col.add_child(_build_prestige())
-	col.add_child(UIFx.label("RESEARCH_TITLE", "SectionLabel"))
-	col.add_child(UIFx.label("RESEARCH_HINT", "CaptionLabel", true))
+	page_buttons = UIKit.chips(col, PAGES, page, show_page)
+	pages = {"enterprises": EnterprisesPage.new(), "staff": StaffPage.new(), "skills": SkillsPage.new(),
+		"market": MarketPage.new(), "brand": BrandPage.new(), "lab": VBoxContainer.new()}
+	for id in pages:
+		col.add_child(pages[id])
+	lock_box = UIKit.vbox(col, 0)
+	var lab: VBoxContainer = pages["lab"]
+	lab.add_theme_constant_override("separation", 14)
+	lab.add_child(_build_prestige())
+	lab.add_child(UIFx.label("RESEARCH_TITLE", "SectionLabel"))
+	lab.add_child(UIFx.label("RESEARCH_HINT", "CaptionLabel", true))
+	rush_button = UIKit.button(lab, "RESEARCH_RUSH", func() -> void: GameManager.rush_research(), "GhostButton", 64)
+	research_lock = UIKit.vbox(lab, 0)
 	research_box = VBoxContainer.new()
 	research_box.add_theme_constant_override("separation", 10)
-	col.add_child(research_box)
+	pages["lab"].add_child(research_box)
 
 
 func _build_prestige() -> PanelContainer:
@@ -79,6 +97,29 @@ func _build_prestige() -> PanelContainer:
 	prestige_button.pressed.connect(_ask_prestige)
 	col.add_child(prestige_button)
 	return card
+
+
+func show_page(id: String) -> void:
+	page = id
+	refresh()
+
+
+func _show_pages() -> void:
+	var locked := page == "staff" and not LockInfo.is_open("staff")
+	for id in pages:
+		pages[id].visible = id == page and not locked
+		page_buttons[id].theme_type_variation = "ChipActive" if id == page else "Chip"
+	UIKit.clear(lock_box)
+	if locked:
+		LockInfo.card(lock_box, "staff")
+	UIKit.clear(research_lock)
+	if not LockInfo.is_open("research"):
+		LockInfo.card(research_lock, "research")
+	rush_button.visible = not Research.current(GameManager.state).is_empty()
+	rush_button.disabled = int(GameManager.state.player["tokens"]) < 1
+
+
+var _shown_key := ""
 
 
 func _ready() -> void:
@@ -138,6 +179,10 @@ func refresh() -> void:
 		return
 	var st: GameState = GameManager.state
 	var cfg: GameConfig = GameManager.config
+	var key := "%s|%d|%d|%s|%d|%s" % [page, Player.level(st), st.stage, Research.current(st), int(st.player["tokens"]), TranslationServer.get_locale()]
+	if key != _shown_key:
+		_shown_key = key
+		_show_pages()
 	var per_point := cfg.sub("prestige", "bonus_per_point")
 	reputation_label.text = tr("COMPANY_REPUTATION").format({"points": int(st.reputation)})
 	reputation_info.text = tr("COMPANY_REPUTATION_BONUS").format({

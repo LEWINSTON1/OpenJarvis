@@ -1,0 +1,95 @@
+class_name LevelUpDialog
+extends Control
+## "NEW LEVEL!" with the old and new level, the reward and what opened.
+
+var ok_button: Button
+var number_label: Label
+var _from := 1
+var _to := 1
+var _rays: Control
+var _time := 0.0
+
+
+func _init(r: Dictionary) -> void:
+	_from = int(r["from"])
+	_to = int(r["to"])
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group(TouchScroll.MODAL_GROUP)
+	var dim := PanelContainer.new()
+	dim.theme_type_variation = "Overlay"
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	_rays = Control.new()
+	_rays.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rays.draw.connect(_draw_rays)
+	add_child(_rays)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var col := UIKit.card(center, "", 12)
+	col.get_parent().custom_minimum_size = Vector2(620, 0)
+	var cfg: GameConfig = GameManager.config
+	var title := UIKit.text(col, "LVL_UP_TITLE", "TitleLabel")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", UITheme.ACCENT_DARK)
+	number_label = UIKit.text(col, "%d  ›  %d" % [_from, _from], "HeroLabel")
+	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var name_label := UIKit.text(col, Player.title_key(cfg, _to), "SectionLabel")
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(HSeparator.new())
+	UIKit.text(col, "LVL_UP_REWARD", "CaptionLabel")
+	_line(col, "cash", "+" + NumberFormat.money(float(r["cash"])))
+	_line(col, "perk", UIKit.tr_key("LVL_UP_POINTS").format({"n": int(r["points"])}))
+	if int(r["tokens"]) > 0:
+		_line(col, "token", UIKit.tr_key("LVL_UP_TOKENS").format({"n": int(r["tokens"])}))
+	var bonus := float(cfg.emp("levels")["reward"]["bonus_revenue"]) * (_to - _from)
+	_line(col, "income", UIKit.tr_key("LVL_UP_BONUS").format({"v": BonusText.text("revenue", bonus)}))
+	if not r["features"].is_empty():
+		col.add_child(HSeparator.new())
+		UIKit.text(col, "LVL_UP_UNLOCKED", "CaptionLabel")
+		for id in r["features"].slice(0, 6):
+			var f := cfg.get_feature(id)
+			var h := UIKit.head(col, f["icon"], f["name_key"], UIKit.tr_key(f["desc_key"]), 48)
+			if not LockInfo.is_open(id):
+				h["caption"].text = UIKit.tr_key("LOCK_STAGE_HINT")
+	ok_button = UIKit.button(col, "LVL_UP_OK", close, "AccentButton", 84)
+
+
+func _line(parent: Control, icon: String, t: String) -> void:
+	var h := UIKit.hbox(parent)
+	h.add_child(UIFx.icon_rect(icon, 40))
+	UIKit.text(h, t, "SectionLabel")
+
+
+func _ready() -> void:
+	UIFx.fade_in(self, 0.2)
+	var tw := create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_callback(func() -> void:
+		number_label.text = "%d  ›  %d" % [_from, _to]
+		UIFx.pop(number_label, 0.35)
+		AudioManager.play_sfx("reward"))
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_rays.queue_redraw()
+
+
+## Slowly turning light rays and falling confetti.
+func _draw_rays() -> void:
+	var c := size * 0.5
+	for i in 12:
+		var a := TAU * i / 12.0 + _time * 0.25
+		var reach := size.length()
+		_rays.draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a) * reach, c + Vector2.from_angle(a + 0.24) * reach]), Color(1.0, 0.85, 0.4, 0.10))
+	for i in 40:
+		var x := fmod(i * 97.0, 100.0) / 100.0 * size.x + sin(_time * 1.5 + i) * 14.0
+		var y := fmod(i * 173.0 + _time * (90.0 + i % 5 * 24.0), size.y + 40.0) - 20.0
+		_rays.draw_rect(Rect2(x, y, 10, 14), Toon.CAR[i % Toon.CAR.size()])
+
+
+func close() -> void:
+	queue_free()

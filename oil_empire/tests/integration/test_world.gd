@@ -35,6 +35,7 @@ func before_each() -> void:
 	await wait_frames(2)
 	main.menu.continue_button.pressed.emit()
 	GameManager.running = false
+	veteran(main)
 	await wait_frames(1)
 
 

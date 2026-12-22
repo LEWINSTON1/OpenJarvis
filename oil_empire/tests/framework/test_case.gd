@@ -64,3 +64,20 @@ func wait_frames(n: int) -> void:
 
 static func _is_num(v: Variant) -> bool:
 	return v is int or v is float
+
+
+## Skips the 1.0 intro and gives the player a level high enough for every
+## feature, so a flow test can reach the system it is about (the stages still
+## gate it). Closes the intro if it is open.
+func veteran(main: Control = null, level: int = 25) -> void:
+	var st: GameState = GameManager.state
+	st.player["intro_done"] = true
+	st.player["level"] = level
+	st.player["bonus_xp"] = Player.xp_for(GameManager.config, level)
+	GameManager.refresh_modifiers()
+	if main:
+		main._waiting.clear()
+		var top: Control = main.top_dialog()
+		if top:
+			top.free()
+		main._refresh_nav()

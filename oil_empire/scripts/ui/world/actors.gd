@@ -293,3 +293,39 @@ class Puff:
 		var k := _t / _life
 		node.scale = Vector3.ONE * (0.4 + k * 1.6) * (1.0 - smoothstep(0.7, 1.0, k))
 		return _t < _life
+
+
+## A building going up: it rises from the ground in a cloud of dust, then
+## confetti. Like Pop, the node stays when the work is done.
+class Build:
+	extends Actor
+	const TIME := 1.6
+	var _t := 0.0
+	var _puff := 0.0
+	var _parent: Node3D
+
+	func _init(n: Node3D, parent: Node3D) -> void:
+		node = n
+		_parent = parent
+		n.scale = Vector3(1, 0.02, 1)
+
+	func update(dt: float) -> bool:
+		_t += dt
+		_puff -= dt
+		var k := clampf(_t / TIME, 0.0, 1.0)
+		if _puff <= 0.0 and k < 0.9 and WorldHub.instance:
+			_puff = 0.14
+			var at := node.global_position + Vector3(randf_range(-3.5, 3.5), 0.4, randf_range(1.0, 3.0))
+			WorldHub.instance.add_actor(Puff.new(_parent, at, Color("#EADFC8")))
+		# Rises in four steps, storey by storey, with a small overshoot.
+		var step := floorf(k * 4.0) / 4.0
+		var part := smoothstep(0.0, 0.7, fmod(k * 4.0, 1.0)) / 4.0
+		node.scale = Vector3(1, maxf(0.02, 1.0 if k >= 1.0 else step + part), 1)
+		if k >= 1.0:
+			if WorldHub.instance:
+				WorldHub.instance.burst(node.global_position + Vector3(0, 4, 0), 30)
+			return false
+		return true
+
+	func owns_node() -> bool:
+		return false

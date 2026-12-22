@@ -64,13 +64,16 @@ func test_buy_upgrade_save_and_reload() -> void:
 	assert_eq(purchased, [["dispenser_speed", 1]])
 	GameManager.advance(45.0)
 	assert_true(GameManager.save_now())
+	GameManager.state.stats.erase("best_capitalization")  # recorded again on loading
+	assert_true(GameManager.save_now())
 	var snapshot := JSON.stringify(GameManager.state.to_dict())
 	# Mutate the live state, then load from disk.
 	GameManager.state.cash = 0.0
 	GameManager.booted = false
 	GameManager.continue_game()
 	GameManager.running = false
-	assert_eq(JSON.stringify(GameManager.state.to_dict()), snapshot, "state restored exactly")
+	GameManager.state.stats["best_capitalization"] = 0.0
+	assert_eq(JSON.stringify(GameManager.state.to_dict()), snapshot.replace('"stats":{"auto_restocks":0.0,', '"stats":{"auto_restocks":0.0,"best_capitalization":0.0,'), "state restored exactly")
 
 
 func test_failed_action_emits_reason() -> void:
@@ -82,7 +85,7 @@ func test_failed_action_emits_reason() -> void:
 	assert_false(GameManager.buy_fuel_batch())
 	assert_false(GameManager.purchase_upgrade("dispenser_speed"))
 	assert_false(GameManager.purchase_upgrade("tank_capacity"))
-	assert_eq(reasons, [Economy.R_NO_CASH, Upgrades.R_NO_CASH, Upgrades.R_LOCKED])
+	assert_eq(reasons, [Economy.R_NO_CASH, Upgrades.R_NO_CASH, Upgrades.R_LEVEL])
 
 
 func test_new_game_archives_previous_save() -> void:

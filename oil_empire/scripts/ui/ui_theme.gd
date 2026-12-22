@@ -118,6 +118,23 @@ static func build() -> Theme:
 			sb.content_margin_right = 2
 			t.set_stylebox(state, nav_type, sb)
 
+	# Chips (page and filter choices)
+	for chip in [["Chip", CARD, INK_SOFT], ["ChipActive", ACCENT, Color.WHITE]]:
+		_button_variation(t, chip[0], chip[1], (chip[1] as Color).darkened(0.03), (chip[1] as Color).darkened(0.08), chip[2])
+		t.set_font_size("font_size", chip[0], FS_CAPTION)
+		t.set_font("font", chip[0], font(850))
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var sb := t.get_stylebox(state, chip[0]).duplicate() as StyleBoxFlat
+			sb.set_corner_radius_all(24)
+			sb.border_color = LINE if chip[0] == "Chip" else ACCENT_DARK
+			sb.set_border_width_all(2)
+			t.set_stylebox(state, chip[0], sb)
+	t.set_stylebox("normal", "LineEdit", _card(CARD, 14, false))
+	t.set_stylebox("focus", "LineEdit", StyleBoxEmpty.new())
+	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("caret_color", "LineEdit", ACCENT_DARK)
+	t.set_color("font_placeholder_color", "LineEdit", INK_SOFT)
+
 	# Badge (e.g. rewards waiting on the Missions tab)
 	_label_variation(t, "BadgeLabel", FS_CAPTION - 4, Color.WHITE)
 	t.set_stylebox("normal", "BadgeLabel", _flat(DANGER, 17))

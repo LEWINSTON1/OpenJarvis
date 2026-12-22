@@ -21,6 +21,15 @@ var stat_values: Dictionary = {}
 var stat_names: Dictionary = {}
 var content: VBoxContainer
 var pricing_card: PricingCard
+var home_card: HomeCard
+var event_card: EventCard
+var service_box: ServiceBox
+var level_label: Label
+var xp_bar: ProgressBar
+var xp_label: Label
+var clock_label: Label
+var clock_icon: TextureRect
+var _scroll: TouchScroll
 
 
 func _init() -> void:
@@ -39,15 +48,7 @@ func _init() -> void:
 	var top_col := VBoxContainer.new()
 	top_col.add_theme_constant_override("separation", 12)
 	top.add_child(top_col)
-	var stage_col := VBoxContainer.new()
-	stage_col.add_theme_constant_override("separation", 0)
-	top_col.add_child(stage_col)
-	stage_label = UIFx.label("", "CaptionLabel")
-	stage_label.uppercase = true
-	stage_col.add_child(stage_label)
-	stage_name_label = UIFx.label("STAGE_1_NAME", "TitleLabel")
-	stage_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	stage_col.add_child(stage_name_label)
+	top_col.add_child(_build_header())
 
 	var hud := HBoxContainer.new()
 	hud.add_theme_constant_override("separation", 10)
@@ -70,6 +71,7 @@ func _init() -> void:
 	# Everything under the HUD scrolls, the garage scene included, so a
 	# swipe anywhere on the screen moves it and the cards get the room.
 	var scroll := TouchScroll.new()
+	_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
@@ -78,7 +80,7 @@ func _init() -> void:
 	body.add_theme_constant_override("separation", 0)
 	scroll.add_child(body)
 	world_view = WorldWindow.new("home")
-	world_view.custom_minimum_size = Vector2(0, 430)
+	world_view.custom_minimum_size = Vector2(0, 470)
 	body.add_child(world_view)
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -91,6 +93,10 @@ func _init() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 14)
 	pad.add_child(content)
+	event_card = EventCard.new()
+	content.add_child(event_card)
+	home_card = HomeCard.new()
+	content.add_child(home_card)
 	goal_card = MissionCard.new("", true)
 	content.add_child(goal_card)
 	stage_card = StageCard.new()
@@ -103,7 +109,72 @@ func _init() -> void:
 		var card := UpgradeCard.new(str(def["id"]), UpgradeCard.icon_for(def))
 		upgrade_cards.append(card)
 		content.add_child(card)
+	service_box = ServiceBox.new()
+	content.add_child(service_box)
 	_build_stats_card()
+
+
+## Level badge, business stage, experience bar and the game's clock.
+func _build_header() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(76, 76)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := UITheme._flat(UITheme.ACCENT, 38)
+	sb.border_color = UITheme.ACCENT_DARK
+	sb.set_border_width_all(4)
+	badge.add_theme_stylebox_override("panel", sb)
+	level_label = UIFx.label("1", "TitleLabel")
+	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	level_label.add_theme_color_override("font_color", Color.WHITE)
+	badge.add_child(level_label)
+	row.add_child(badge)
+	var col := UIKit.vbox(row, 2)
+	stage_name_label = UIFx.label("", "SectionLabel")
+	stage_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(stage_name_label)
+	stage_label = UIFx.label("", "CaptionLabel")
+	stage_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(stage_label)
+	xp_bar = UIKit.bar(col, 12)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 0)
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(right)
+	var line := UIKit.hbox(right, 6)
+	line.alignment = BoxContainer.ALIGNMENT_END
+	clock_icon = UIFx.icon_rect("w_sunny", 38)
+	line.add_child(clock_icon)
+	clock_label = UIFx.label("", "SectionLabel")
+	line.add_child(clock_label)
+	xp_label = UIFx.label("", "CaptionLabel")
+	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	right.add_child(xp_label)
+	return row
+
+
+## Scrolls so that `node` (inside the content) is at the top.
+func show_node(node: Control) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(node):
+		_scroll.scroll_vertical = int(node.global_position.y - _scroll.global_position.y + _scroll.scroll_vertical)
+
+
+func _refresh_header() -> void:
+	var cfg: GameConfig = GameManager.config
+	var st: GameState = GameManager.state
+	var lv := Player.level(st)
+	level_label.text = str(lv)
+	stage_name_label.text = tr(Player.title_key(cfg, lv))
+	stage_label.text = "%s: %s" % [tr("STAGE_LABEL").format({"n": st.stage}), tr(str(cfg.get_stage(st.stage).get("name_key", "")))]
+	var p := Player.progress(st, cfg)
+	xp_bar.value = p["ratio"]
+	xp_label.text = tr("LVL_MAX") if lv >= Player.max_level(cfg) else tr("LVL_XP").format({"cur": NumberFormat.compact(p["current"]), "need": NumberFormat.compact(p["needed"])})
+	var t := Clockwork.now(st)
+	clock_label.text = Clockwork.time_text(cfg, t)
+	clock_icon.texture = UIFx.icon(WorldSky.icon(cfg, t))
 
 
 func _build_fuel_card() -> void:
@@ -173,8 +244,7 @@ func refresh() -> void:
 	var cfg: GameConfig = GameManager.config
 	var st: GameState = GameManager.state
 	var capacity: float = GameManager.tank_capacity()
-	stage_label.text = tr("STAGE_LABEL").format({"n": st.stage})
-	stage_name_label.text = tr(str(cfg.get_stage(st.stage).get("name_key", "STAGE_1_NAME")))
+	_refresh_header()
 	cash_counter.set_value(NumberFormat.money(st.cash), st.cash)
 	fuel_counter.set_value(tr("UNIT_LITERS").format({"value": NumberFormat.compact(st.fuel_l)}))
 	var ratio := st.fuel_l / maxf(capacity, 1.0)

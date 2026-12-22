@@ -15,7 +15,7 @@ extends RefCounted
 ## ticks left}, deals, news [{key, params}].
 
 static func empty() -> Dictionary:
-	return {"list": {}, "targets": {}, "timer": 0.0, "ticks": 0, "growth": {}, "deals": {}, "news": []}
+	return {"list": {}, "targets": {}, "timer": 0.0, "ticks": 0, "growth": {}, "deals": {}, "news": [], "offer": {}, "offer_wait": 0}
 
 
 static func parse(raw: Variant) -> Dictionary:
@@ -25,6 +25,8 @@ static func parse(raw: Variant) -> Dictionary:
 			if not out[box][id] is Dictionary:
 				out[box].erase(id)
 	out["news"] = SafeParse.dicts(out["news"])
+	if not out["offer"].get("id") is String or not out["offer"].get("kind") is String:
+		out["offer"] = {}
 	return out
 
 
@@ -54,7 +56,7 @@ static func ensure(state: GameState, cfg: GameConfig) -> void:
 	for d in rivals(cfg):
 		var base := {"cash": float(d["capital"]), "level": int(d["level"]), "trucks": int(d["trucks"]), "cafes": int(d["cafes"]),
 			"debt": float(d["debt"]), "reputation": float(d["reputation"]), "price_adj": 0.0, "stations": d["cities"].duplicate(),
-			"stake": 0.0, "owned": false, "profit": 0.0, "contracts": 0}
+			"stake": 0.0, "owned": false, "profit": 0.0, "contracts": 0, "truce": 0, "sale": 0}
 		state.companies["list"][d["id"]] = SafeParse.like(base, state.companies["list"].get(d["id"], {})) \
 			if state.companies["list"].has(d["id"]) else base
 	for d in targets(cfg):
@@ -207,6 +209,8 @@ static func tick(state: GameState, cfg: GameConfig) -> Array[Dictionary]:
 		var r := rec(state, d["id"])
 		if r["owned"]:
 			continue
+		r["truce"] = maxi(0, int(r["truce"]) - 1)
+		r["sale"] = maxi(0, int(r["sale"]) - 1)
 		var f := rival_flow(state, cfg, d["id"])
 		r["profit"] = f["profit"]
 		r["cash"] = float(r["cash"]) + f["profit"] * float(data(cfg)["tick_s"]) / 60.0
@@ -218,6 +222,9 @@ static func tick(state: GameState, cfg: GameConfig) -> Array[Dictionary]:
 		state.companies["growth"][city] = int(state.companies["growth"][city]) - 1
 		if int(state.companies["growth"][city]) <= 0:
 			state.companies["growth"].erase(city)
+	var offered := _offer(state, cfg)
+	if not offered.is_empty():
+		out.append(offered)
 	for n in out:
 		state.companies["news"].push_front(n)
 	while state.companies["news"].size() > 8:
@@ -247,10 +254,10 @@ static func _decide(state: GameState, cfg: GameConfig, d: Dictionary, r: Diction
 	var gap := own_price - Market.price_ratio(state)
 	var step := float(dc["war_step"])
 	if gap > 0.06 and float(r["price_adj"]) > -float(dc["war_max"]) and float(r["profit"]) > 0.0 and float(r["stake"]) < 0.5 \
-			and int(state.companies["growth"].get("truce", 0)) <= 0:
+			and int(r["truce"]) <= 0:
 		r["price_adj"] = maxf(-float(dc["war_max"]), float(r["price_adj"]) - step)
 		return {"key": "NEWS_PRICE_CUT"}
-	if gap <= 0.0 or float(r["profit"]) <= 0.0:
+	if gap <= 0.0 or float(r["profit"]) <= 0.0 or int(r["truce"]) > 0:
 		r["price_adj"] = move_toward(float(r["price_adj"]), 0.0, step)
 	# Debts first when rich, then growth.
 	if float(r["debt"]) > 0.0 and float(r["cash"]) > float(r["debt"]) + 60000.0:
@@ -264,6 +271,8 @@ static func _decide(state: GameState, cfg: GameConfig, d: Dictionary, r: Diction
 		var have := int(r["stations"].get(city, 0))
 		if have <= 0 or have >= int(d["cities"].get(city, 0)) + 2:
 			continue
+		if int(r["truce"]) > 0 and Cities.is_open(state, city):
+			continue  # partners stay out of each other's way
 		var cost := float(dc["station_cost"]) * float(c["build_mult"]) * (1.0 + 0.3 * have)
 		if float(r["cash"]) < cost * 1.2:
 			continue
@@ -300,6 +309,74 @@ static func _decide(state: GameState, cfg: GameConfig, d: Dictionary, r: Diction
 		r["cash"] = float(r["cash"]) + 8000.0
 		return {"key": "NEWS_CONTRACT"}
 	return {}
+
+
+# --- Offers from rivals ----------------------------------------------------------
+
+## Ticks an offer waits for an answer, how long an agreement or a sale price
+## lasts, and the least time between two offers.
+const OFFER_TICKS := 4
+const AGREEMENT_TICKS := 15
+const OFFER_PAUSE := 10
+
+
+## When the player holds at least half of a city a rival works in, that rival
+## comes with an offer: its business for sale at 15 % off if it is losing or
+## the player dominates everywhere, otherwise a partnership.
+static func _offer(state: GameState, cfg: GameConfig) -> Dictionary:
+	var c := state.companies
+	if not c["offer"].is_empty():
+		c["offer"]["left"] = int(c["offer"].get("left", 0)) - 1
+		if int(c["offer"]["left"]) <= 0:
+			answer_offer(state, false)
+		return {}
+	c["offer_wait"] = maxi(0, int(c["offer_wait"]) - 1)
+	if int(c["offer_wait"]) > 0 or not Progression.has_feature(state, cfg, "deals"):
+		return {}
+	for d in rivals(cfg):
+		var r := rec(state, d["id"])
+		if r["owned"] or int(r["truce"]) > 0 or int(r["sale"]) > 0:
+			continue
+		var pressed := false
+		for city in r["stations"]:
+			if int(r["stations"][city]) > 0 and Cities.is_open(state, city) \
+					and Cities.share(state, cfg, city, Cities.objects(state, city)) >= 0.5:
+				pressed = true
+		if not pressed:
+			continue
+		var can_buy := Player.level(state) >= Deals.required_level(cfg, d["id"])
+		var sell := can_buy and (float(r["profit"]) <= 0.0 or float(r["cash"]) < 0.0 or total_share(state, cfg) >= 0.4)
+		c["offer"] = {"id": d["id"], "kind": "sale" if sell else "truce", "left": OFFER_TICKS}
+		return {"key": "NEWS_OFFER_SALE" if sell else "NEWS_OFFER_TRUCE", "company": d["name_key"]}
+	return {}
+
+
+static func offer(state: GameState) -> Dictionary:
+	return state.companies["offer"]
+
+
+## Accepts or refuses the waiting offer. Returns whether there was one.
+static func answer_offer(state: GameState, yes: bool) -> bool:
+	var o := offer(state)
+	if o.is_empty():
+		return false
+	var r := rec(state, o["id"])
+	if yes and not r.is_empty():
+		r[o["kind"]] = AGREEMENT_TICKS
+		if o["kind"] == "sale":
+			state.companies["deals"].erase(o["id"])  # talks start afresh
+	state.companies["offer"] = {}
+	state.companies["offer_wait"] = OFFER_PAUSE
+	return true
+
+
+## Partners share contracts: better prices for each partnership.
+static func modifiers(state: GameState) -> Dictionary:
+	var out := {}
+	for id in state.companies["list"]:
+		if int(state.companies["list"][id].get("truce", 0)) > 0 and not is_owned(state, id):
+			Bonuses.add(out, "contract_price", 0.04)
+	return out
 
 
 ## The player built in `city`: rivals look at it first for a while.

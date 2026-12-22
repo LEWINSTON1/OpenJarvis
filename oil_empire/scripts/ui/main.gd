@@ -9,6 +9,7 @@ const SCREEN_MISSIONS := "missions"
 const SCREEN_STATIONS := "stations"
 const SCREEN_INDUSTRY := "industry"
 const SCREEN_COMPANY := "company"
+const SCREEN_MAP := "map"
 const SCREEN_SETTINGS := "settings"
 
 var menu: MainMenuScreen
@@ -18,6 +19,7 @@ var missions_screen: MissionsScreen
 var stations_screen: StationsScreen
 var industry_screen: IndustryScreen
 var company_screen: CompanyScreen
+var map_screen: MapScreen
 var missions_badge: Label
 var nav_bar: PanelContainer
 var nav_buttons: Dictionary = {}
@@ -34,6 +36,7 @@ var _stack: Control
 var world: WorldHub
 
 func _ready() -> void:
+	UINav.main = self
 	theme = UITheme.build()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
@@ -69,8 +72,10 @@ func _ready() -> void:
 	industry_screen = IndustryScreen.new()
 	_stack.add_child(industry_screen)
 	company_screen = CompanyScreen.new()
-	company_screen.dialog_requested.connect(func(d: Control) -> void: add_child(d))
+	company_screen.dialog_requested.connect(open_dialog)
 	_stack.add_child(company_screen)
+	map_screen = MapScreen.new()
+	_stack.add_child(map_screen)
 	settings_screen = SettingsScreen.new()
 	settings_screen.reset_requested.connect(_on_reset)
 	settings_screen.main_menu_requested.connect(func() -> void: show_screen(SCREEN_MENU))
@@ -127,6 +132,7 @@ func _ready() -> void:
 	GameManager.market_changed.connect(func(what: String) -> void:
 		if what == "trade":
 			AudioManager.play_sfx("coins"))
+	_connect_empire()
 	SaveManager.save_failed.connect(func(_e: String) -> void: notify("NOTIFY_SAVE_FAILED"))
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
@@ -137,10 +143,10 @@ func _build_nav() -> PanelContainer:
 	var bar := PanelContainer.new()
 	bar.theme_type_variation = "NavBar"
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 2)
 	bar.add_child(row)
 	for entry in [[SCREEN_HOME, "home", "NAV_HOME"], [SCREEN_STATIONS, "station", "NAV_STATIONS"],
-			[SCREEN_INDUSTRY, "industry", "NAV_INDUSTRY"], [SCREEN_COMPANY, "company", "NAV_COMPANY"],
+			[SCREEN_MAP, "map", "NAV_MAP"], [SCREEN_INDUSTRY, "industry", "NAV_INDUSTRY"], [SCREEN_COMPANY, "company", "NAV_COMPANY"],
 			[SCREEN_MISSIONS, "missions", "NAV_MISSIONS"], [SCREEN_SETTINGS, "settings", "NAV_SETTINGS"]]:
 		var b := UIFx.button(entry[2], "NavButton")
 		b.icon = UIFx.icon(entry[1])
@@ -156,12 +162,21 @@ func _build_nav() -> PanelContainer:
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var target: String = entry[0]
 		b.pressed.connect(func() -> void:
-			if target == SCREEN_SETTINGS:
+			if not is_tab_open(target):
+				open_dialog(LockInfo.dialog(TAB_FEATURE[target]))
+			elif target == SCREEN_SETTINGS:
 				_open_settings(SCREEN_HOME)
 			else:
 				show_screen(target))
 		row.add_child(b)
 		nav_buttons[target] = b
+		if TAB_FEATURE.has(target):
+			var lock := UIFx.icon_rect("lock", 26)
+			lock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			lock.position = Vector2(-32, 4)
+			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(lock)
+			nav_locks[target] = lock
 	# Badge with the number of rewards waiting on the Missions tab.
 	missions_badge = Label.new()
 	missions_badge.theme_type_variation = "BadgeLabel"
@@ -175,14 +190,28 @@ func _build_nav() -> PanelContainer:
 	return bar
 
 
-## Tabs appear with the features of the reached stage.
+## Feature that opens each lockable tab.
+const TAB_FEATURE := {SCREEN_STATIONS: "stations", SCREEN_MAP: "map", SCREEN_INDUSTRY: "oil", SCREEN_COMPANY: "perks"}
+var nav_locks: Dictionary = {}
+
+
+func is_tab_open(id: String) -> bool:
+	if not TAB_FEATURE.has(id):
+		return true
+	if not GameManager.booted:
+		return false
+	if id == SCREEN_COMPANY and GameManager.state.reputation > 0.0:
+		return true  # the Legacy is shown there
+	return LockInfo.is_open(TAB_FEATURE[id])
+
+
+## Closed tabs stay in the bar, dimmed and with a lock; a tap explains when
+## they open.
 func _refresh_nav() -> void:
-	nav_buttons[SCREEN_STATIONS].visible = GameManager.booted \
-		and Progression.has_feature(GameManager.state, GameManager.config, "stations")
-	nav_buttons[SCREEN_INDUSTRY].visible = GameManager.booted \
-		and Progression.has_feature(GameManager.state, GameManager.config, "industry")
-	nav_buttons[SCREEN_COMPANY].visible = GameManager.booted \
-		and (Progression.has_feature(GameManager.state, GameManager.config, "company") or GameManager.state.reputation > 0.0)
+	for id in nav_locks:
+		var open := is_tab_open(id)
+		nav_locks[id].visible = not open
+		nav_buttons[id].self_modulate.a = 1.0 if open else 0.45
 	_refresh_badge()
 
 
@@ -206,6 +235,7 @@ func show_screen(screen_id: String) -> void:
 	stations_screen.visible = screen_id == SCREEN_STATIONS
 	industry_screen.visible = screen_id == SCREEN_INDUSTRY
 	company_screen.visible = screen_id == SCREEN_COMPANY
+	map_screen.visible = screen_id == SCREEN_MAP
 	nav_bar.visible = screen_id != SCREEN_MENU and GameManager.booted
 	for key in nav_buttons:
 		nav_buttons[key].theme_type_variation = "NavButtonActive" if key == screen_id else "NavButton"
@@ -216,8 +246,10 @@ func show_screen(screen_id: String) -> void:
 		AudioManager.start_background()
 	_refresh_nav()
 	var shown: Control = {SCREEN_MENU: menu, SCREEN_HOME: game_screen, SCREEN_SETTINGS: settings_screen,
-		SCREEN_MISSIONS: missions_screen, SCREEN_STATIONS: stations_screen, SCREEN_INDUSTRY: industry_screen, SCREEN_COMPANY: company_screen}[screen_id]
+		SCREEN_MISSIONS: missions_screen, SCREEN_STATIONS: stations_screen, SCREEN_INDUSTRY: industry_screen, SCREEN_COMPANY: company_screen, SCREEN_MAP: map_screen}[screen_id]
 	UIFx.fade_in(shown, 0.18)
+	if screen_id == SCREEN_HOME:
+		_maybe_intro()
 
 
 func notify(key: String, params: Dictionary = {}) -> void:
@@ -262,6 +294,9 @@ func _on_action_failed(reason: String) -> void:
 		Industry.R_EMPTY: "NOTIFY_NOTHING_TO_SELL", Logistics.R_FLEET_FULL: "NOTIFY_FLEET_FULL",
 		Logistics.R_CONTRACTS_FULL: "NOTIFY_CONTRACTS_FULL", Research.R_BUSY: "NOTIFY_RESEARCH_BUSY",
 		Research.R_DONE: "NOTIFY_ALREADY_DONE", Prestige.R_TOO_LOW: "NOTIFY_REPUTATION_TOO_LOW",
+		Upgrades.R_LEVEL: "NOTIFY_LEVEL_LOCKED", Perks.R_POINTS: "NOTIFY_NO_POINTS", "staff_full": "NOTIFY_STAFF_FULL",
+		"staff_not_ready": "NOTIFY_STAFF_NOT_READY", "no_tokens": "NOTIFY_NO_TOKENS", "low_reputation": "NOTIFY_LOW_REPUTATION",
+		"no_land": "NOTIFY_NO_LAND", "land_max": "NOTIFY_LAND_MAX", "talks_broken": "NOTIFY_TALKS_BROKEN",
 		Market.R_NO_SPACE: "ERR_NO_SPACE", Market.R_NO_STOCK: "ERR_NO_STOCK", Market.R_SOLD_OUT: "ERR_SOLD_OUT",
 	}
 	notify(keys.get(reason, "NOTIFY_INVALID"))
@@ -315,32 +350,9 @@ func _on_offline_report(r: Dictionary, show: bool) -> void:
 		return
 	if is_instance_valid(offline_dialog):
 		offline_dialog.queue_free()
-	var minutes := int(float(r["seconds"]) / 60.0)
-	var duration := tr("OFFLINE_DURATION").format({"h": minutes / 60, "m": minutes % 60})
-	var business: bool = not GameManager.state.stations.is_empty() or not r.get("industry", {}).is_empty()
-	var body_key := "OFFLINE_BODY_BUSINESS" if business else "OFFLINE_BODY"
-	var body := tr(body_key).format({"time": duration})
-	if r.get("capped", false):
-		body += "\n" + tr("OFFLINE_CAPPED").format({"h": int(OfflineProgress.max_seconds(GameManager.config) / 3600.0)})
-	var rows := [
-		[tr("OFFLINE_SOLD"), tr("UNIT_LITERS").format({"value": NumberFormat.compact(r["liters_sold"])})],
-		[tr("OFFLINE_REVENUE"), NumberFormat.money(r["revenue"])],
-	]
-	var oil_revenue: float = float(r.get("industry", {}).get("stats", {}).get("industry_revenue", 0.0))
-	if oil_revenue > 0.0:
-		rows.append([tr("OFFLINE_OIL_REVENUE"), NumberFormat.money(oil_revenue)])
-	if float(r["fuel_cost"]) > 0.0:
-		rows.append([tr("OFFLINE_FUEL_COST"), "-" + NumberFormat.money(r["fuel_cost"])])
-	if float(r["wages"]) > 0.0:
-		rows.append([tr("OFFLINE_WAGES"), "-" + NumberFormat.money(r["wages"])])
-	if float(r.get("operating_costs", 0.0)) > 0.0:
-		rows.append([tr("OFFLINE_OPERATING"), "-" + NumberFormat.money(r["operating_costs"])])
-	rows.append([tr("OFFLINE_NET"), NumberFormat.money(r["net_cash"])])
-	if float(r["liters_sold"]) <= 0.0 and oil_revenue <= 0.0:
-		body += "\n" + tr("OFFLINE_TANK_EMPTY")
-	offline_dialog = InfoDialog.new(tr("OFFLINE_TITLE"), body, rows, "OFFLINE_COLLECT")
+	offline_dialog = InfoDialog.new(tr("OFF_TITLE"), OfflineText.body(r), OfflineText.rows(r), "OFFLINE_COLLECT")
 	offline_dialog.closed.connect(func() -> void: AudioManager.play_sfx("cash"))
-	add_child(offline_dialog)
+	open_dialog(offline_dialog)
 
 
 func _on_upgrade_purchased(id: String, level: int) -> void:
@@ -362,19 +374,27 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _go_back() -> void:
-	for child in get_children():
-		if child is ConfirmDialog:
-			child.cancel_button.pressed.emit()
-			return
-		if child is InfoDialog and not child.is_queued_for_deletion():
-			child.ok_button.pressed.emit()
-			return
+	var top := top_dialog()
+	if top is ConfirmDialog:
+		top.cancel_button.pressed.emit()
+		return
+	if top is InfoDialog:
+		top.ok_button.pressed.emit()
+		return
+	if top is IntroOverlay:
+		return  # the story ends with the purchase
+	if top != null:
+		if top.has_method("close"):
+			top.close()
+		else:
+			top.queue_free()
+		return
 	match current:
 		SCREEN_SETTINGS:
 			show_screen(_settings_return if (_settings_return != SCREEN_HOME or GameManager.booted) else SCREEN_MENU)
 		SCREEN_HOME:
 			show_screen(SCREEN_MENU)
-		SCREEN_MISSIONS, SCREEN_STATIONS, SCREEN_INDUSTRY, SCREEN_COMPANY:
+		SCREEN_MISSIONS, SCREEN_STATIONS, SCREEN_INDUSTRY, SCREEN_COMPANY, SCREEN_MAP:
 			show_screen(SCREEN_HOME)
 		SCREEN_MENU:
 			GameManager.save_now()
@@ -390,3 +410,118 @@ func _apply_safe_area() -> void:
 	var scale := size.x / window_size.x
 	_safe_area.add_theme_constant_override("margin_top", int(safe.position.y * scale))
 	_safe_area.add_theme_constant_override("margin_bottom", int((window_size.y - safe.end.y) * scale))
+
+
+# --- Dialogs and the 1.0 systems ----------------------------------------------
+
+## Dialogs waiting for the current one to close: [{make: Callable}].
+var _waiting: Array[Callable] = []
+
+
+## Shows a dialog above everything, at once.
+func open_dialog(d: Control) -> void:
+	add_child(d)
+
+
+## The dialog on top, or null.
+func top_dialog() -> Control:
+	for i in range(get_child_count() - 1, -1, -1):
+		var c := get_child(i)
+		if c is Control and c.is_in_group(TouchScroll.MODAL_GROUP) and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+## Shows a dialog when nothing else is open. `make` builds it at that moment
+## (or returns null when it is no longer needed).
+func queue_dialog(make: Callable) -> void:
+	_waiting.append(make)
+	_next_dialog()
+
+
+func _next_dialog() -> void:
+	while not _waiting.is_empty() and current != SCREEN_MENU and top_dialog() == null:
+		var d: Control = _waiting.pop_front().call()
+		if d != null:
+			add_child(d)
+
+
+func _process(_delta: float) -> void:
+	if not _waiting.is_empty():
+		_next_dialog()
+
+
+## Opens a screen, "cafe", "company:<page>" or "map:<city>".
+func go_to(target: String) -> void:
+	var id := target.get_slice(":", 0)
+	var page := target.get_slice(":", 1) if ":" in target else ""
+	if id == "cafe":
+		if Cafe.level(GameManager.state) > 0:
+			var sheet := Sheet.new("FEAT_CAFE", "cafe")
+			sheet.body.add_child(CafePanel.new())
+			open_dialog(sheet)
+		else:
+			show_screen(SCREEN_HOME)
+			game_screen.show_node(game_screen.service_box)
+		return
+	if not is_tab_open(id):
+		open_dialog(LockInfo.dialog(TAB_FEATURE[id]))
+		return
+	var top := top_dialog()
+	if top is Sheet:
+		top.close()
+	if id == SCREEN_SETTINGS:
+		_open_settings(SCREEN_HOME)
+	else:
+		show_screen(id)
+	if id == SCREEN_COMPANY and not page.is_empty():
+		company_screen.show_page(page)
+	if id == SCREEN_MAP and not page.is_empty():
+		map_screen.pick(page)
+
+
+func _maybe_intro() -> void:
+	if GameManager.booted and not GameManager.state.player["intro_done"] and not GameManager.config.empire.is_empty():
+		queue_dialog(func() -> Control: return null if GameManager.state.player["intro_done"] else IntroOverlay.new())
+
+
+func _connect_empire() -> void:
+	GameManager.level_up.connect(_on_level_up)
+	GameManager.event_changed.connect(_on_event)
+	GameManager.city_opened.connect(func(id: String) -> void:
+		AudioManager.play_sfx("reward")
+		notify("MAP_OPENED", {"city": tr(Cities.get_def(GameManager.config, id)["name_key"])}))
+	GameManager.empire_changed.connect(func(what: String) -> void:
+		_refresh_nav()
+		if not what in ["brand", "speed", "offer"]:
+			AudioManager.play_sfx("upgrade"))
+
+
+func _on_level_up(r: Dictionary) -> void:
+	_refresh_nav()
+	queue_dialog(func() -> Control: return LevelUpDialog.new(r))
+	# Cities that just came within reach.
+	if not LockInfo.is_open("map"):
+		return
+	var before := int(r["from"])
+	var names: Array[String] = []
+	for c in Cities.all(GameManager.config):
+		var opens := maxi(int(c["level"]), int(GameManager.config.get_feature("map")["level"]))
+		if opens > before and opens <= int(r["to"]):
+			names.append(tr("MAP_NEW_REGION_BODY").format({"city": tr(c["name_key"])}))
+	if not names.is_empty():
+		queue_dialog(func() -> Control:
+			AudioManager.play_sfx("reward")
+			return InfoDialog.new(tr("MAP_NEW_REGION"), "\n".join(names), []))
+
+
+func _on_event(type: String, id: String) -> void:
+	var event_name := tr(EventCard.title_of(id))
+	match type:
+		"asked":
+			AudioManager.play_sfx("ding")
+			queue_dialog(func() -> Control: return null if Events.pending(GameManager.state).is_empty() else EventDialog.new())
+		"started":
+			notify("EVENT_NOW", {"name": event_name})
+		"ended":
+			notify("EVENT_ENDED", {"name": event_name})

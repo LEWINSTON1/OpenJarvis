@@ -33,6 +33,7 @@ static func collect(state: GameState, cfg: GameConfig, seconds: float = 0.0) -> 
 		merge(out, Brand.modifiers(state, cfg))
 		merge(out, Cities.modifiers(state, cfg))
 		merge(out, Cafe.modifiers(state, cfg))
+		merge(out, Companies.modifiers(state))
 		if seconds > 0.0:
 			merge(out, Clockwork.average_modifiers(state, cfg, seconds))
 		else:

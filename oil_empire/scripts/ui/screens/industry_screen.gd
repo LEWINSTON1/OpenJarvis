@@ -52,6 +52,7 @@ func _init() -> void:
 	col.add_child(UIFx.label("IND_TITLE", "TitleLabel"))
 	summary_label = UIFx.label("", "CaptionLabel", true)
 	col.add_child(summary_label)
+	col.add_child(ChainCard.new())
 	col.add_child(_build_stocks())
 	exchange_card = ExchangeCard.new()
 	col.add_child(exchange_card)

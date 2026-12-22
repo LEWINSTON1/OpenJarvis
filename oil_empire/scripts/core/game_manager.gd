@@ -664,6 +664,11 @@ func buy_company(id: String, way: String) -> bool:
 	return true
 
 
+## Answers a rival's offer of a partnership or a sale.
+func answer_offer(yes: bool) -> bool:
+	return booted and _empire_action({"ok": Companies.answer_offer(state, yes), "reason": Deals.R_UNKNOWN}, "offer")
+
+
 func _bought(id: String) -> void:
 	AnalyticsManager.track("company_bought", {"company": id})
 	market_changed.emit("prices")

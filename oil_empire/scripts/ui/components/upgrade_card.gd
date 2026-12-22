@@ -7,11 +7,13 @@ const EFFECT_FORMAT := {
 	"pump_rate_bonus": "UNIT_LPS",
 	"tank_capacity_bonus_l": "UNIT_LITERS",
 	"arrival_rate_bonus": "UNIT_PER_MIN",
+	"overhead_cut_s": "UNIT_SECONDS",
 }
 ## Icon per effect stat.
 const ICONS := {
 	"pump_rate_bonus": "dispenser", "tank_capacity_bonus_l": "tank",
 	"arrival_rate_bonus": "car", "auto_restock": "worker",
+	"queue_bonus": "truckpark", "overhead_cut_s": "cash",
 }
 
 var upgrade_id: String
@@ -101,6 +103,10 @@ func refresh() -> void:
 	if not missing.is_empty():
 		var other := cfg.get_upgrade(str(missing["upgrade"]))
 		req_label.text = tr("UPG_REQUIRES").format({"name": tr(other["name_key"]), "level": int(missing["level"])})
+	var need := Upgrades.min_level(cfg, upgrade_id)
+	if Player.level(st) < need:
+		req_label.visible = true
+		req_label.text = "%s · %s" % [tr("LOCK_NEED").format({"n": need}), tr("LOCK_NOW").format({"n": Player.level(st)})]
 	level_label.visible = int(def["max_level"]) > 1
 	if maxed:
 		buy_button.text = tr(str(def.get("maxed_key", "UPG_MAX")))
@@ -126,6 +132,10 @@ func _stat_text(stat: String, at_level: int) -> String:
 		"arrival_rate_bonus":
 			value = 60.0 / cfg.num("customer_interval_s") * (1.0 + total)
 			return tr(EFFECT_FORMAT[stat]).format({"value": "%.1f" % value})
+		"queue_bonus":
+			return str(int(cfg.num("queue_max") + total))
+		"overhead_cut_s":
+			return tr(EFFECT_FORMAT[stat]).format({"value": "%.1f" % maxf(0.2, cfg.num("service_overhead_s") - total)})
 	return str(total)
 
 

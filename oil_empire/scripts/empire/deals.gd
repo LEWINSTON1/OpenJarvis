@@ -94,7 +94,8 @@ static func info(state: GameState, cfg: GameConfig, id: String) -> Dictionary:
 			value += Cities.object_value(cfg, d["city"], a["object"]) * 0.7
 	value += maxf(0.0, out["profit"]) * float(dc["value_minutes"]) * 0.4
 	out["value"] = roundf(maxf(value * 0.25, value - out["debt"]))
-	out["ask"] = roundf(out["value"] * (1.25 if d["owner"] == "tough" else 1.15))
+	out["ask"] = roundf(out["value"] * (1.25 if d["owner"] == "tough" else 1.15)
+		* (0.85 if int(Companies.rec(state, id).get("sale", 0)) > 0 else 1.0))
 	out["stake"] = float(Companies.rec(state, id).get("stake", 0.0))
 	out["price"] = roundf(out["ask"] * (1.0 - out["stake"]))
 	return out
@@ -113,7 +114,7 @@ static func reserve(state: GameState, cfg: GameConfig, id: String) -> float:
 		k -= 0.03
 	if Companies.total_share(state, cfg) > 0.35:
 		k -= 0.05
-	return roundf(i["value"] * k * (1.0 - i["stake"]))
+	return minf(i["price"], roundf(i["value"] * k * (1.0 - i["stake"])))
 
 
 static func talks(state: GameState, cfg: GameConfig, id: String) -> Dictionary:

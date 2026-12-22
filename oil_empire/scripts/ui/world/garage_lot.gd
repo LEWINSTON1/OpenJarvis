@@ -11,7 +11,7 @@ extends Node3D
 
 const ENTRY_X := -46.0
 const PUMP := Vector3(-10.0, 0, 0.2)
-const QUEUE: Array[Vector3] = [Vector3(-14.4, 0, 0.2), Vector3(-18.6, 0, 0.2), Vector3(-22.8, 0, 0.2)]
+const QUEUE: Array[Vector3] = [Vector3(-14.4, 0, 0.2), Vector3(-18.6, 0, 0.2), Vector3(-22.8, 0, 0.2), Vector3(-27.0, 0, 0.2), Vector3(-31.2, 0, 0.2)]
 const ISLAND := Vector3(-10.0, 0, -2.0)
 const TANK_AT := Vector3(-3.5, 0, -6.0)
 const CUSTOMER_SPEED := 12.0
@@ -73,6 +73,21 @@ func sync(celebrate: bool) -> void:
 		_place("sign", "billboard|%d" % big, func() -> Node3D: return _billboard(big), Vector3(-25.5, 0, -1.5), celebrate)
 	else:
 		_remove("sign")
+	var places := Upgrades.level(st, "parking") if live else 0
+	if places > 0:
+		_place("parking", "parking|%d" % places, func() -> Node3D: return _parking(places), Vector3(-24.2, 0, 0.2), celebrate)
+	else:
+		_remove("parking")
+	var modern := Upgrades.level(st, "modern_equipment") if live else 0
+	if modern > 0:
+		_place("modern", "modern|%d" % modern, func() -> Node3D: return _modern(modern), Vector3(-6.3, 0, -2.6), celebrate)
+	else:
+		_remove("modern")
+	if live and Upgrades.level(st, "auto_checkout") > 0:
+		var tills := Upgrades.level(st, "auto_checkout")
+		_place("checkout", "checkout|%d" % tills, func() -> Node3D: return _checkout(tills), Vector3(-12.6, 0, -2.0), celebrate)
+	else:
+		_remove("checkout")
 	if _hose == null:
 		_hose = Node3D.new()
 		_hose.name = "Hose"
@@ -348,3 +363,51 @@ static func _billboard(big: int) -> Node3D:
 		for x in [-w / 3.0, 0.0, w / 3.0]:
 			Kit.part(b, Kit.sphere_mesh(0.12), Color("#FFF7C2"), Vector3(x, top + h - 0.1, 0.3), Vector3.ZERO, false, true)
 	return b
+
+
+## Extra waiting places west of the lot.
+static func _parking(places: int) -> Node3D:
+	var n := Node3D.new()
+	Kit.ground(n, Vector2(4.4 * places + 0.6, 4.4), Toon.CONCRETE, Vector3(-2.2 * places, 0.06, 0), 0.12)
+	for i in places + 1:
+		Kit.ground(n, Vector2(0.15, 3.4), Toon.ROAD_EDGE, Vector3(-4.4 * i, 0.14, 0), 0.04)
+	Kit.box(n, Vector3(0.18, 2.8, 0.18), Toon.METAL_DARK, Vector3(-0.6, 1.4, -2.0))
+	Kit.box(n, Vector3(1.1, 1.1, 0.16), Toon.ROOF_BLUE, Vector3(-0.6, 2.8, -2.0))
+	Kit.box(n, Vector3(0.2, 0.7, 0.2), Toon.WHITE, Vector3(-0.8, 2.8, -2.0))
+	return n
+
+
+## Modern equipment: a digital price totem, air pump and more with the level.
+static func _modern(lv: int) -> Node3D:
+	var n := Node3D.new()
+	Kit.box(n, Vector3(1.2, 4.2, 0.4), Toon.BLACK, Vector3(0, 2.1, 0))
+	Kit.box(n, Vector3(1.3, 0.8, 0.44), Toon.BRAND, Vector3(0, 3.9, 0))
+	for i in lv:
+		Kit.part(n, Kit.box_mesh(Vector3(0.9, 0.45, 0.46)), [Color("#7CFFB2"), Color("#FFE66D"), Color("#8FD3F5")][i], Vector3(0, 3.0 - i * 0.7, 0), Vector3.ZERO, false, true)
+	if lv >= 2:
+		Kit.box(n, Vector3(0.7, 1.3, 0.5), Toon.RED, Vector3(1.6, 0.65, 0))
+		Kit.ball(n, 0.28, Toon.WHITE, Vector3(1.6, 1.45, 0))
+	return n
+
+
+## Self-service pay terminals beside the pump.
+static func _checkout(tills: int) -> Node3D:
+	var n := Node3D.new()
+	for i in tills:
+		Kit.box(n, Vector3(0.6, 1.5, 0.5), Toon.WHITE, Vector3(-i * 1.0, 0.75, 0))
+		Kit.part(n, Kit.box_mesh(Vector3(0.45, 0.5, 0.1)), Color("#8FD3F5"), Vector3(-i * 1.0, 1.2, 0.27), Vector3.ZERO, false, true)
+		Kit.box(n, Vector3(0.7, 0.15, 0.6), Toon.BRAND, Vector3(-i * 1.0, 1.55, 0))
+	return n
+
+
+## The intro: Mark walks from the road to the garage door and stays there.
+func mark_arrives() -> void:
+	var node := Kit.baked("mark", func() -> Node3D: return Kit.person(1, Toon.BRAND, Toon.BRAND_DARK))
+	node.scale = Vector3.ONE * 1.35
+	var v := Actors.Vehicle.new(node, Vector3(-1.0, 0, 2.6), 180.0)
+	v.speed = 2.2
+	v.go([Vector3(-11.0, 0, 2.6), Vector3(-13.0, 0, 1.4)])
+	hub.add_actor(v, self)
+	get_tree().create_timer(60.0).timeout.connect(func() -> void:
+		if is_instance_valid(node):
+			hub.remove_actor(v))

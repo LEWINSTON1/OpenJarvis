@@ -35,6 +35,7 @@ func before_each() -> void:
 	await wait_frames(2)
 	main.menu.continue_button.pressed.emit()
 	GameManager.running = false
+	veteran(main)
 	await wait_frames(1)
 
 
@@ -141,7 +142,7 @@ func test_swipe_on_a_button_scrolls_and_does_not_press_it() -> void:
 	assert_eq(presses[0], 0, "the earlier button was not pressed by the later tap")
 	main.show_screen(main.SCREEN_HOME)
 	await wait_frames(2)
-	for i in 4:
+	for i in 8:
 		await _swipe(scroll.get_global_rect().get_center(), 300.0)
 	assert_eq(scroll.scroll_vertical, 0, "swiping down goes back to the top")
 

@@ -20,6 +20,11 @@ const X_MAX := 160.0
 const VIEWS := {
 	"menu": {"pos": Vector3(-12, 0, -1.0), "size": 22.0, "pan": 6.0},
 	"home": {"pos": Vector3(-12.5, 0, -2.0), "size": 16.0, "pan": 14.0},
+	"intro": {"pos": Vector3(-13, 0, -0.5), "size": 21.0, "pan": 0.0},
+	# The home view once the service area across the road is open.
+	"home_wide": {"pos": Vector3(-12.5, 0, 3.0), "size": 24.0, "pan": 24.0},
+	"home_full": {"pos": Vector3(-10.5, 0, 8.0), "size": 31.0, "pan": 24.0},
+	"cafe": {"pos": Vector3(-13, 0, 15.5), "size": 13.0, "pan": 26.0},
 	"stations": {"pos": Vector3(-60, 0, -2.5), "size": 20.0, "pan": 22.0},
 	"industry": {"pos": Vector3(64, 0, -3.0), "size": 27.0, "pan": 36.0},
 	"company": {"pos": Vector3(10, 0, 0.0), "size": 58.0, "pan": 60.0},
@@ -40,6 +45,9 @@ var gauges: Array[Dictionary] = []
 var active_view := ""
 
 var garage: GarageLot
+var service: ServiceLot
+var sky: WorldSky
+var _env: Environment
 var stations: StationsArea
 var industry: IndustryArea
 var fleet: FleetArea
@@ -73,16 +81,26 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_build_environment()
 	_build_scenery()
-	garage = GarageLot.new(self, _live)
-	world_root.add_child(garage)
-	stations = StationsArea.new(self)
-	world_root.add_child(stations)
-	industry = IndustryArea.new(self)
-	world_root.add_child(industry)
-	fleet = FleetArea.new(self)
-	world_root.add_child(fleet)
+	var glows: Array[Vector3] = []
+	var lamp_x := X_MIN + 6.0
+	while lamp_x < X_MAX:
+		glows.append(Vector3(lamp_x, 9.0, ROAD_Z - 3.4))
+		lamp_x += 26.0
+	for at in [Vector3(-10, 9, 0.5), Vector3(-17, 7, -3), Vector3(-13, 11, 18), Vector3(-60, 14, -2), Vector3(-38, 12, -2), Vector3(-82, 12, -2), Vector3(15, 10, -1), Vector3(80, 20, -3)]:
+		glows.append(at)
+	sky = WorldSky.new(sun, _env, glows)
+	world_root.add_child(sky)
 	if _live:
-		GameManager.game_started.connect(refresh.bind(false))
+		Toon.set_brand(Brand.color(GameManager.state))
+	_build_areas()
+	if _live:
+		GameManager.game_started.connect(func() -> void:
+			_apply_brand()
+			refresh(false))
+		GameManager.empire_changed.connect(func(what: String) -> void:
+			if what == "brand":
+				_apply_brand()
+			refresh(true))
 		GameManager.stage_unlocked.connect(func(_s: int) -> void: refresh(true))
 		GameManager.station_bought.connect(func(_i: int) -> void: refresh(true))
 		GameManager.station_upgraded.connect(func(_i: int, _u: String, _l: int) -> void: refresh(true))
@@ -95,6 +113,38 @@ func _ready() -> void:
 	refresh(false)
 
 
+func _build_areas() -> void:
+	garage = GarageLot.new(self, _live)
+	stations = StationsArea.new(self)
+	industry = IndustryArea.new(self)
+	fleet = FleetArea.new(self)
+	service = ServiceLot.new(self)
+	for area in [garage, stations, industry, fleet, service]:
+		world_root.add_child(area)
+
+
+## Repaints everything in the company's colour by building the lots anew.
+func _apply_brand() -> void:
+	if not Toon.set_brand(Brand.color(GameManager.state)):
+		return
+	for area in [garage, stations, industry, fleet, service]:
+		area.get_parent().remove_child(area)
+		area.queue_free()
+	_build_areas()
+	refresh(false)
+
+
+## Camera preset for a window; the home view widens as the business grows.
+static func view_of(id: String) -> Dictionary:
+	if id == "home" and GameManager.booted:
+		var st: GameState = GameManager.state
+		if Sites.level(st, "truckpark") > 0 or Sites.level(st, "hotel") > 0:
+			return VIEWS["home_full"]
+		if Cafe.level(st) > 0 or not st.sites.is_empty():
+			return VIEWS["home_wide"]
+	return VIEWS.get(id, VIEWS["home"])
+
+
 func _on_setting(key: String) -> void:
 	if key == "graphics_high":
 		set_quality(bool(Settings.get_value("graphics_high")))
@@ -104,7 +154,7 @@ func _on_setting(key: String) -> void:
 ## that appear now pop in with confetti (a purchase); otherwise they just
 ## appear (loading a game).
 func refresh(celebrate: bool) -> void:
-	for area in [garage, stations, industry, fleet]:
+	for area in [garage, stations, industry, fleet, service]:
 		area.sync(celebrate)
 
 
@@ -171,6 +221,8 @@ func _process(delta: float) -> void:
 	stations.tick(dt)
 	industry.tick(dt)
 	fleet.tick(dt)
+	service.tick(dt)
+	sky.tick(dt, attract or not _live)
 
 
 ## Passing cars in both directions (not customers: they never stop).
@@ -197,6 +249,7 @@ func _build_environment() -> void:
 	e.ambient_light_color = Color("#B8D4FF")
 	e.ambient_light_energy = 0.32
 	env.environment = e
+	_env = e
 	world_root.add_child(env)
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
@@ -308,7 +361,8 @@ func _build_nature(s: Node3D, rng: RandomNumberGenerator) -> void:
 		Rect2(-24, -10, 26, 13),   # garage
 		Rect2(4, -10, 22, 13),     # depot
 		Rect2(26, -18, 76, 21),    # oil fields and refinery
-		Rect2(-56, 16, 32, 17),    # pond
+		Rect2(-56, 16, 27, 17),    # pond
+		Rect2(-30, 10, 54, 23),    # cafe and the other service objects
 		Rect2(40, 26, 120, 40),    # sea
 		Rect2(X_MIN - 40, ROAD_Z - 5.5, X_MAX - X_MIN + 80, 11),  # road and sidewalks
 	]
@@ -399,7 +453,7 @@ func _build_life(s: Node3D, rng: RandomNumberGenerator) -> void:
 		add_actor(w, s)
 	# A dog and its owner walking by the garage.
 	add_actor(Actors.Walker.new(Kit.baked("dog|1", func() -> Node3D: return Kit.dog(1)), Rect2(-24, 9.6, 24, 1.2), 2.2), s)
-	add_actor(Actors.Walker.new(Kit.baked("dog|2", func() -> Node3D: return Kit.dog(2)), Rect2(-52, 14, 10, 4), 1.8), s)
+	add_actor(Actors.Walker.new(Kit.baked("dog|2", func() -> Node3D: return Kit.dog(2)), Rect2(-54, 12, 20, 3), 1.8), s)
 	# Pedestrians on both sidewalks.
 	for k in 10:
 		var seed_value := k
@@ -413,7 +467,7 @@ func _build_life(s: Node3D, rng: RandomNumberGenerator) -> void:
 	for k in 6:
 		var seed_value := k
 		var sh := Kit.baked("sheep|%d" % (k % 3), func() -> Node3D: return Kit.sheep(seed_value % 3))
-		var w := Actors.Walker.new(sh, Rect2(-10, 14, 22, 10), 0.6)
+		var w := Actors.Walker.new(sh, Rect2(-26, 34, 30, 7), 0.6)
 		w.graze = true
 		w.hop = 0.04
 		add_actor(w, s)
@@ -424,21 +478,21 @@ func _build_life(s: Node3D, rng: RandomNumberGenerator) -> void:
 		w.graze = true
 		add_actor(w, s)
 	var fence := Kit.baked("fence|22", func() -> Node3D: return Kit.fence(22.0))
-	fence.position = Vector3(1, 0, 25)
+	fence.position = Vector3(-11, 0, 41.5)
 	s.add_child(fence)
 	# Cows grazing on the pasture by the prairie field.
 	for k in 5:
 		var seed_value := k
 		var cw := Kit.baked("cow|%d" % (k % 3), func() -> Node3D: return Kit.cow(seed_value % 3))
-		var w := Actors.Walker.new(cw, Rect2(18, 13.5, 20, 8), 0.5)
+		var w := Actors.Walker.new(cw, Rect2(26, 13.5, 16, 8), 0.5)
 		w.graze = true
 		w.hop = 0.03
 		add_actor(w, s)
 	var pasture := Kit.baked("fence|24", func() -> Node3D: return Kit.fence(24.0))
-	pasture.position = Vector3(28, 0, 23.5)
+	pasture.position = Vector3(35, 0, 23.5)
 	s.add_child(pasture)
 	var trough := Kit.baked("trough", _trough)
-	trough.position = Vector3(36, 0, 14.5)
+	trough.position = Vector3(42, 0, 14.5)
 	s.add_child(trough)
 
 

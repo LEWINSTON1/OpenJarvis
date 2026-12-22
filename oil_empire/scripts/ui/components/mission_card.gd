@@ -7,7 +7,7 @@ extends PanelContainer
 
 const KIND_MISSION := "mission"  # tutorial missions and achievements
 const KIND_DAILY := "daily"
-const MONEY_STATS: Array[String] = ["lifetime_revenue", "lifetime_profit", "mission_rewards"]
+const MONEY_STATS: Array[String] = ["lifetime_revenue", "lifetime_profit", "mission_rewards", "best_capitalization"]
 const LITER_STATS: Array[String] = ["fuel_purchased_l", "liters_sold"]
 
 var mission_id := ""
@@ -54,7 +54,8 @@ func _init(id: String = "", follow: bool = false, card_kind: String = KIND_MISSI
 	info.add_child(progress_label)
 	reward_label = UIFx.label("", "CaptionLabel")
 	reward_label.add_theme_color_override("font_color", UITheme.SUCCESS)
-	info.add_child(reward_label)
+	reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(reward_label)
 	claim_button = UIFx.button("MIS_CLAIM", "AccentButton")
 	claim_button.custom_minimum_size = Vector2(150, 76)
 	claim_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -97,7 +98,7 @@ func refresh() -> void:
 	if m.is_empty():
 		return
 	var c: Dictionary = m["condition"]
-	_show(tr(m["title_key"]), Missions.progress(st, m), Missions.target(m), float(m["reward"]["cash"]),
+	_show(tr(m["title_key"]), Missions.progress(st, m), Missions.target(m), m["reward"],
 		Missions.is_claimed(st, mission_id), Missions.is_complete(st, m),
 		str(c.get("stat", "")) if c["type"] == "stat" else "")
 
@@ -105,24 +106,42 @@ func refresh() -> void:
 func _refresh_daily() -> void:
 	var st: GameState = GameManager.state
 	var t := Daily.template(GameManager.config, mission_id)
-	if t.is_empty() or not mission_id in st.daily.get("picks", []):
+	if t.is_empty() or not (mission_id in st.daily.get("picks", []) or mission_id in st.weekly.get("picks", [])):
 		visible = false
 		return
 	visible = true
 	var target := Daily.target(st, t)
 	_show(tr(t["title_key"]).format({"n": _fmt_value(t["stat"], target)}), Daily.progress(st, t), target,
-		Daily.reward(st, t), Daily.is_claimed(st, mission_id), Daily.is_complete(st, t), t["stat"])
+		_daily_reward(st, t), Daily.is_claimed(st, mission_id), Daily.is_complete(st, t), t["stat"])
 
 
-func _show(title: String, value: float, target: float, reward: float, claimed: bool, done: bool, stat: String) -> void:
+func _show(title: String, value: float, target: float, reward: Dictionary, claimed: bool, done: bool, stat: String) -> void:
 	value = minf(value, target)
 	title_label.text = title
 	progress_bar.value = 1.0 if claimed else value / target
 	progress_label.text = "%s / %s" % [_fmt_value(stat, value), _fmt_value(stat, target)]
-	reward_label.text = tr("MIS_REWARD").format({"cash": NumberFormat.money(reward)})
+	reward_label.text = _reward_text(reward)
 	claim_button.disabled = claimed or not done
 	claim_button.text = tr("MIS_CLAIMED") if claimed else tr("MIS_CLAIM")
 	modulate.a = 0.6 if claimed else 1.0
+
+
+func _daily_reward(st: GameState, t: Dictionary) -> Dictionary:
+	return {"cash": Daily.reward(st, t), "xp": t.get("xp", 0), "tokens": t.get("tokens", 0)}
+
+
+func _reward_text(reward: Dictionary) -> String:
+	var cash := NumberFormat.money_short(float(reward["cash"]))
+	var out := ""
+	if float(reward.get("xp", 0.0)) > 0.0:
+		out = tr("MIS_REWARD_XP").format({"cash": cash, "xp": int(reward["xp"])})
+	else:
+		out = tr("MIS_REWARD").format({"cash": cash})
+	if int(reward.get("tokens", 0)) > 0:
+		out += tr("MIS_REWARD_TOKENS").format({"n": int(reward["tokens"])})
+	if reward.has("bonus"):
+		out += "\n" + BonusText.text(reward["bonus"]["stat"], float(reward["bonus"]["value"]))
+	return out
 
 
 func _fmt_value(stat: String, v: float) -> String:
@@ -130,4 +149,6 @@ func _fmt_value(stat: String, v: float) -> String:
 		return NumberFormat.money_short(v)
 	if LITER_STATS.has(stat):
 		return tr("UNIT_LITERS").format({"value": NumberFormat.compact(v)})
+	if stat.ends_with("_share"):
+		return UIKit.pct(v)
 	return NumberFormat.compact(floorf(v))

@@ -601,6 +601,8 @@ static func bake_mesh(root: Node3D) -> ArrayMesh:
 ## A baked copy of the model `builder` makes, shared by `key`: the first call
 ## builds and bakes, later calls reuse the same mesh.
 static func baked(key: String, builder: Callable, shadow: bool = true) -> MeshInstance3D:
+	# Models with the company colour in them are kept per colour.
+	key += "|" + Toon.BRAND.to_html(false)
 	if not _baked.has(key):
 		var src: Node3D = builder.call()
 		_baked[key] = bake_mesh(src)

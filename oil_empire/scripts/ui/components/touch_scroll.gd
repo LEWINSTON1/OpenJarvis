@@ -147,8 +147,10 @@ func _cancel_press(pos: Vector2) -> void:
 	_injecting = false
 
 
+## A dialog above this area blocks it; the dialog it belongs to does not.
 func _modal_open() -> bool:
 	for node in get_tree().get_nodes_in_group(MODAL_GROUP):
-		if node is CanvasItem and node.is_visible_in_tree():
+		if node is CanvasItem and node.is_visible_in_tree() and not node.is_queued_for_deletion() \
+				and not node.is_ancestor_of(self) and node.is_greater_than(self):
 			return true
 	return false

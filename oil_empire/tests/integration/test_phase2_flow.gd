@@ -196,6 +196,7 @@ func test_attendant_hire_through_ui() -> void:
 	await _open_main()
 	main.menu.continue_button.pressed.emit()
 	GameManager.running = false
+	veteran(main)
 	GameManager.state.cash = 10_000.0
 	GameManager.state.upgrade_levels["tank_capacity"] = 1
 	GameManager.resources_changed.emit()
