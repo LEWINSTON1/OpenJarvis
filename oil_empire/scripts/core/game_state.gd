@@ -11,6 +11,8 @@ const STAT_KEYS: Array[String] = [
 	"customers_lost", "fuel_purchased_l", "fuel_purchase_spent", "upgrades_bought",
 	"wages_paid", "auto_restocks", "offline_revenue", "offline_seconds", "missions_claimed",
 	"mission_rewards", "daily_claimed", "station_revenue", "operating_costs",
+	"wells_drilled", "crude_produced", "crude_sold", "crude_refined", "gasoline_produced_l",
+	"diesel_produced_l", "industry_revenue",
 ]
 
 var cash: float = 0.0
@@ -38,6 +40,9 @@ var stations: Array[Dictionary] = []
 var daily: Dictionary = {}
 ## Achievements already announced to the player (claims are in claimed_missions).
 var seen_achievements: Array[String] = []
+## Stages 3-4, see Industry.empty(): fields (with wells), crude, refinery,
+## product stocks, auto-sell switches.
+var industry: Dictionary = {}
 
 
 static func new_game(cfg: GameConfig) -> GameState:
@@ -73,6 +78,7 @@ func to_dict() -> Dictionary:
 		"stations": stations.duplicate(true),
 		"daily": daily.duplicate(true),
 		"seen_achievements": seen_achievements.duplicate(),
+		"industry": industry.duplicate(true),
 	}
 
 
@@ -128,6 +134,7 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 		for id in seen:
 			if id is String and not s.seen_achievements.has(id):
 				s.seen_achievements.append(id)
+	s.industry = Industry.parse(d.get("industry", {}))
 	var levels: Variant = d.get("upgrade_levels", {})
 	if levels is Dictionary:
 		for id in levels:
@@ -156,6 +163,8 @@ func _ensure_defaults() -> void:
 			stats[key] = 0.0
 	if sim.is_empty():
 		sim = empty_sim()
+	if industry.is_empty():
+		industry = Industry.empty()
 
 
 static func _parse_sim(raw: Variant) -> Dictionary:

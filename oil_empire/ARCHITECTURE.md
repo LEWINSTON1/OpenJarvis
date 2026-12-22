@@ -33,6 +33,7 @@ Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 referen
 │ progression/Progression (stages, unlock conditions, features)                     │
 │ progression/Conditions  (shared condition evaluation)                             │
 │ production/ Stations  (steady-state gas stations, upgrades, purchases)            │
+│ production/ Industry  (oil fields, wells, crude storage, refinery, market sales)  │
 │ production/ GarageSim (deterministic customer/dispenser simulation)               │
 │ production/ OfflineProgress (closed-form time away, clock-tamper guards)          │
 │ systems/    SaveCodec (envelope, checksum, versions, migrations) · NumberFormat   │
@@ -40,7 +41,7 @@ Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 referen
                 ▲
                 │ JSON
           data/ economy/garage.json · upgrades/garage_upgrades.json · missions/*.json
-                · progression/stages.json · stations/stations.json
+                · progression/stages.json · stations/stations.json · industry/industry.json
                 · localization/strings.csv
 ```
 
@@ -66,6 +67,7 @@ Rules:
 | ProgressionManager | `Progression` + `Conditions` (pure), `StageCard` | ✅ stages 1–2 |
 | AchievementManager | `Missions` (achievements share the claim store) | ✅ |
 | ProductionManager (stations) | `Stations` (pure) + `StationsScreen` | ✅ stage 2 |
+| ProductionManager (oil, refinery) | `Industry` (pure, step-based; offline runs it in 1-min steps) + `IndustryScreen` | ✅ stages 3–4 |
 | ResearchManager / PrestigeManager | — | Phase 5 |
 | AdsManager / BillingManager | — | Phase 6 |
 | (audio) | `AudioManager` autoload | ✅ |

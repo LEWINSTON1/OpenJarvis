@@ -1,16 +1,204 @@
 {
   "_comment": "Long-term achievements: unlock automatically, reward claimed once. Same condition types as missions.",
   "achievements": [
-    { "id": "a_rev_10k", "title_key": "ACH_REV_10K", "condition": { "type": "stat", "stat": "lifetime_revenue", "target": 10000 }, "reward": { "cash": 250 } },
-    { "id": "a_rev_100k", "title_key": "ACH_REV_100K", "condition": { "type": "stat", "stat": "lifetime_revenue", "target": 100000 }, "reward": { "cash": 2500 } },
-    { "id": "a_rev_1m", "title_key": "ACH_REV_1M", "condition": { "type": "stat", "stat": "lifetime_revenue", "target": 1000000 }, "reward": { "cash": 20000 } },
-    { "id": "a_cust_1k", "title_key": "ACH_CUST_1K", "condition": { "type": "stat", "stat": "customers_served", "target": 1000 }, "reward": { "cash": 300 } },
-    { "id": "a_cust_10k", "title_key": "ACH_CUST_10K", "condition": { "type": "stat", "stat": "customers_served", "target": 10000 }, "reward": { "cash": 3000 } },
-    { "id": "a_liters_100k", "title_key": "ACH_LITERS_100K", "condition": { "type": "stat", "stat": "liters_sold", "target": 100000 }, "reward": { "cash": 2000 } },
-    { "id": "a_stage_2", "title_key": "ACH_STAGE_2", "condition": { "type": "stage", "target": 2 }, "reward": { "cash": 500 } },
-    { "id": "a_station_1", "title_key": "ACH_STATION_1", "condition": { "type": "stations_owned", "target": 1 }, "reward": { "cash": 400 } },
-    { "id": "a_station_3", "title_key": "ACH_STATION_3", "condition": { "type": "stations_owned", "target": 3 }, "reward": { "cash": 5000 } },
-    { "id": "a_upgrades_50", "title_key": "ACH_UPGRADES_50", "condition": { "type": "stat", "stat": "upgrades_bought", "target": 50 }, "reward": { "cash": 1500 } },
-    { "id": "a_daily_10", "title_key": "ACH_DAILY_10", "condition": { "type": "stat", "stat": "daily_claimed", "target": 10 }, "reward": { "cash": 1000 } }
+    {
+      "id": "a_rev_10k",
+      "title_key": "ACH_REV_10K",
+      "condition": {
+        "type": "stat",
+        "stat": "lifetime_revenue",
+        "target": 10000
+      },
+      "reward": {
+        "cash": 250
+      }
+    },
+    {
+      "id": "a_rev_100k",
+      "title_key": "ACH_REV_100K",
+      "condition": {
+        "type": "stat",
+        "stat": "lifetime_revenue",
+        "target": 100000
+      },
+      "reward": {
+        "cash": 2500
+      }
+    },
+    {
+      "id": "a_rev_1m",
+      "title_key": "ACH_REV_1M",
+      "condition": {
+        "type": "stat",
+        "stat": "lifetime_revenue",
+        "target": 1000000
+      },
+      "reward": {
+        "cash": 20000
+      }
+    },
+    {
+      "id": "a_cust_1k",
+      "title_key": "ACH_CUST_1K",
+      "condition": {
+        "type": "stat",
+        "stat": "customers_served",
+        "target": 1000
+      },
+      "reward": {
+        "cash": 300
+      }
+    },
+    {
+      "id": "a_cust_10k",
+      "title_key": "ACH_CUST_10K",
+      "condition": {
+        "type": "stat",
+        "stat": "customers_served",
+        "target": 10000
+      },
+      "reward": {
+        "cash": 3000
+      }
+    },
+    {
+      "id": "a_liters_100k",
+      "title_key": "ACH_LITERS_100K",
+      "condition": {
+        "type": "stat",
+        "stat": "liters_sold",
+        "target": 100000
+      },
+      "reward": {
+        "cash": 2000
+      }
+    },
+    {
+      "id": "a_stage_2",
+      "title_key": "ACH_STAGE_2",
+      "condition": {
+        "type": "stage",
+        "target": 2
+      },
+      "reward": {
+        "cash": 500
+      }
+    },
+    {
+      "id": "a_station_1",
+      "title_key": "ACH_STATION_1",
+      "condition": {
+        "type": "stations_owned",
+        "target": 1
+      },
+      "reward": {
+        "cash": 400
+      }
+    },
+    {
+      "id": "a_station_3",
+      "title_key": "ACH_STATION_3",
+      "condition": {
+        "type": "stations_owned",
+        "target": 3
+      },
+      "reward": {
+        "cash": 5000
+      }
+    },
+    {
+      "id": "a_upgrades_50",
+      "title_key": "ACH_UPGRADES_50",
+      "condition": {
+        "type": "stat",
+        "stat": "upgrades_bought",
+        "target": 50
+      },
+      "reward": {
+        "cash": 1500
+      }
+    },
+    {
+      "id": "a_daily_10",
+      "title_key": "ACH_DAILY_10",
+      "condition": {
+        "type": "stat",
+        "stat": "daily_claimed",
+        "target": 10
+      },
+      "reward": {
+        "cash": 1000
+      }
+    },
+    {
+      "id": "a_stage_3",
+      "title_key": "ACH_STAGE_3",
+      "condition": {
+        "type": "stage",
+        "target": 3
+      },
+      "reward": {
+        "cash": 3000
+      }
+    },
+    {
+      "id": "a_well_1",
+      "title_key": "ACH_WELL_1",
+      "condition": {
+        "type": "stat",
+        "stat": "wells_drilled",
+        "target": 1
+      },
+      "reward": {
+        "cash": 1500
+      }
+    },
+    {
+      "id": "a_wells_10",
+      "title_key": "ACH_WELLS_10",
+      "condition": {
+        "type": "stat",
+        "stat": "wells_drilled",
+        "target": 10
+      },
+      "reward": {
+        "cash": 20000
+      }
+    },
+    {
+      "id": "a_crude_10k",
+      "title_key": "ACH_CRUDE_10K",
+      "condition": {
+        "type": "stat",
+        "stat": "crude_produced",
+        "target": 10000
+      },
+      "reward": {
+        "cash": 10000
+      }
+    },
+    {
+      "id": "a_stage_4",
+      "title_key": "ACH_STAGE_4",
+      "condition": {
+        "type": "stage",
+        "target": 4
+      },
+      "reward": {
+        "cash": 10000
+      }
+    },
+    {
+      "id": "a_refined_100k",
+      "title_key": "ACH_REFINED_100K",
+      "condition": {
+        "type": "stat",
+        "stat": "gasoline_produced_l",
+        "target": 100000
+      },
+      "reward": {
+        "cash": 15000
+      }
+    }
   ]
 }

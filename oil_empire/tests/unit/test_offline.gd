@@ -166,3 +166,38 @@ func test_stations_without_cash_stop_safely() -> void:
 	assert_almost(r["liters_sold"], 0.0)
 	OfflineProgress.apply(st, cfg, r)
 	assert_ge(st.cash, 0.0)
+
+
+func test_industry_earns_offline_and_matches_live() -> void:
+	st.stage = 4
+	st.cash = 20_000.0
+	st.fuel_l = 0.0
+	Industry.buy_field(st, cfg, "f1")
+	Industry.drill_well(st, cfg, 0)
+	Industry.drill_well(st, cfg, 0)
+	Industry.build_refinery(st, cfg)
+	var live := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())), cfg)
+	for i in 36000:
+		Industry.step(live, cfg, 0.1)
+	var r := OfflineProgress.compute(st, cfg, 3600.0)
+	OfflineProgress.apply(st, cfg, r)
+	assert_almost(st.cash, live.cash, live.cash * 0.001, "offline %.0f vs live %.0f" % [st.cash, live.cash])
+	assert_almost(st.stat("crude_produced"), live.stat("crude_produced"), 0.5)
+	assert_almost(st.stat("gasoline_produced_l"), live.stat("gasoline_produced_l"), 50.0)
+	assert_almost(st.stat("operating_costs"), live.stat("operating_costs"), 1.0)
+	assert_almost(st.industry["crude_bbl"], live.industry["crude_bbl"], 0.5)
+	assert_ge(st.stat("industry_revenue"), 1.0)
+
+
+func test_industry_offline_without_cash_produces_nothing() -> void:
+	st.stage = 3
+	st.cash = 1500.0
+	st.fuel_l = 0.0
+	Industry.buy_field(st, cfg, "f1")
+	Industry.drill_well(st, cfg, 0)
+	st.cash = 0.0
+	var r := OfflineProgress.compute(st, cfg, 3600.0)
+	OfflineProgress.apply(st, cfg, r)
+	assert_almost(st.cash, 0.0)
+	assert_almost(st.industry["crude_bbl"], 0.0)
+	assert_almost(st.stat("crude_produced"), 0.0)

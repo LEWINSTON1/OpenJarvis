@@ -52,7 +52,7 @@ Every phase ends with: full test run, headless smoke run, a rendered screenshot 
 - `ProgressionManager` with stage unlock conditions; navigation reveals tabs as stages unlock.
 - Daily missions, first achievements.
 
-### Phase 4 — Stage 3 & 4: Oil extraction + Refinery
+### Phase 4 — Stage 3 & 4: Oil extraction + Refinery ✅ (animations moved to the visual pass)
 - `ProductionManager` with independent modules (well/pumpjack, crude storage, refinery with ratios).
 - Crude (bbl, 159 L) → gasoline/diesel conversion, storage limits, input starvation.
 - `Industry` tab, pumpjack & refinery animations.

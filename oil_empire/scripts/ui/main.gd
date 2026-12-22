@@ -7,6 +7,7 @@ const SCREEN_MENU := "menu"
 const SCREEN_HOME := "home"
 const SCREEN_MISSIONS := "missions"
 const SCREEN_STATIONS := "stations"
+const SCREEN_INDUSTRY := "industry"
 const SCREEN_SETTINGS := "settings"
 
 var menu: MainMenuScreen
@@ -14,6 +15,7 @@ var game_screen: GameScreen
 var settings_screen: SettingsScreen
 var missions_screen: MissionsScreen
 var stations_screen: StationsScreen
+var industry_screen: IndustryScreen
 var missions_badge: Label
 var nav_bar: PanelContainer
 var nav_buttons: Dictionary = {}
@@ -56,6 +58,8 @@ func _ready() -> void:
 	_stack.add_child(missions_screen)
 	stations_screen = StationsScreen.new()
 	_stack.add_child(stations_screen)
+	industry_screen = IndustryScreen.new()
+	_stack.add_child(industry_screen)
 	settings_screen = SettingsScreen.new()
 	settings_screen.reset_requested.connect(_on_reset)
 	settings_screen.main_menu_requested.connect(func() -> void: show_screen(SCREEN_MENU))
@@ -78,6 +82,10 @@ func _ready() -> void:
 	GameManager.daily_claimed.connect(_on_mission_claimed)
 	GameManager.stage_unlocked.connect(_on_stage_unlocked)
 	GameManager.station_bought.connect(_on_station_bought)
+	GameManager.industry_changed.connect(_on_industry_changed)
+	GameManager.industry_sold.connect(func(res: String, revenue: float) -> void:
+		AudioManager.play_sfx("coins")
+		notify("NOTIFY_SOLD", {"what": tr("RES_" + res.to_upper()), "cash": NumberFormat.money(revenue)}))
 	GameManager.station_upgraded.connect(func(_i: int, _id: String, _l: int) -> void: AudioManager.play_sfx("upgrade"))
 	GameManager.achievements_unlocked.connect(_on_achievements_unlocked)
 	GameManager.customer_served.connect(func(_i: int, _l: float, _r: float) -> void: AudioManager.play_sfx("cash"))
@@ -95,6 +103,7 @@ func _build_nav() -> PanelContainer:
 	row.add_theme_constant_override("separation", 8)
 	bar.add_child(row)
 	for entry in [[SCREEN_HOME, "home", "NAV_HOME"], [SCREEN_STATIONS, "station", "NAV_STATIONS"],
+			[SCREEN_INDUSTRY, "industry", "NAV_INDUSTRY"],
 			[SCREEN_MISSIONS, "missions", "NAV_MISSIONS"], [SCREEN_SETTINGS, "settings", "NAV_SETTINGS"]]:
 		var b := UIFx.button(entry[2], "NavButton")
 		b.icon = UIFx.icon(entry[1])
@@ -129,6 +138,8 @@ func _build_nav() -> PanelContainer:
 func _refresh_nav() -> void:
 	nav_buttons[SCREEN_STATIONS].visible = GameManager.booted \
 		and Progression.has_feature(GameManager.state, GameManager.config, "stations")
+	nav_buttons[SCREEN_INDUSTRY].visible = GameManager.booted \
+		and Progression.has_feature(GameManager.state, GameManager.config, "industry")
 	_refresh_badge()
 
 
@@ -150,6 +161,7 @@ func show_screen(screen_id: String) -> void:
 	settings_screen.visible = screen_id == SCREEN_SETTINGS
 	missions_screen.visible = screen_id == SCREEN_MISSIONS
 	stations_screen.visible = screen_id == SCREEN_STATIONS
+	industry_screen.visible = screen_id == SCREEN_INDUSTRY
 	nav_bar.visible = screen_id != SCREEN_MENU and GameManager.booted
 	for key in nav_buttons:
 		nav_buttons[key].theme_type_variation = "NavButtonActive" if key == screen_id else "NavButton"
@@ -159,7 +171,7 @@ func show_screen(screen_id: String) -> void:
 		AudioManager.start_background()
 	_refresh_nav()
 	var shown: Control = {SCREEN_MENU: menu, SCREEN_HOME: game_screen, SCREEN_SETTINGS: settings_screen,
-		SCREEN_MISSIONS: missions_screen, SCREEN_STATIONS: stations_screen}[screen_id]
+		SCREEN_MISSIONS: missions_screen, SCREEN_STATIONS: stations_screen, SCREEN_INDUSTRY: industry_screen}[screen_id]
 	UIFx.fade_in(shown, 0.18)
 
 
@@ -202,6 +214,7 @@ func _on_action_failed(reason: String) -> void:
 		Missions.R_NOT_DONE: "NOTIFY_MISSION_NOT_DONE", Missions.R_CLAIMED: "NOTIFY_MISSION_CLAIMED",
 		Progression.R_NOT_READY: "NOTIFY_STAGE_NOT_READY", Stations.R_STAGE: "NOTIFY_LOCKED",
 		Stations.R_OWNED: "NOTIFY_STATION_OWNED",
+		Industry.R_EMPTY: "NOTIFY_NOTHING_TO_SELL",
 	}
 	notify(keys.get(reason, "NOTIFY_INVALID"))
 
@@ -228,6 +241,15 @@ func _on_station_bought(index: int) -> void:
 	notify("NOTIFY_STATION_BOUGHT", {"name": tr(Stations.type_def(GameManager.config, st).get("name_key", ""))})
 
 
+func _on_industry_changed(what: String) -> void:
+	var keys := {"field": "NOTIFY_FIELD_BOUGHT", "well": "NOTIFY_WELL_DRILLED", "refinery": "NOTIFY_REFINERY_BUILT"}
+	if what == "auto_sell":
+		return
+	AudioManager.play_sfx("upgrade")
+	if keys.has(what):
+		notify(keys[what])
+
+
 func _on_achievements_unlocked(ids: Array[String]) -> void:
 	_refresh_badge()
 	if ids.size() == 1:
@@ -247,7 +269,8 @@ func _on_offline_report(r: Dictionary, show: bool) -> void:
 		offline_dialog.queue_free()
 	var minutes := int(float(r["seconds"]) / 60.0)
 	var duration := tr("OFFLINE_DURATION").format({"h": minutes / 60, "m": minutes % 60})
-	var body_key := "OFFLINE_BODY_BUSINESS" if not GameManager.state.stations.is_empty() else "OFFLINE_BODY"
+	var business: bool = not GameManager.state.stations.is_empty() or not r.get("industry", {}).is_empty()
+	var body_key := "OFFLINE_BODY_BUSINESS" if business else "OFFLINE_BODY"
 	var body := tr(body_key).format({"time": duration})
 	if r.get("capped", false):
 		body += "\n" + tr("OFFLINE_CAPPED").format({"h": int(GameManager.config.sub("offline", "max_hours"))})
@@ -255,6 +278,9 @@ func _on_offline_report(r: Dictionary, show: bool) -> void:
 		[tr("OFFLINE_SOLD"), tr("UNIT_LITERS").format({"value": NumberFormat.compact(r["liters_sold"])})],
 		[tr("OFFLINE_REVENUE"), NumberFormat.money(r["revenue"])],
 	]
+	var oil_revenue: float = float(r.get("industry", {}).get("stats", {}).get("industry_revenue", 0.0))
+	if oil_revenue > 0.0:
+		rows.append([tr("OFFLINE_OIL_REVENUE"), NumberFormat.money(oil_revenue)])
 	if float(r["fuel_cost"]) > 0.0:
 		rows.append([tr("OFFLINE_FUEL_COST"), "-" + NumberFormat.money(r["fuel_cost"])])
 	if float(r["wages"]) > 0.0:
@@ -262,7 +288,7 @@ func _on_offline_report(r: Dictionary, show: bool) -> void:
 	if float(r.get("operating_costs", 0.0)) > 0.0:
 		rows.append([tr("OFFLINE_OPERATING"), "-" + NumberFormat.money(r["operating_costs"])])
 	rows.append([tr("OFFLINE_NET"), NumberFormat.money(r["net_cash"])])
-	if float(r["liters_sold"]) <= 0.0:
+	if float(r["liters_sold"]) <= 0.0 and oil_revenue <= 0.0:
 		body += "\n" + tr("OFFLINE_TANK_EMPTY")
 	offline_dialog = InfoDialog.new(tr("OFFLINE_TITLE"), body, rows, "OFFLINE_COLLECT")
 	offline_dialog.closed.connect(func() -> void: AudioManager.play_sfx("cash"))
@@ -300,7 +326,7 @@ func _go_back() -> void:
 			show_screen(_settings_return if (_settings_return != SCREEN_HOME or GameManager.booted) else SCREEN_MENU)
 		SCREEN_HOME:
 			show_screen(SCREEN_MENU)
-		SCREEN_MISSIONS, SCREEN_STATIONS:
+		SCREEN_MISSIONS, SCREEN_STATIONS, SCREEN_INDUSTRY:
 			show_screen(SCREEN_HOME)
 		SCREEN_MENU:
 			GameManager.save_now()

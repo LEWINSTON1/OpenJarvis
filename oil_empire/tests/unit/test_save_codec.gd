@@ -98,3 +98,16 @@ func test_v2_save_migrates_to_v3() -> void:
 	assert_eq(st["stations"], [])
 	assert_eq(st["claimed_missions"], ["t_buy_fuel"], "kept")
 	assert_eq(st["last_active_unix"], 5, "v2 data untouched")
+
+
+func test_v3_save_migrates_to_v4() -> void:
+	var v3 := {"state": {"cash": 10.0, "stage": 2, "stations": [{"type": "roadside"}], "last_active_unix": 5}}
+	var r := SaveCodec.decode(SaveCodec.encode(v3, 1, 3))
+	assert_true(r["ok"], "migrated: %s" % r["error"])
+	var st: Dictionary = r["data"]["state"]
+	assert_eq(st["industry"], {})
+	assert_eq(st["stage"], 2, "kept")
+	assert_eq(st["stations"].size(), 1, "kept")
+	var cfg := GameConfig.load_default()
+	var gs := GameState.from_dict(st, cfg)
+	assert_eq(gs.industry, Industry.empty(), "loads as an empty industry")

@@ -95,6 +95,44 @@ func _ready() -> void:
 	main.nav_buttons["stations"].pressed.emit()
 	await _settle(20)
 	await _shot(out, "16_stations_ru")
+	# Stages 3-4: industry.
+	LocalizationManager.set_language("en")
+	GameManager.state.cash = 2_000_000.0
+	GameManager.buy_station("highway")
+	GameManager.state.stats["lifetime_revenue"] = 70_000.0
+	GameManager.unlock_next_stage()
+	main.show_screen("home")
+	scroll.scroll_vertical = 230
+	await _settle(20)
+	GameManager.buy_field("prairie")
+	for i in 4:
+		GameManager.drill_well(0)
+	GameManager.upgrade_pumpjack(0, 0)
+	GameManager.upgrade_pumpjack(0, 0)
+	GameManager.advance(30.0)
+	main.nav_buttons["industry"].pressed.emit()
+	await _settle(30)
+	await _shot(out, "17_industry_oil_en")
+	GameManager.state.stats["crude_produced"] = 3500.0
+	GameManager.unlock_next_stage()
+	GameManager.build_refinery()
+	GameManager.upgrade_refinery("efficiency")
+	GameManager.buy_field("desert")
+	GameManager.drill_well(1)
+	GameManager.advance(60.0)
+	GameManager.state.cash = 40_000.0
+	await _settle(30)
+	await _shot(out, "18_refinery_en")
+	LocalizationManager.set_language("ru")
+	await _settle(20)
+	await _shot(out, "19_industry_ru")
+	main.industry_screen.get_child(0).scroll_vertical = 900
+	await _settle(15)
+	await _shot(out, "20_fields_ru")
+	main.show_screen("home")
+	scroll.scroll_vertical = 230
+	await _settle(20)
+	await _shot(out, "21_stage_card_ru")
 	offset[0] += 9 * 3600
 	GameManager.save_now()
 	GameManager.booted = false

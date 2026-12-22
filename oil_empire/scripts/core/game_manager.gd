@@ -21,6 +21,9 @@ signal achievements_unlocked(ids: Array[String])
 signal stage_unlocked(stage: int)
 signal station_bought(index: int)
 signal station_upgraded(index: int, upgrade_id: String, new_level: int)
+## Any change to fields, wells, storage or the refinery bought by the player.
+signal industry_changed(what: String)
+signal industry_sold(resource: String, revenue: float)
 ## Emitted after time away was credited (see OfflineProgress.compute).
 ## `show` is false for short gaps (e.g. a few seconds in the background).
 signal offline_report(result: Dictionary, show: bool)
@@ -189,9 +192,9 @@ func _tick(dt: float) -> void:
 	state.play_time_s += dt
 	for ev in Staff.step(state, config, dt):
 		auto_restocked.emit(ev["liters"], ev["cost"])
-	var station_revenue := Stations.step(state, config, dt)
-	if station_revenue > 0.0:
-		_income_log.append([_clock, station_revenue])
+	var other_revenue := Stations.step(state, config, dt) + Industry.step(state, config, dt)
+	if other_revenue > 0.0:
+		_income_log.append([_clock, other_revenue])
 	for ev in GarageSim.step(state, config, dt):
 		match ev["type"]:
 			GarageSim.EV_ARRIVED:
@@ -335,6 +338,71 @@ func upgrade_station(index: int, upgrade_id: String) -> bool:
 		action_failed.emit(r["reason"])
 		return false
 	station_upgraded.emit(index, upgrade_id, r["level"])
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+func buy_field(type_id: String) -> bool:
+	return _industry_action(Industry.buy_field(state, config, type_id), "field")
+
+
+func drill_well(field_index: int) -> bool:
+	var first := Industry.wells_count(state) == 0
+	var ok := _industry_action(Industry.drill_well(state, config, field_index), "well")
+	if ok and first:
+		AnalyticsManager.track("first_oil_well")
+	return ok
+
+
+func upgrade_pumpjack(field_index: int, well_index: int) -> bool:
+	return _industry_action(Industry.upgrade_pumpjack(state, config, field_index, well_index), "pumpjack")
+
+
+func upgrade_crude_storage() -> bool:
+	return _industry_action(Industry.upgrade_crude_storage(state, config), "crude_storage")
+
+
+func build_refinery() -> bool:
+	var ok := _industry_action(Industry.build_refinery(state, config), "refinery")
+	if ok:
+		AnalyticsManager.track("first_refinery")
+	return ok
+
+
+func upgrade_refinery(upgrade_id: String) -> bool:
+	return _industry_action(Industry.upgrade_refinery(state, config, upgrade_id), "refinery_upgrade")
+
+
+func set_auto_sell(resource: String, on: bool) -> void:
+	if not booted:
+		return
+	Industry.set_auto_sell(state, resource, on)
+	industry_changed.emit("auto_sell")
+	resources_changed.emit()
+
+
+func sell_resource(resource: String) -> bool:
+	if not booted:
+		return false
+	var revenue := Industry.sell_all(state, config, resource)
+	if revenue <= 0.0:
+		action_failed.emit(Industry.R_EMPTY)
+		return false
+	_income_log.append([_clock, revenue])
+	industry_sold.emit(resource, revenue)
+	resources_changed.emit()
+	return true
+
+
+func _industry_action(r: Dictionary, what: String) -> bool:
+	if not booted:
+		return false
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	industry_changed.emit(what)
+	_periodic_checks()
 	resources_changed.emit()
 	save_now()
 	return true

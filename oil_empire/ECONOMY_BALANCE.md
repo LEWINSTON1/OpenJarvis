@@ -117,5 +117,20 @@ Pumps/speed and advertising take turns as the bottleneck (like the garage's disp
 ### Achievements (`data/missions/achievements.json`)
 11 goals, $250 → $20,000; the larger ones mark milestones of stage 2 (3 stations, $1M sales).
 
+## Stages 3–4 — Oil and refinery (`data/industry/industry.json`)
+
+Stage 3 opens at 2 stations + $60K sales and costs $10,000; stage 4 at 3,000 bbl produced + 4 wells, $30,000.
+1 barrel = 159 L. Market: crude $50/bbl, gasoline $0.75/L, diesel $0.80/L (bulk, below the $0.80 stations pay).
+
+| Field | Price | Wells | First well | Next well | bbl/min per well (Lv 0) | Running cost per well | First well net/min | Payback |
+|---|---|---|---|---|---|---|---|---|
+| Prairie | $15,000 | 4 | $4,000 | ×1.5 | 3.0 | $15/min | $135 | 30 min |
+| Desert | $90,000 | 6 | $16,000 | ×1.45 | 7.5 | $30/min | $345 | 46 min |
+| Offshore | $400,000 | 8 | $60,000 | ×1.4 | 18.0 | $70/min | $830 | 72 min |
+
+Pumpjack: +25 % output per level (10 levels), cost = well cost × 0.3 × 1.35^level. Crude storage: 400 bbl + 400 per level ($3,000 × 1.5^level).
+
+**Refinery** ($45,000): 15 bbl/min, 45 % gasoline + 30 % diesel → $91.80 of products per barrel ($41.80 more than crude), $80/min running cost. With the full Prairie field (13.5 bbl/min) it adds ≈ $484/min (payback ≈ 93 min). Upgrades: capacity +25 % ($13.5K × 1.4^lv, 12 levels), efficiency +1.25 pt yield up to 95 % ($11.3K × 1.5^lv), product tanks +50 % ($4.5K × 1.3^lv). Capacity beyond the crude supply earns nothing and is shown in red, so the player alternates wells and refinery.
+
 ## Pending balance work
 * Later stages: crude (bbl) → refinery ratios, logistics capacity, research multipliers, prestige Reputation curve.

@@ -18,6 +18,7 @@ var goal_card: MissionCard
 var stage_card: StageCard
 var attendant_label: Label
 var stat_values: Dictionary = {}
+var stat_names: Dictionary = {}
 var content: VBoxContainer
 
 
@@ -134,7 +135,8 @@ func _build_stats_card() -> void:
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 10)
 	card.add_child(grid)
-	for key in ["STATS_SERVED", "STATS_LOST", "STATS_SOLD", "STATS_WAGES", "STATS_OPERATING", "STATS_PROFIT"]:
+	for key in ["STATS_SERVED", "STATS_LOST", "STATS_SOLD", "STATS_WAGES", "STATS_OPERATING", "STATS_PROFIT",
+			"STATS_CRUDE_STOCK", "STATS_CRUDE_PRODUCED"]:
 		var name_label := UIFx.label(key, "CaptionLabel", true)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(name_label)
@@ -142,6 +144,7 @@ func _build_stats_card() -> void:
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(value)
 		stat_values[key] = value
+		stat_names[key] = name_label
 
 
 func _ready() -> void:
@@ -188,6 +191,13 @@ func refresh() -> void:
 	stat_values["STATS_OPERATING"].text = NumberFormat.money(st.stat("operating_costs"))
 	stat_values["STATS_PROFIT"].text = NumberFormat.money(
 		st.stat("lifetime_profit") - st.stat("wages_paid") - st.stat("operating_costs"))
+	var oil := Progression.has_feature(st, cfg, "oil")
+	for key in ["STATS_CRUDE_STOCK", "STATS_CRUDE_PRODUCED"]:
+		stat_names[key].visible = oil
+		stat_values[key].visible = oil
+	if oil:
+		stat_values["STATS_CRUDE_STOCK"].text = tr("UNIT_BBL").format({"value": NumberFormat.compact(st.industry["crude_bbl"])})
+		stat_values["STATS_CRUDE_PRODUCED"].text = tr("UNIT_BBL").format({"value": NumberFormat.compact(st.stat("crude_produced"))})
 	attendant_label.visible = Staff.is_hired(st, cfg)
 	attendant_label.text = tr("ATTENDANT_STATUS").format({
 		"cur": "%d%%" % roundi(cfg.sub("employee", "restock_below_ratio") * 100.0)})

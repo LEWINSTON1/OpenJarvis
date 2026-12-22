@@ -182,5 +182,66 @@ NOTIFY_STATION_OWNED,You already own this station,Эта заправка уже
 NOTIFY_ACHIEVEMENT,Achievement: {name},Достижение: {name}
 NOTIFY_ACHIEVEMENTS,{n} achievements unlocked,Открыто достижений: {n}
 OFFLINE_BODY_BUSINESS,Your business kept working for {time}.,Ваш бизнес работал без вас {time}.
-OFFLINE_OPERATING,Station costs,Расходы заправок
+OFFLINE_OPERATING,Running costs,Расходы на работу
 STATS_OPERATING,Station costs,Расходы заправок
+STAGE_3_NAME,Oil Extraction,Нефтедобыча
+STAGE_3_DESC,"Buy oil fields, drill wells and sell crude oil by the barrel.","Покупайте месторождения, бурите скважины и продавайте нефть баррелями."
+STAGE_4_NAME,Refinery,Нефтепереработка
+STAGE_4_DESC,"Build a refinery: turn crude into gasoline and diesel worth almost twice as much.","Постройте НПЗ: перерабатывайте нефть в бензин и дизель, которые стоят почти вдвое дороже."
+COND_STAT_CRUDE_PRODUCED,Crude oil produced (bbl),Добыто нефти (барр.)
+COND_STAT_WELLS_DRILLED,Wells drilled,Пробурено скважин
+NAV_INDUSTRY,Industry,Промышл.
+IND_TITLE,Industry,Промышленность
+IND_SUMMARY,Crude {bpm} bbl/min · net profit {profit}/min,Нефть {bpm} барр./мин · чистая прибыль {profit}/мин
+IND_STOCKS,Stock and sales,Запасы и продажа
+IND_AUTO,Auto,Авто
+IND_SELL,Sell,Продать
+IND_PRICE_BBL,Market: {price} per barrel,Рынок: {price} за баррель
+IND_PRICE_L,Market: {price} per liter,Рынок: {price} за литр
+IND_STORAGE,Oil storage: {cur} › {next},Нефтехранилище: {cur} › {next}
+IND_STORAGE_MAX,Oil storage: {cur},Нефтехранилище: {cur}
+IND_FIELDS,Oil fields,Месторождения
+IND_STATUS_IDLE,Idle,Простой
+IND_STATUS_OK,Working,Работает
+IND_STATUS_NO_CASH,No cash,Нет денег
+IND_STATUS_FULL,Storage full,Склад полон
+IND_STATUS_NO_CRUDE,No crude,Нет нефти
+RES_CRUDE,Crude oil,Нефть
+RES_GASOLINE,Gasoline,Бензин
+RES_DIESEL,Diesel,Дизель
+UNIT_BBL,{value} bbl,{value} барр.
+FIELD_PRAIRIE,Prairie field,Степное месторождение
+FIELD_PRAIRIE_DESC,Shallow oil: cheap wells for a start.,Неглубокая нефть: дешёвые скважины для начала.
+FIELD_DESERT,Desert field,Пустынное месторождение
+FIELD_DESERT_DESC,Deep reservoirs: 2.5× output per well.,Глубокие пласты: в 2.5 раза больше нефти со скважины.
+FIELD_OFFSHORE,Offshore platform,Морская платформа
+FIELD_OFFSHORE_DESC,The richest wells: 6× output per well.,Самые богатые скважины: в 6 раз больше нефти.
+FIELD_INFO,Wells: {n} of {max} · {bpm} bbl/min,Скважин: {n} из {max} · {bpm} барр./мин
+FIELD_PREVIEW,Up to {max} wells · {bpm} bbl/min each,До {max} скважин · {bpm} барр./мин каждая
+WELL_N,Well {n},Скважина {n}
+WELL_EFFECT,Pumpjack: {cur} › {next} bbl/min,Качалка: {cur} › {next} барр./мин
+WELL_EFFECT_MAX,Pumpjack: {cur} bbl/min,Качалка: {cur} барр./мин
+WELL_DRILL,Drill a well · {cost} (+{bpm} bbl/min),Бурить скважину · {cost} (+{bpm} барр./мин)
+REF_NAME,Refinery,НПЗ
+REF_INFO,"Up to {cap} bbl/min · gasoline {g}%, diesel {d}%","До {cap} барр./мин · бензин {g}%, дизель {d}%"
+REF_BUILD,Build the refinery · {cost},Построить НПЗ · {cost}
+RUPG_CAPACITY,Capacity,Мощность
+RUPG_EFFICIENCY,Efficiency,Эффективность
+RUPG_STORAGE,Product tanks,Резервуары
+REF_EFFECT_CAPACITY,{cur} › {next} bbl/min,{cur} › {next} барр./мин
+REF_EFFECT_YIELD,Fuel per barrel: {cur}% › {next}%,Топлива из барреля: {cur}% › {next}%
+REF_EFFECT_STORAGE,Gasoline tank: {cur} › {next} L,Бак бензина: {cur} › {next} л
+NOTIFY_FIELD_BOUGHT,Oil field bought. Drill the first well!,Месторождение куплено. Бурите первую скважину!
+NOTIFY_WELL_DRILLED,New well is pumping!,Новая скважина качает нефть!
+NOTIFY_REFINERY_BUILT,The refinery is running!,НПЗ запущен!
+NOTIFY_SOLD,{what} sold for {cash},{what}: продано на {cash}
+NOTIFY_NOTHING_TO_SELL,Nothing to sell,Нечего продавать
+ACH_STAGE_3,Reach stage 3,Дойдите до 3 этапа
+ACH_WELL_1,Drill your first well,Пробурите первую скважину
+ACH_WELLS_10,Drill 10 wells,Пробурите 10 скважин
+ACH_CRUDE_10K,"Produce 10,000 barrels","Добудьте 10,000 баррелей"
+ACH_STAGE_4,Reach stage 4,Дойдите до 4 этапа
+ACH_REFINED_100K,Refine 100K L of gasoline,Произведите 100K л бензина
+OFFLINE_OIL_REVENUE,incl. oil and refined fuel,в т.ч. нефть и продукты НПЗ
+STATS_CRUDE_STOCK,Crude oil in storage,Нефть на складе
+STATS_CRUDE_PRODUCED,Crude oil produced,Добыто нефти

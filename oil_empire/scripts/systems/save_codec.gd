@@ -16,7 +16,7 @@ extends RefCounted
 ## never overwrites data it does not understand.
 
 const FORMAT_ID := "oil_empire_save"
-const CURRENT_VERSION := 3
+const CURRENT_VERSION := 4
 
 const E_PARSE := "parse_error"
 const E_FORMAT := "bad_format"
@@ -92,7 +92,7 @@ static func migrate(data: Dictionary, from_version: int, to_version: int, migrat
 ## When the format changes: bump CURRENT_VERSION and add an entry here
 ## (and a test in tests/unit/test_save_codec.gd).
 static func default_migrations() -> Dictionary:
-	return {1: migrate_v1_to_v2, 2: migrate_v2_to_v3}
+	return {1: migrate_v1_to_v2, 2: migrate_v2_to_v3, 3: migrate_v3_to_v4}
 
 
 ## v1 (0.1.x) -> v2 (0.2.0): adds the activity clock and mission records.
@@ -123,5 +123,17 @@ static func migrate_v2_to_v3(data: Dictionary) -> Dictionary:
 	st["stations"] = []
 	st["daily"] = {}
 	st["seen_achievements"] = []
+	out["state"] = st
+	return out
+
+
+## v3 (0.3.x) -> v4 (0.4.0): oil industry. Players start without fields;
+## GameState fills in the empty industry block.
+static func migrate_v3_to_v4(data: Dictionary) -> Dictionary:
+	var out := data.duplicate(true)
+	var st: Variant = out.get("state", {})
+	if not st is Dictionary:
+		st = {}
+	st["industry"] = {}
 	out["state"] = st
 	return out

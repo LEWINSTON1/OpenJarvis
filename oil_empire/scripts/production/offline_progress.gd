@@ -11,6 +11,13 @@ extends RefCounted
 ## attendant, every station) keeps restocking at wholesale while its running
 ## costs can be paid. Cash never goes negative. Capped at offline.max_hours.
 
+## Step used to credit the oil industry offline (8 h = 480 steps).
+const INDUSTRY_STEP_S := 60.0
+## Industry stats copied from the offline scratch run (the shared totals,
+## e.g. lifetime_revenue, are applied from the result totals).
+const INDUSTRY_STATS: Array[String] = [
+	"crude_produced", "crude_sold", "crude_refined", "gasoline_produced_l", "diesel_produced_l", "industry_revenue",
+]
 const R_NONE := "none"          # nothing to apply (too short / no time)
 const R_CLOCK_BACK := "clock_back"
 
@@ -48,7 +55,7 @@ static func compute(state: GameState, cfg: GameConfig, seconds: float) -> Dictio
 		"seconds": 0.0, "liters_sold": 0.0, "revenue": 0.0, "profit": 0.0,
 		"fuel_bought_l": 0.0, "fuel_cost": 0.0, "wages": 0.0, "operating_costs": 0.0,
 		"customers_served": 0.0, "customers_lost": 0.0, "net_cash": 0.0,
-		"garage": {}, "stations": [],
+		"garage": {}, "stations": [], "station_revenue": 0.0, "industry": {},
 	}
 	var cap := cfg.sub("offline", "max_hours") * 3600.0
 	var t := clampf(seconds if is_finite(seconds) else 0.0, 0.0, cap)
@@ -94,15 +101,40 @@ static func compute(state: GameState, cfg: GameConfig, seconds: float) -> Dictio
 		result["stations"].append(u)
 		result["liters_sold"] += u["sold"]
 		result["revenue"] += u["sold"] * s_retail
+		result["station_revenue"] += u["sold"] * s_retail
 		result["profit"] += u["sold"] * (s_retail - wholesale)
 		result["fuel_bought_l"] += u["bought"]
 		result["operating_costs"] += u["costs"]
 		result["customers_served"] += floorf(u["sold"] / float(td["avg_demand_l"]) + Economy.EPS)
 		cash = u["cash_end"]
 
+	# Oil industry: the same step function as live play, in one-minute steps
+	# (it is linear within a step), on a scratch copy.
+	if not cfg.industry.is_empty() and _industry_active(state):
+		var scratch := GameState.new()
+		scratch.cash = cash
+		scratch.industry = state.industry.duplicate(true)
+		var left := t
+		while left > Economy.EPS:
+			var dt := minf(INDUSTRY_STEP_S, left)
+			Industry.step(scratch, cfg, dt)
+			left -= dt
+		result["industry"] = {"state": scratch.industry, "stats": scratch.stats}
+		result["revenue"] += scratch.stat("industry_revenue")
+		result["profit"] += scratch.stat("industry_revenue")
+		result["operating_costs"] += scratch.stat("operating_costs")
+		cash = scratch.cash
+
 	result["fuel_cost"] = result["fuel_bought_l"] * wholesale
 	result["net_cash"] = cash - state.cash
 	return result
+
+
+static func _industry_active(state: GameState) -> bool:
+	var ind := state.industry
+	return Industry.wells_count(state) > 0 or Industry.refinery_built(state) \
+		or float(ind.get("crude_bbl", 0.0)) > 0.0 or float(ind.get("gasoline_l", 0.0)) > 0.0 \
+		or float(ind.get("diesel_l", 0.0)) > 0.0
 
 
 ## One business unit over `t` seconds, in two phases:
@@ -158,7 +190,12 @@ static func apply(state: GameState, cfg: GameConfig, r: Dictionary, multiplier: 
 			continue
 		state.stations[i]["fuel_l"] = clampf(float(u["fuel_end"]), 0.0, float(u["capacity"]))
 	state.add_stat("operating_costs", float(r["operating_costs"]))
-	state.add_stat("station_revenue", float(r["revenue"]) - float(g.get("sold", 0.0)) * cfg.num("retail_price_per_l"))
+	state.add_stat("station_revenue", float(r.get("station_revenue", 0.0)))
+	var ind: Dictionary = r.get("industry", {})
+	if not ind.is_empty():
+		state.industry = ind["state"]
+		for key in INDUSTRY_STATS:
+			state.add_stat(key, float(ind["stats"].get(key, 0.0)))
 	state.add_stat("lifetime_revenue", float(r["revenue"]) + bonus)
 	state.add_stat("lifetime_profit", float(r["profit"]) + bonus)
 	state.add_stat("liters_sold", float(r["liters_sold"]))

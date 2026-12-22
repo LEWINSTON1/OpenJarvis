@@ -1,14 +1,75 @@
 {
   "_comment": "Business stages. A stage opens when every condition is met AND the player pays its cost. Conditions use the same types as missions (see scripts/progression/conditions.gd). 'unlocks' lists features the UI reveals.",
   "stages": [
-    { "n": 1, "name_key": "STAGE_1_NAME", "cost": 0, "conditions": [], "unlocks": [] },
     {
-      "n": 2, "name_key": "STAGE_2_NAME", "desc_key": "STAGE_2_DESC", "cost": 1000,
+      "n": 1,
+      "name_key": "STAGE_1_NAME",
+      "cost": 0,
+      "conditions": [],
+      "unlocks": []
+    },
+    {
+      "n": 2,
+      "name_key": "STAGE_2_NAME",
+      "desc_key": "STAGE_2_DESC",
+      "cost": 1000,
       "conditions": [
-        { "type": "stat", "stat": "lifetime_revenue", "target": 4000 },
-        { "type": "upgrade_level", "upgrade": "dispenser_speed", "target": 6 }
+        {
+          "type": "stat",
+          "stat": "lifetime_revenue",
+          "target": 4000
+        },
+        {
+          "type": "upgrade_level",
+          "upgrade": "dispenser_speed",
+          "target": 6
+        }
       ],
-      "unlocks": ["stations"]
+      "unlocks": [
+        "stations"
+      ]
+    },
+    {
+      "n": 3,
+      "name_key": "STAGE_3_NAME",
+      "desc_key": "STAGE_3_DESC",
+      "cost": 10000,
+      "conditions": [
+        {
+          "type": "stations_owned",
+          "target": 2
+        },
+        {
+          "type": "stat",
+          "stat": "lifetime_revenue",
+          "target": 60000
+        }
+      ],
+      "unlocks": [
+        "industry",
+        "oil"
+      ]
+    },
+    {
+      "n": 4,
+      "name_key": "STAGE_4_NAME",
+      "desc_key": "STAGE_4_DESC",
+      "cost": 30000,
+      "conditions": [
+        {
+          "type": "stat",
+          "stat": "crude_produced",
+          "target": 3000
+        },
+        {
+          "type": "stat",
+          "stat": "wells_drilled",
+          "target": 4
+        }
+      ],
+      "unlocks": [
+        "refinery"
+      ]
     }
   ]
 }

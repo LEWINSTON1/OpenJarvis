@@ -40,7 +40,7 @@ func test_placeholders_match_between_languages() -> void:
 
 func test_keys_referenced_in_code_exist() -> void:
 	var keys := _keys()
-	var rx := RegEx.create_from_string("\"((?:MENU|COMMON|STAGE|HUD|FUEL|BTN|UPG|STATS|NAV|SETTINGS|LANG|NOTIFY|UNIT|GAME|MIS|OFFLINE|ATTENDANT|COND|STATION|STATIONS|SUPG|DAILY|ACH)_[A-Z0-9_]+)\"")
+	var rx := RegEx.create_from_string("\"((?:MENU|COMMON|STAGE|HUD|FUEL|BTN|UPG|STATS|NAV|SETTINGS|LANG|NOTIFY|UNIT|GAME|MIS|OFFLINE|ATTENDANT|COND|STATION|STATIONS|SUPG|DAILY|ACH|IND|REF|RUPG|FIELD|WELL|RES)_[A-Z0-9_]+)\"")
 	var missing: Array[String] = []
 	for dir in CODE_DIRS:
 		for path in _files(dir):
@@ -79,6 +79,19 @@ func test_keys_referenced_in_data_exist() -> void:
 	for u in cfg.station_upgrades():
 		if not keys.has(str(u["name_key"])):
 			missing.append(str(u["name_key"]))
+	for f in cfg.field_types():
+		for field in ["name_key", "desc_key"]:
+			if not keys.has(str(f[field])):
+				missing.append(str(f[field]))
+	for u in cfg.refinery_upgrades():
+		if not keys.has(str(u["name_key"])):
+			missing.append(str(u["name_key"]))
+	for status in [Industry.STATUS_IDLE, Industry.STATUS_OK, Industry.STATUS_NO_CASH, Industry.STATUS_FULL, Industry.STATUS_NO_CRUDE]:
+		if not keys.has("IND_STATUS_" + status.to_upper()):
+			missing.append("IND_STATUS_" + status.to_upper())
+	for res in Industry.RESOURCES:
+		if not keys.has("RES_" + res.to_upper()):
+			missing.append("RES_" + res.to_upper())
 	for status in [Stations.STATUS_OK, Stations.STATUS_NO_CASH, Stations.STATUS_NO_FUEL]:
 		if not keys.has("STATION_STATUS_" + status.to_upper()):
 			missing.append("STATION_STATUS_" + status.to_upper())

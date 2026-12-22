@@ -8,7 +8,11 @@ Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: 
 |---|---|---|---|---|
 | ![](docs/screenshots/03_goal_claimable_en.png) | ![](docs/screenshots/13_stage_card_en.png) | ![](docs/screenshots/16_stations_ru.png) | ![](docs/screenshots/15_missions_daily_en.png) | ![](docs/screenshots/07_offline_en.png) |
 
-## Current status — Phase 3 (v0.3.0)
+| Industry: oil | Refinery | Industry (RU) | Oil fields (RU) |
+|---|---|---|---|
+| ![](docs/screenshots/17_industry_oil_en.png) | ![](docs/screenshots/18_refinery_en.png) | ![](docs/screenshots/19_industry_ru.png) | ![](docs/screenshots/20_fields_ru.png) |
+
+## Current status — Phase 4 (v0.4.0)
 
 Working and covered by automated tests:
 * Main menu (Play/Continue, New game with confirmation, Settings, language switch).
@@ -22,7 +26,9 @@ Working and covered by automated tests:
 
 * Phase 3: business stages (stage 2 "Fuel Business" with requirements and a cost), Stations tab with three gas stations (several pumps, automatic supply, operating costs, 4 upgrades each), daily missions, 11 achievements, offline earnings for stations.
 
-Not yet implemented (see `TODO.md`): stages 3–6, monetization, Android export. Known limitations are listed in `TODO.md`.
+* Phase 4: stages 3 "Oil Extraction" and 4 "Refinery", Industry tab: three oil fields with wells and pumpjacks, crude storage in barrels, a refinery turning crude into gasoline and diesel, bulk market sales with auto-sell, offline earnings for the industry.
+
+Not yet implemented (see `TODO.md`): stages 5–6 (logistics, research, prestige), animations for the industry, monetization, Android export. Known limitations are listed in `TODO.md`.
 
 ## Running
 

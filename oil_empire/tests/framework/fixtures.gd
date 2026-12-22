@@ -70,7 +70,12 @@ static func extra() -> Dictionary:
 			{"n": 1, "name_key": "STAGE_1_NAME", "cost": 0, "conditions": [], "unlocks": []},
 			{"n": 2, "name_key": "STAGE_2_NAME", "cost": 500, "unlocks": ["stations"],
 				"conditions": [{"type": "stat", "stat": "lifetime_revenue", "target": 1000}]},
+			{"n": 3, "name_key": "STAGE_3_NAME", "cost": 1000, "unlocks": ["industry", "oil"],
+				"conditions": [{"type": "stations_owned", "target": 1}]},
+			{"n": 4, "name_key": "STAGE_4_NAME", "cost": 2000, "unlocks": ["refinery"],
+				"conditions": [{"type": "stat", "stat": "wells_drilled", "target": 1}]},
 		],
+		"industry": industry(),
 		"stations": {
 			"service_overhead_s": 2.0, "restock_below_ratio": 0.3, "max_pumps": 4,
 			"types": [
@@ -97,6 +102,34 @@ static func extra() -> Dictionary:
 			{"id": "a_stage", "title_key": "ACH_STAGE_2", "condition": {"type": "stage", "target": 2}, "reward": {"cash": 100}},
 			{"id": "a_station", "title_key": "ACH_STATION_1", "condition": {"type": "stations_owned", "target": 1}, "reward": {"cash": 50}},
 		],
+	}
+
+
+## Round numbers: a level-0 well pumps 0.1 bbl/s, the refinery takes
+## 0.2 bbl/s and yields 50 % gasoline + 30 % diesel.
+static func industry() -> Dictionary:
+	return {
+		"liters_per_barrel": 159,
+		"market": {"crude_per_bbl": 50.0, "gasoline_per_l": 0.75, "diesel_per_l": 0.80},
+		"well_base_bbl_per_s": 0.1,
+		"pumpjack": {"per_level": 0.5, "max_level": 3, "cost_factor": 0.5, "growth": 2.0},
+		"crude_storage": {"base_bbl": 100, "per_level_bbl": 100, "max_level": 2, "base_cost": 500, "growth": 2.0},
+		"fields": [
+			{"id": "f1", "name_key": "FIELD_PRAIRIE", "desc_key": "FIELD_PRAIRIE_DESC", "price": 1000, "requires": "",
+				"max_wells": 2, "well_cost": 500, "well_growth": 2.0, "output_multiplier": 1.0, "well_cost_per_min": 6.0},
+			{"id": "f2", "name_key": "FIELD_DESERT", "desc_key": "FIELD_DESERT_DESC", "price": 3000, "requires": "f1",
+				"max_wells": 3, "well_cost": 1000, "well_growth": 1.5, "output_multiplier": 2.0, "well_cost_per_min": 12.0},
+		],
+		"refinery": {
+			"build_cost": 2000, "capacity_bbl_per_s": 0.2, "gasoline_yield": 0.5, "diesel_yield": 0.3,
+			"max_total_yield": 0.9, "cost_per_min": 12.0, "gasoline_storage_l": 1000, "diesel_storage_l": 1000,
+			"crude_reserve_s": 10,
+			"upgrades": [
+				{"id": "capacity", "name_key": "RUPG_CAPACITY", "stat": "capacity_bonus", "per_level": 0.5, "max_level": 2, "cost_factor": 0.5, "growth": 2.0},
+				{"id": "efficiency", "name_key": "RUPG_EFFICIENCY", "stat": "yield_bonus", "per_level": 0.05, "max_level": 5, "cost_factor": 0.25, "growth": 1.5},
+				{"id": "storage", "name_key": "RUPG_STORAGE", "stat": "storage_bonus", "per_level": 1.0, "max_level": 2, "cost_factor": 0.1, "growth": 1.5},
+			],
+		},
 	}
 
 

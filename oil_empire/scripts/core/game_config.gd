@@ -13,6 +13,7 @@ const EXTRA_FILES := {
 	"res://data/stations/stations.json": ["stations", ""],
 	"res://data/missions/daily.json": ["daily", ""],
 	"res://data/missions/achievements.json": ["achievements", "achievements"],
+	"res://data/industry/industry.json": ["industry", ""],
 }
 
 ## Numeric garage keys that must exist and be > 0.
@@ -49,6 +50,8 @@ var stations: Dictionary = {}
 ## Daily missions: {count, templates[]}.
 var daily: Dictionary = {}
 var achievements: Array[Dictionary] = []
+## Stages 3-4: oil fields, wells, crude storage, refinery, market prices.
+var industry: Dictionary = {}
 var errors: Array[String] = []
 var _upgrades_by_id: Dictionary = {}
 
@@ -160,6 +163,38 @@ func station_num(key: String) -> float:
 	return float(stations.get(key, 0.0))
 
 
+func ind(key: String) -> float:
+	return float(industry.get(key, 0.0))
+
+
+## Numeric value from an industry sub-section, e.g. ind_sub("market", "crude_per_bbl").
+func ind_sub(section: String, key: String) -> float:
+	var d: Variant = industry.get(section, {})
+	return float(d.get(key, 0.0)) if d is Dictionary else 0.0
+
+
+func field_types() -> Array:
+	return industry.get("fields", [])
+
+
+func get_field_type(id: String) -> Dictionary:
+	for f in field_types():
+		if f is Dictionary and f.get("id") == id:
+			return f
+	return {}
+
+
+func refinery_upgrades() -> Array:
+	return industry.get("refinery", {}).get("upgrades", [])
+
+
+func get_refinery_upgrade(id: String) -> Dictionary:
+	for u in refinery_upgrades():
+		if u is Dictionary and u.get("id") == id:
+			return u
+	return {}
+
+
 func get_achievement(id: String) -> Dictionary:
 	for a in achievements:
 		if a["id"] == id:
@@ -177,6 +212,7 @@ func _setup(garage_data: Dictionary, upgrade_list: Array, mission_list: Array = 
 	stages.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("n", 0)) < int(b.get("n", 0)))
 	stations = extra.get("stations", {})
 	daily = extra.get("daily", {})
+	industry = extra.get("industry", {})
 	achievements.clear()
 	for a in extra.get("achievements", []):
 		if a is Dictionary:
@@ -248,6 +284,7 @@ func _validate() -> void:
 	_validate_stages()
 	_validate_stations()
 	_validate_daily()
+	_validate_industry()
 	# Prerequisites must reference existing upgrades (checked after all ids are known).
 	for def in upgrades:
 		var prereqs: Variant = def.get("prerequisites", [])
@@ -356,6 +393,64 @@ func _validate_daily() -> void:
 				if not _is_number(v) or float(v) <= 0.0:
 					errors.append("daily %s: %s values must be > 0" % [tid, key])
 					break
+
+
+func _validate_industry() -> void:
+	if industry.is_empty():
+		return
+	for key in ["liters_per_barrel", "well_base_bbl_per_s"]:
+		if not _is_number(industry.get(key)) or float(industry[key]) <= 0.0:
+			errors.append("industry.%s must be > 0" % key)
+	var sections := {
+		"market": ["crude_per_bbl", "gasoline_per_l", "diesel_per_l"],
+		"pumpjack": ["per_level", "max_level", "cost_factor", "growth"],
+		"crude_storage": ["base_bbl", "per_level_bbl", "max_level", "base_cost", "growth"],
+		"refinery": ["build_cost", "capacity_bbl_per_s", "gasoline_yield", "diesel_yield", "max_total_yield",
+			"gasoline_storage_l", "diesel_storage_l", "crude_reserve_s"],
+	}
+	for section in sections:
+		var d: Variant = industry.get(section)
+		if not d is Dictionary:
+			errors.append("industry.%s section missing" % section)
+			continue
+		for key in sections[section]:
+			if not _is_number(d.get(key)) or float(d[key]) <= 0.0:
+				errors.append("industry.%s.%s must be > 0" % [section, key])
+	var r: Dictionary = industry.get("refinery", {})
+	if _is_number(r.get("gasoline_yield")) and _is_number(r.get("diesel_yield")) and _is_number(r.get("max_total_yield")):
+		if float(r["gasoline_yield"]) + float(r["diesel_yield"]) > float(r["max_total_yield"]) or float(r["max_total_yield"]) > 1.0:
+			errors.append("industry.refinery: yields exceed max_total_yield (or max > 1)")
+	for key in ["growth"]:
+		for section in ["pumpjack", "crude_storage"]:
+			if _is_number(industry.get(section, {}).get(key)) and float(industry[section][key]) < 1.0:
+				errors.append("industry.%s.growth must be >= 1" % section)
+	var ids := {}
+	for f in field_types():
+		var fid := str(f.get("id", "")) if f is Dictionary else ""
+		if fid.is_empty() or ids.has(fid):
+			errors.append("field id missing or duplicated: '%s'" % fid)
+			continue
+		for key in ["price", "max_wells", "well_cost", "output_multiplier"]:
+			if not _is_number(f.get(key)) or float(f[key]) <= 0.0:
+				errors.append("field %s: %s must be > 0" % [fid, key])
+		if not _is_number(f.get("well_growth")) or float(f["well_growth"]) < 1.0:
+			errors.append("field %s: well_growth must be >= 1" % fid)
+		if not _is_number(f.get("well_cost_per_min")) or float(f["well_cost_per_min"]) < 0.0:
+			errors.append("field %s: well_cost_per_min must be >= 0" % fid)
+		var req := str(f.get("requires", ""))
+		if not req.is_empty() and not ids.has(req):
+			errors.append("field %s: requires an unknown or later field '%s'" % [fid, req])
+		ids[fid] = true
+	for u in refinery_upgrades():
+		var uid := str(u.get("id", "")) if u is Dictionary else ""
+		if uid.is_empty() or not str(u.get("stat", "")) in ["capacity_bonus", "yield_bonus", "storage_bonus"]:
+			errors.append("refinery upgrade '%s': missing id or unknown stat" % uid)
+			continue
+		for key in ["per_level", "max_level", "cost_factor"]:
+			if not _is_number(u.get(key)) or float(u[key]) <= 0.0:
+				errors.append("refinery upgrade %s: %s must be > 0" % [uid, key])
+		if not _is_number(u.get("growth")) or float(u["growth"]) < 1.0:
+			errors.append("refinery upgrade %s: growth must be >= 1" % uid)
 
 
 func _read_json(path: String) -> Variant:

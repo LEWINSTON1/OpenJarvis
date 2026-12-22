@@ -28,19 +28,27 @@
 - [x] Daily missions, achievements
 - [x] Offline earnings for stations; save v3 + migration; 151 tests
 
-## Phase 4 — Oil extraction & refinery (Industry tab)
+## Phase 4 — Oil extraction & refinery ✅ (2026-12-22)
+- [x] Stages 3–4 with unlock conditions; Industry tab
+- [x] Oil fields, wells, pumpjacks, crude storage (bbl, 159 L)
+- [x] Refinery: crude → gasoline + diesel, configurable yields, capacity, product storage, input starvation
+- [x] Bulk market sales with auto-sell; offline credit; save v4; 180 tests
+- [ ] Pumpjack and refinery animations (isometric scenes) — moved to the visual pass
+
 ## Phase 5 — Logistics, research tree, prestige (Company tab)
 ## Phase 6 — AdMob rewarded ads, Play Billing, consent (UMP), analytics backend (Shop tab)
 ## Phase 7 — Android release: SDK, export preset, adaptive icon, signing, AAB, store listing EN/RU, privacy policy, Data safety
 
-## Known limitations (as of Phase 3)
+## Known limitations (as of Phase 4)
 - Android build not produced: Android SDK cannot be downloaded in the current environment (`dl.google.com` blocked). No `export_presets.cfg` yet (will be created and verified together with the SDK).
 - Offline earnings use the average customer (closed form), so they can differ from live play by a few percent. With an attendant, fuel left in the tank after an absence is approximate.
 - Rewarded "double offline earnings" is not offered yet: it needs the AdMob plugin (Phase 6). `OfflineProgress.apply` already accepts a multiplier.
 - Audio is not verified by ear: tests check buses, volumes and persistence; the browser plays sound only after the first tap.
 - Vibration was not tested on a device.
 - Simulation keeps running while the menu/settings are open (intended idle behaviour) but is paused when the app is closed.
-- Tabs so far: Home, Stations (stage 2), Missions, Settings. Industry, Research, Company and Shop appear with their stages.
+- Tabs so far: Home, Stations (stage 2), Industry (stage 3), Missions, Settings. Research, Company and Shop appear with their stages.
+- Oil and refined fuel are sold to a bulk market. Stations still buy their fuel at the wholesale price; supplying them from your own refinery needs trucks (Phase 5, logistics).
+- The Industry tab is made of cards: there are no pumpjack or refinery animations yet (planned with the isometric visual pass).
 - Stations are not drawn as isometric scenes yet: they run on the steady-state model and are shown as cards. The garage keeps its car-by-car simulation and has a single dispenser (multiple pumps exist at stations).
 - After an absence a station's tank holds about what it held before (offline buys what is sold); live play keeps it topped up. Totals agree within 2 %.
 - Daily missions: moving the device clock forward brings the next day's set early (offline credit for the jump stays capped at 8 h).

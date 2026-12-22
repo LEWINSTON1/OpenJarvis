@@ -2,6 +2,25 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [0.4.0] — 2026-12-22 — Phase 4: Oil extraction and refinery (stages 3–4)
+
+### Added
+- **Stage 3 "Oil Extraction"** (2 stations + $60K sales, $10,000) and **stage 4 "Refinery"** (3,000 bbl produced + 4 wells, $30,000).
+- **Industry tab** (appears with stage 3), driven by `data/industry/industry.json` and the pure `Industry` module:
+  - Oil fields: Prairie ($15K, 4 wells), Desert ($90K, 6 wells, 2.5× output), Offshore ($400K, 8 wells, 6×); each needs the previous one.
+  - Wells with pumpjack levels (+25 % per level, 10 levels) and running costs; crude storage in barrels (400 bbl, +400 per level). A full storage stops the wells.
+  - Refinery ($45K): 15 bbl/min, 45 % gasoline + 30 % diesel per barrel (159 L), product tanks, running costs. Upgrades: capacity, efficiency (yield up to 95 %, ratio kept), product tanks. Capacity above the crude supply is shown in red.
+  - Bulk market prices for crude ($50/bbl), gasoline ($0.75/L) and diesel ($0.80/L); auto-sell switch and a Sell button per product. Auto-sell keeps 2 minutes of crude for the refinery.
+  - Statuses: working, storage full, no crude, no cash (a part that cannot pay its running cost stops; cash never goes negative).
+- Offline earnings include the oil industry (same step function in one-minute steps, matches live play within 0.1 %); the offline report shows oil revenue separately.
+- Home statistics show crude in storage and crude produced from stage 3.
+- 6 achievements, daily mission targets for stages 3–4, analytics events `first_oil_well` and `first_refinery`.
+- Save format v4 with a v3 → v4 migration.
+- 29 new tests (180 total).
+
+### Changed
+- The offline report's "Station costs" row is now "Running costs" (it includes wells and the refinery).
+
 ## [0.3.0] — 2026-12-22 — Phase 3: Stage 2 Fuel Business
 
 ### Added
