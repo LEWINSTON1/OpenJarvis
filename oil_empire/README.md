@@ -29,6 +29,14 @@ godot --path oil_empire                 # play
 godot --path oil_empire --editor        # open the editor
 ```
 
+## Browser build
+
+```bash
+GODOT=godot tools/build_web.sh build/web   # Web export (no threads), binaries packed into index.data.js
+```
+
+The output runs from any static host (no special headers needed) and on a phone's browser.
+
 ## Tests
 
 ```bash

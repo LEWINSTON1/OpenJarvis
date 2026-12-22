@@ -25,8 +25,8 @@ UPG_DISPENSER_NAME,Fuel dispenser,Топливная колонка
 UPG_DISPENSER_DESC,"Faster pumping: shorter queues, more customers served.","Быстрее заправка: короче очередь, больше клиентов."
 UPG_TANK_NAME,Storage tank,Резервуар
 UPG_TANK_DESC,A bigger tank lets you sell longer between purchases.,Больший резервуар — дольше торговля без закупок.
-UPG_EFFECT_PUMP_RATE_BONUS,Pump speed: {cur} → {next},Скорость: {cur} → {next}
-UPG_EFFECT_TANK_CAPACITY_BONUS_L,Capacity: {cur} → {next},Объём: {cur} → {next}
+UPG_EFFECT_PUMP_RATE_BONUS,Pump speed: {cur} › {next},Скорость: {cur} › {next}
+UPG_EFFECT_TANK_CAPACITY_BONUS_L,Capacity: {cur} › {next},Объём: {cur} › {next}
 UPG_EFFECT_MAXED_PUMP_RATE_BONUS,Pump speed: {cur},Скорость: {cur}
 UPG_EFFECT_MAXED_TANK_CAPACITY_BONUS_L,Capacity: {cur},Объём: {cur}
 UPG_LEVEL,Lv. {level},Ур. {level}

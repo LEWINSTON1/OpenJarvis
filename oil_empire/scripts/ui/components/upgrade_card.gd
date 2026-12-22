@@ -84,7 +84,7 @@ func refresh() -> void:
 	req_label.visible = not missing.is_empty()
 	if not missing.is_empty():
 		var other := cfg.get_upgrade(str(missing["upgrade"]))
-		req_label.text = tr("UPG_REQUIRES").format({"name": tr(other["name_key"]), "level": missing["level"]})
+		req_label.text = tr("UPG_REQUIRES").format({"name": tr(other["name_key"]), "level": int(missing["level"])})
 	if maxed:
 		buy_button.text = tr("UPG_MAX")
 	else:

@@ -2,6 +2,16 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [0.1.1] — 2026-12-22 — Browser build
+
+### Added
+- Web export preset (no threads) and `tools/build_web.sh`, which packs the engine binaries into a script file so the game runs on hosts that only serve text files.
+- Test that every EN/RU character exists in the built-in font (the browser has no system font fallback).
+
+### Fixed
+- "→" in upgrade effects showed as a box in the browser; replaced with "›".
+- Upgrade requirement showed "Lv. 1.0" instead of "Lv. 1".
+
 ## [0.1.0] — 2026-12-21 — Phase 1: Foundation & Garage
 
 ### Added

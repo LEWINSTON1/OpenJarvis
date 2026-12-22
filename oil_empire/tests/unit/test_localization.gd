@@ -83,3 +83,17 @@ func _files(dir: String) -> Array[String]:
 	for sub in d.get_directories():
 		out.append_array(_files(dir.path_join(sub)))
 	return out
+
+
+## The web build has no system font fallback: only use characters the
+## default font has (Latin, Cyrillic, common punctuation).
+func test_no_glyphs_missing_from_default_font() -> void:
+	var font := ThemeDB.fallback_font
+	var keys := _keys()
+	for k in keys:
+		var row: PackedStringArray = keys[k]
+		for text: String in [row[1], row[2]]:
+			for i in text.length():
+				var c: int = text.unicode_at(i)
+				if c > 32 and not font.has_char(c):
+					fail("%s: glyph U+%04X not in default font" % [k, c])
