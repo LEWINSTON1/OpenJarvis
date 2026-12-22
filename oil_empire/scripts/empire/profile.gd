@@ -108,6 +108,12 @@ static func set_identity(state: GameState, raw_name: String, avatar: String, now
 	return R_OK
 
 
+## A suggestion from a comma-separated list of names, with a number.
+static func random_name(list: String) -> String:
+	var names := list.split(",")
+	return "%s %d" % [names[randi() % names.size()].strip_edges(), randi_range(10, 99)]
+
+
 static func name_of(state: GameState) -> String:
 	return state.profile.get("name", "")
 

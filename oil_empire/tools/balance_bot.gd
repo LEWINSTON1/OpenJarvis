@@ -191,6 +191,8 @@ func _buy_one(st: GameState, cfg: GameConfig, t: float) -> bool:
 		print("!! refused: ", o[0][1])
 		return false
 	_note(o[0][1], before - st.cash, t)
+	if "--log" in OS.get_cmdline_user_args():
+		print("   %s buys %s for %.0f" % [_clock(t), o[0][1], before - st.cash])
 	return true
 
 

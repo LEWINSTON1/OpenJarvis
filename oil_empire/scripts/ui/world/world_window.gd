@@ -69,6 +69,9 @@ func _init(view: String = "home", drift: bool = false) -> void:
 	add_child(overlay)
 
 
+var _still_for := 0.0
+
+
 func _ready() -> void:
 	_attach()
 
@@ -145,6 +148,13 @@ func _place_camera() -> void:
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
+		return
+	# Under an open window the picture stands still: half the work saved.
+	var top: Control = UINav.main.top_dialog() if is_instance_valid(UINav.main) else null
+	var still := top != null and top.is_visible_in_tree() and not top.is_ancestor_of(self)
+	_still_for = _still_for + delta if still else 0.0
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if _still_for > 0.5 else SubViewport.UPDATE_WHEN_VISIBLE
+	if _still_for > 0.5:
 		return
 	if WorldHub.instance:
 		WorldHub.instance.active_view = view_id

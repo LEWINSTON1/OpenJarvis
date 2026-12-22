@@ -1,22 +1,16 @@
-# OIL EMPIRE
+# PETROLEUM EMPIRE
 
 Idle tycoon for Android (portrait): grow an old garage into a global petroleum empire — garage → gas stations → oil wells → refinery → logistics → international network.
 
 Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: English, Russian.
 
-| Garage | Stage 2 | Stations (RU) | Missions | Offline report |
+| Home | Upgrades | Profile | New stage | Finance |
 |---|---|---|---|---|
-| ![](docs/screenshots/03_goal_claimable_en.png) | ![](docs/screenshots/13_stage_card_en.png) | ![](docs/screenshots/16_stations_ru.png) | ![](docs/screenshots/15_missions_daily_en.png) | ![](docs/screenshots/07_offline_en.png) |
+| ![](store/graphics/en/1_home.png) | ![](store/graphics/en/2_upgrades.png) | ![](store/graphics/en/6_profile.png) | ![](store/graphics/en/3_refinery.png) | ![](store/graphics/en/8_finance.png) |
 
-| Industry: oil | Refinery | Industry (RU) | Oil fields (RU) |
-|---|---|---|---|
-| ![](docs/screenshots/17_industry_oil_en.png) | ![](docs/screenshots/18_refinery_en.png) | ![](docs/screenshots/19_industry_ru.png) | ![](docs/screenshots/20_fields_ru.png) |
+## Current status: v1.1.0
 
-| Fleet | Contracts | Company (RU) | Sell the company (RU) |
-|---|---|---|---|
-| ![](docs/screenshots/22_fleet_en.png) | ![](docs/screenshots/23_contracts_en.png) | ![](docs/screenshots/27_company_ru.png) | ![](docs/screenshots/28_prestige_confirm_ru.png) |
-
-## Current status — v1.0.0 "PETROLEUM EMPIRE"
+Release candidate; not on Google Play. State, open work and next step: `PROJECT_STATUS.md`. Checked items with results: `docs/RELEASE_CHECKLIST.md`. How to publish: `store/PUBLISHING.md`. New in 1.1: `CHANGELOG.md`.
 
 New in 1.0 (rules in `scripts/empire/`, numbers in `data/empire/`): the story with Mark, player levels with locks and rewards, a skill tree, staff, the cafe and six more objects by the garage, a world map with ten cities, day and night and weather with real effects, events with decisions, rival companies that grow by themselves, buying companies (cash, loan, shares, talks), reputation and brand, weekly tasks and long-term goals. Details: `CHANGELOG.md`, `docs/PLAN_1.0.md`.
 
@@ -42,7 +36,7 @@ Working and covered by automated tests:
 
 * Phase 5: stage 5 "Logistics" (fuel trucks, depot, delivery queue, own supply of your stations, delivery contracts in 3 regions), research tree (12 projects), stage 6 and prestige with permanent Legacy (called Reputation before 1.0), Company tab.
 
-Not yet implemented (see `TODO.md`): monetization, consent flow, Android export. Known limitations are listed in `TODO.md`.
+Not yet implemented (see `TODO.md`): monetization and its consent flow. Known limitations are listed in `TODO.md`.
 
 ### Look
 
@@ -63,6 +57,14 @@ GODOT=godot tools/build_web.sh build/web   # Web export (no threads), binaries p
 ```
 
 The output runs from any static host (no special headers needed) and on a phone's browser.
+
+## Android build
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk          # platform 36, build-tools 36, NDK 29.0.14206865; JDK 17+
+tools/build_android.sh apk build/test.apk         # test build, debug key
+tools/build_android.sh aab build/release.aab      # Google Play bundle, unsigned unless your key is in the environment
+```
 
 ## Tests
 

@@ -39,6 +39,8 @@ func _ready() -> void:
 		await _home()
 	if part in ["0", "5"]:
 		await _pages()
+	if part.begins_with("store"):
+		await _store(part.trim_prefix("store_"))
 	get_tree().quit()
 
 
@@ -166,6 +168,75 @@ func _world() -> void:
 	(main.top_dialog() as Sheet).scroll.scroll_vertical = 1500
 	await _settle(10)
 	await _shot("55_cafe_menu_ru")
+	_close_all()
+
+
+## Pictures for the store page: --part=store_en | store_ru, at 1080x1920.
+func _store(lang: String) -> void:
+	LocalizationManager.set_language(lang)
+	GameManager.state.profile["name"] = "Oil King" if lang == "en" else "Нефтебарон"
+	GameManager.state.profile["avatar"] = "13_energy_magnate"
+	GameManager.state.world["t"] = 100.0
+	for s in Sites.all(GameManager.config):
+		GameManager.upgrade_site(s["id"])
+	GameManager.upgrade_cafe()
+	GameManager.fill_cafe()
+	for id in ["buy_fuel"]:
+		GameManager.claim_mission(id)
+	GameManager.fill_tank()
+	_close_all()
+	for c in main.get_children():
+		if c is UnlockBanner:
+			c.free()
+	main.toast.scale = Vector2.ZERO
+	main.show_screen("home")
+	main.game_screen.refresh()
+	await _settle(60)
+	await _shot("1_home")
+	if lang == "en":  # the world alone, for the feature graphic
+		for c in main.game_screen.get_children():
+			c.visible = c == main.game_screen.world_view
+		main.game_screen.world_view.markers = [] as Array[Dictionary]
+		GameManager.running = false
+		main.nav_bar.visible = false
+		await _settle(5)
+		main.game_screen.world_view.markers = [] as Array[Dictionary]
+		await _shot("_scene")
+		for c in main.game_screen.get_children():
+			c.visible = true
+		main.nav_bar.visible = true
+		GameManager.running = true
+	main.game_screen.open_tab("upgrades")
+	await _settle(30)
+	await _shot("2_upgrades")
+	main.game_screen.close_drawer()
+	await _settle(30)
+	var cut := StageCutscene.new(4, {"xp": 120, "tokens": 2})
+	main.open_dialog(cut)
+	cut.skip()
+	await _settle(40)
+	await _shot("3_refinery")
+	_close_all()
+	main.show_screen("map")
+	await _settle(20)
+	await _shot("4_map")
+	main.show_screen("home")
+	main.go_to("cafe")
+	await _settle(30)
+	await _shot("5_cafe")
+	_close_all()
+	main.open_dialog(ProfileSheet.new())
+	await _settle(40)
+	await _shot("6_profile")
+	_close_all()
+	main.show_screen("company")
+	main.company_screen.show_page("staff")
+	main.company_screen.get_child(0).scroll_vertical = 330
+	await _settle(20)
+	await _shot("7_company")
+	main.open_dialog(FinanceSheet.new())
+	await _settle(40)
+	await _shot("8_finance")
 	_close_all()
 
 

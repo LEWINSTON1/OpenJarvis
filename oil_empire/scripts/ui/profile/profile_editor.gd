@@ -6,6 +6,7 @@ extends VBoxContainer
 signal changed
 
 var name_field: LineEdit
+var random_button: Button
 var error_label: Label
 var preview: Portrait
 var preview_name: Label
@@ -38,7 +39,19 @@ func _init(columns: int = 5) -> void:
 	name_field.text = me["name"]
 	name_field.text_changed.connect(func(_t: String) -> void: refresh())
 	name_field.text_submitted.connect(func(_t: String) -> void: name_field.release_focus())
-	col.add_child(name_field)
+	name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var line := UIKit.hbox(col, 8)
+	line.add_child(name_field)
+	random_button = UIFx.button("", "RoundButton")
+	random_button.icon = UIFx.icon("dice")
+	random_button.expand_icon = true
+	random_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	random_button.custom_minimum_size = Vector2(76, 76)
+	random_button.pressed.connect(func() -> void:
+		name_field.text = Profile.random_name(tr("PROFILE_RANDOM_NAMES"))
+		UIFx.pop(preview_name, 0.1)
+		refresh())
+	line.add_child(random_button)
 	error_label = UIKit.text(card, "", "CaptionLabel")
 	UIKit.text(self, "PROFILE_AVATAR", "SectionLabel")
 	var grid := GridContainer.new()

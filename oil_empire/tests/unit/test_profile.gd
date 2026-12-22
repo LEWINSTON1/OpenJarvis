@@ -21,6 +21,15 @@ func test_nickname_rules() -> void:
 	assert_eq(Profile.clean_name("  Max   Oil "), "Max Oil")
 
 
+func test_random_names_follow_the_rules() -> void:
+	for lang in ["en", "ru"]:
+		LocalizationManager.set_language(lang)
+		var list := str(TranslationServer.translate("PROFILE_RANDOM_NAMES"))
+		for n in list.split(","):
+			assert_eq(Profile.check_name(n + " 99"), Profile.R_OK, n)
+	LocalizationManager.set_language("en")
+
+
 func test_all_15_avatars_exist_and_can_be_chosen() -> void:
 	assert_eq(Profile.AVATARS.size(), 15)
 	var seen := {}

@@ -97,7 +97,7 @@ Opens at $4,000 lifetime sales + dispenser Lv 6, costs $1,000 (≈ 8–10 min of
 | Station | Price | Pumps | Pump L/s | Arrival every | Avg fill | Retail | Costs/min | Net profit/min | Payback |
 |---|---|---|---|---|---|---|---|---|---|
 | Roadside | $2,500 | 2 | 2.5 | 6.0 s | 30 L | $1.50 | $10 + $5/pump | $154 | 16 min |
-| Highway | $15,000 | 3 | 3.0 | 4.0 s | 40 L | $1.60 | $25 + $8/pump | $315 | 48 min |
+| Highway | $10,000 | 3 | 3.0 | 4.0 s | 40 L | $1.60 | $25 + $8/pump | $315 | 32 min |
 | City | $50,000 | 4 | 4.0 | 2.0 s | 30 L | $1.70 | $50 + $10/pump | $558 | 90 min |
 
 Model: customers/s = min(1/interval, pumps / (2.5 s + fill / pump rate)). Upgrades (cost = station price × factor × growth^level):
@@ -189,3 +189,9 @@ A simple bot that always plays, claims everything and buys the best payback (no 
 | 8:05 | 27 | 6 | $82K |
 
 Longest gap between two purchases: 17–20 minutes. The balance never went negative. Foreign countries and the purchase of the three big rivals were not reached in the 8.5 simulated hours.
+
+### 1.1.0
+* Highway station $10,000 (was $15,000); stage 3 asks for $45,000 of sales (was $60,000). The bot reaches stage 3 at 1:24 (was 1:44) and stage 4 at 3:44 (was 4:07). Later stages were not measured again after this change; before it, stage 6 opened at 6:28.
+* Stage rewards (first time only): 40 XP + 1 gold barrel (stage 2), 80 + 1, 120 + 2, 180 + 2, 300 + 3 (stage 6).
+* Boosts (1 gold barrel each, only while the game is open): sales +50 % 10 min, customers +40 % 10 min, oil +60 % 15 min; at most one hour ahead.
+* Daily gift: cash is 0.5–1.0 of the next level's cash reward.

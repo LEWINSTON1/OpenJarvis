@@ -49,7 +49,11 @@
 - [x] Balance bot, honest company figures, test runner fails on script errors
 
 ## Phase 6 — AdMob rewarded ads, Play Billing, consent (UMP), analytics backend (Shop tab)
-## Phase 7 — Android release: SDK, export preset, adaptive icon, signing, AAB, store listing EN/RU, privacy policy, Data safety
+## Phase 7 — Android release
+- [x] SDK, presets, adaptive icon, splash, APK, unsigned AAB, store texts and pictures EN/RU, privacy policy, Data safety answers
+- [ ] Owner: upload key, developer account, policy URL, test on real phones, closed test, publication (`store/PUBLISHING.md`)
+
+## Version 1.1.0 ✅ (2026-12-22): see `CHANGELOG.md`
 
 ## Known limitations (1.0.0)
 - City enterprises, rivals and purchased companies are shown on the map and in lists, not as 3D scenes.
@@ -59,13 +63,12 @@
 - Time away: weather, events and rivals are credited in simplified form (averages).
 
 ## Known limitations carried over
-- Android build not produced: Android SDK cannot be downloaded in the current environment (`dl.google.com` blocked). No `export_presets.cfg` yet (will be created and verified together with the SDK).
 - Offline earnings use the average customer (closed form), so they can differ from live play by a few percent. With an attendant, fuel left in the tank after an absence is approximate.
 - Rewarded "double offline earnings" is not offered yet: it needs the AdMob plugin (Phase 6). `OfflineProgress.apply` already accepts a multiplier.
 - Audio is not verified by ear: tests check buses, volumes and persistence; the browser plays sound only after the first tap.
 - Vibration was not tested on a device.
 - Simulation keeps running while the menu/settings are open (intended idle behaviour) but is paused when the app is closed.
-- Tabs: Home, Stations, Map, Industry, Company, Missions, Settings; closed ones show a lock. Research is the "Science" page of Company; the Shop tab comes with monetization (Phase 6).
+- Tabs: Home, Stations, Map, Industry, Company, Missions; closed ones show a lock; Settings is the gear on Home. Research is the "Science" page of Company; the Shop tab comes with monetization (Phase 6).
 - Only stations can be own-supplied with gasoline; the garage keeps buying wholesale. Diesel is used by contracts and the market only.
 - Research finished during an absence takes effect from the return (offline earnings use the bonuses you had when you left).
 - Contracts have no penalty for expiring (only the bonus is lost).

@@ -2,6 +2,28 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [1.1.0] — 2026-12-22 — Studio update
+
+### Added
+- **Player profile:** welcome screen with a required nickname (3–16 letters, digits, space, `_ - .`, Latin and Cyrillic) and 15 original avatars; profile screen with statistics; editing (avatar any time, nickname once a day). Portrait and nickname appear on Home, in the title bar, level-up window, notices, history, reports and Mark's lines.
+- **Full-screen Home:** the 3D station fills the screen; pins show what can be bought or needs care; pages Upgrades, Fuel, Territory, Business slide up from below. Empty land is green, lots for sale carry a sign.
+- **Stage journeys:** clouds close, the camera moves to the new place, Mark explains it, the stage reward (XP, gold barrels) is paid once.
+- **Interactive lesson** with Mark that waits for the real action, can be skipped and repeated from Settings.
+- **Level progression** screen, animated level-up with the new title; **finance report** by line of business; **history** of the last 80 events.
+- **Daily gift** (circle of seven) and three **temporary bonuses** for gold barrels.
+- Announcement for every new kind of enterprise; rewards fly to the top bar; balance counts up smoothly with the amount shown.
+- Upgrade cards show level, next value, profit gained per minute, payback time and why something cannot be bought.
+- Master volume; sounds for journeys, level-up and new enterprises. Privacy policy inside the game.
+- Android: adaptive and monochrome icon, splash, bundle preset, `tools/build_android.sh`; store texts, screenshots and banner in `store/`.
+
+### Changed
+- One orange title bar on all screens; Settings moved from the tabs to the gear on Home, so the six tabs are larger.
+- Highway station $15,000 → $10,000, stage 3 needs $45,000 of sales instead of $60,000: the bot no longer saves for 24 minutes with nothing to do.
+- The world under an open window is not redrawn.
+
+### Fixed
+- The browser build could not open the phone's keyboard.
+
 ## [1.0.0] — 2026-12-22 — PETROLEUM EMPIRE
 
 ### Added

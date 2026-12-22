@@ -1,4 +1,6 @@
-# OIL EMPIRE — Architecture
+# PETROLEUM EMPIRE — Architecture
+
+> 1.1: `scripts/empire/profile.gd` (nickname, avatar, journal), `boosts.gd` (bonuses, daily gift) and `ledger.gd` (finance report) are pure rule classes like the rest. Home (`screens/game_screen.gd`) is a full-screen `WorldWindow` with a top bar, dock and drawer; all other screens share `components/screen_bar.gd`. `ui/profile/` holds the profile, level, finance, history and bonus sheets; `ui/empire/` the stage journey (`stage_cutscene.gd`), `unlock_banner.gd` and `guide_overlay.gd`. The save format stays v5: missing blocks get defaults.
 
 Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 reference (stretch `canvas_items`, aspect `expand`).
 

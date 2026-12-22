@@ -13,7 +13,7 @@
     },
     {
       "id": "highway", "name_key": "STATION_HIGHWAY", "desc_key": "STATION_HIGHWAY_DESC",
-      "price": 15000, "requires": "roadside",
+      "price": 10000, "requires": "roadside",
       "base_pumps": 3, "pump_rate_lps": 3.0, "customer_interval_s": 4.0, "avg_demand_l": 40.0,
       "retail_price_per_l": 1.60, "tank_capacity_l": 2000,
       "operating_cost_per_min": 25.0, "operating_cost_per_pump_min": 8.0

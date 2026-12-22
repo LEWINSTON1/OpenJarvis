@@ -56,7 +56,7 @@
         {
           "type": "stat",
           "stat": "lifetime_revenue",
-          "target": 60000
+          "target": 45000
         }
       ],
       "unlocks": [

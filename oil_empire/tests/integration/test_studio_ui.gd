@@ -204,6 +204,19 @@ func test_screen_sizes() -> void:
 	LocalizationManager.set_language("en")
 
 
+func test_world_stands_still_under_a_window() -> void:
+	await _start()
+	var v: SubViewport = main.game_screen.world_view.viewport
+	await wait_frames(2)
+	assert_eq(v.render_target_update_mode, SubViewport.UPDATE_WHEN_VISIBLE)
+	main.open_dialog(ProfileSheet.new())
+	await wait_seconds(0.8)
+	assert_eq(v.render_target_update_mode, SubViewport.UPDATE_DISABLED)
+	main.top_dialog().close()
+	await wait_seconds(0.3)
+	assert_eq(v.render_target_update_mode, SubViewport.UPDATE_WHEN_VISIBLE, "alive again")
+
+
 func test_new_sheets_fit_a_phone() -> void:
 	await _start()
 	Profile.log_event(GameManager.state, 1000, "star", "LOG_LEVEL", {"n": 2, "name": "@MENU_PLAY"}, {"cash": 50.0, "xp": 5})
