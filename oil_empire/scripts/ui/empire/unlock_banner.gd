@@ -12,6 +12,7 @@ var go_button: Button
 var _time := 0.0
 var _left := STAY_S
 var _panel: PanelContainer
+var _holder: VBoxContainer
 
 
 func _init(icon: String, title: String, text: String, target: String) -> void:
@@ -24,10 +25,14 @@ func _init(icon: String, title: String, text: String, target: String) -> void:
 	sb.set_border_width_all(4)
 	sb.border_width_bottom = 9
 	_panel.add_theme_stylebox_override("panel", sb)
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_panel.offset_left = 18
-	_panel.offset_right = -18
-	add_child(_panel)
+	# In a box, so the wrapped text cannot leave the card too tall.
+	_holder = VBoxContainer.new()
+	_holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_holder.offset_left = 18
+	_holder.offset_right = -18
+	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_holder)
+	_holder.add_child(_panel)
 	var col := UIKit.vbox(_panel, 10)
 	var h := UIKit.hbox(col, 16)
 	h.add_child(UIFx.icon_tile(icon, 108))
@@ -49,8 +54,8 @@ func _ready() -> void:
 		current.queue_free()
 	current = self
 	AudioManager.play_sfx("unlock")
-	_panel.position.y = -340.0
-	create_tween().tween_property(_panel, "position:y", 232.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_holder.position.y = -340.0
+	create_tween().tween_property(_holder, "position:y", 232.0 + UINav.safe_top(), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _process(delta: float) -> void:

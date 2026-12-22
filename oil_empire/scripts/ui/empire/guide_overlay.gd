@@ -64,14 +64,16 @@ func _show() -> void:
 
 
 func _next() -> void:
-	step += 1
-	if step >= _steps.size():
+	if step + 1 >= _steps.size():
 		finish()
 	else:
+		step += 1
 		_show()
 
 
 func _process(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
 	# Not over dialogs, and only on the screen it talks about.
 	var busy: bool = not _game.is_visible_in_tree() or (is_instance_valid(UINav.main) and UINav.main.top_dialog() != null)
 	visible = not busy
@@ -88,7 +90,8 @@ func _process(delta: float) -> void:
 	if _hand.visible:
 		_hand.global_position = _hole.get_center() + Vector2(-18, 6 + 12.0 * sin(_time * 5.0))
 	# The words stay in the upper half, clear of the drawer and the dock.
-	_panel.position.y = 236.0
+	_panel.position.y = 236.0 + UINav.safe_top()
+	_panel.size.y = 0.0
 	queue_redraw()
 
 

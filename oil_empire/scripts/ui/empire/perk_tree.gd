@@ -35,6 +35,9 @@ func _init(p_branch: String) -> void:
 		l.add_theme_font_size_override("font_size", 18)
 		l.add_theme_constant_override("line_spacing", -4)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var plate := UITheme._flat(UITheme.CARD, 8)
+		plate.set_content_margin_all(2)
+		l.add_theme_stylebox_override("normal", plate)
 		add_child(l)
 		_names[id] = l
 	custom_minimum_size = Vector2(0, rows * ROW_H)
@@ -56,7 +59,7 @@ func _layout() -> void:
 		buttons[p["id"]].size = Vector2(NODE, NODE)
 		var l: Label = _names[p["id"]]
 		l.position = c + Vector2(-size.x / 6.0 + 4, NODE * 0.5 + 2)
-		l.size = Vector2(size.x / 3.0 - 8, 60)
+		l.size = Vector2(size.x / 3.0 - 8, 0)
 	refresh()
 
 

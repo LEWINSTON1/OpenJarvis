@@ -38,15 +38,19 @@ func sync(celebrate: bool) -> void:
 	elif LockInfo.is_open("cafe"):
 		_place("cafe", "for_sale", StationsArea._for_sale, CAFE_AT, false)
 	else:
-		_drop("cafe")
+		_place("cafe", "meadow|0", _meadow.bind(0), CAFE_AT, false)
+	var i := 0
 	for s in Sites.all(cfg):
 		var id: String = s["id"]
 		var n := Sites.level(st, id)
 		if n > 0:
 			var size := 1 + mini(2, (n - 1) / 2)
 			_place(id, "site|%s|%d" % [id, size], func() -> Node3D: return ServiceKit.site(id, size), PLACES[id], celebrate)
+		elif Sites.check_upgrade(st, cfg, id) in [Sites.R_OK, Sites.R_NO_CASH]:
+			_place(id, "lot|small", _free_lot, PLACES[id], false)
 		else:
-			_drop(id)
+			_place(id, "meadow|%d" % (i % 3 + 1), _meadow.bind(i % 3 + 1), PLACES[id], false)
+		i += 1
 	_sync_people()
 
 
@@ -70,6 +74,33 @@ func _place(slot: String, key: String, builder: Callable, at: Vector3, celebrate
 		hub.add_actor(Actors.Build.new(node, self))
 
 
+## Land nobody has built on yet: trees, bushes and flowers.
+static func _meadow(kind: int) -> Node3D:
+	var n := Node3D.new()
+	var spots := [Vector2(-3, -2), Vector2(2.6, -1.4), Vector2(-1, 2.2), Vector2(3.4, 2.6), Vector2(-3.8, 1.4), Vector2(0.4, -0.2), Vector2(1.6, 3.2)]
+	for i in spots.size():
+		var s: Node3D
+		match (i + kind) % 5:
+			0: s = Kit.tree(i + kind * 7, 1.0)
+			1: s = Kit.bush(i + kind)
+			2: s = Kit.flowers(i + kind)
+			3: s = Kit.pine(i + kind * 3, 0.9)
+			_: s = Kit.rock(i + kind)
+		s.position = Vector3(spots[i].x, 0, spots[i].y)
+		n.add_child(s)
+	return n
+
+
+## A lot that can be bought now: bare ground with a sign.
+static func _free_lot() -> Node3D:
+	var n := Node3D.new()
+	Kit.ground(n, Vector2(7.5, 6.5), Toon.DIRT, Vector3(0, 0.06, 0), 0.08)
+	var s := Kit.sale_sign()
+	s.position = Vector3(0.6, 0, 1.4)
+	n.add_child(s)
+	return n
+
+
 func _drop(slot: String) -> void:
 	if _parts.has(slot):
 		if slot == "wash":
@@ -80,7 +111,7 @@ func _drop(slot: String) -> void:
 
 
 func has_building(slot: String) -> bool:
-	return _parts.has(slot) and _keys[slot] != "for_sale"
+	return _parts.has(slot) and not (_keys[slot] == "for_sale" or _keys[slot] == "lot|small" or _keys[slot].begins_with("meadow"))
 
 
 ## Guests at the cafe and vehicles at the other objects.

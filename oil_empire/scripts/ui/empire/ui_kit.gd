@@ -95,8 +95,10 @@ static func head(parent: Node, icon: String, title: String, caption: String = ""
 
 
 ## Wrapping row of choice chips. options: [[id, text], ...]; on_pick(id).
-static func chips(parent: Node, options: Array, current: Variant, on_pick: Callable) -> Dictionary:
-	var flow := HFlowContainer.new()
+static func chips(parent: Node, options: Array, current: Variant, on_pick: Callable, columns: int = 0) -> Dictionary:
+	var flow: Container = HFlowContainer.new() if columns == 0 else GridContainer.new()
+	if columns > 0:
+		(flow as GridContainer).columns = columns
 	flow.add_theme_constant_override("h_separation", 8)
 	flow.add_theme_constant_override("v_separation", 8)
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -106,6 +108,8 @@ static func chips(parent: Node, options: Array, current: Variant, on_pick: Calla
 		var b := UIFx.button(str(o[1]), "ChipActive" if o[0] == current else "Chip")
 		b.custom_minimum_size = Vector2(0, 58)
 		b.pressed.connect(func() -> void: on_pick.call(o[0]))
+		if columns > 0:
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		flow.add_child(b)
 		out[o[0]] = b
 	return out

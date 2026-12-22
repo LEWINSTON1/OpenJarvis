@@ -34,6 +34,8 @@ var current := ""
 var _settings_return := SCREEN_HOME
 
 var _safe_area: MarginContainer
+## Height of the notch or status bar in interface units.
+var safe_top := 0.0
 var _stack: Control
 
 
@@ -246,7 +248,7 @@ func show_screen(screen_id: String) -> void:
 	map_screen.visible = screen_id == SCREEN_MAP
 	nav_bar.visible = screen_id != SCREEN_MENU and GameManager.booted
 	screen_bar.show_for(screen_id)
-	toast.position.y = 236 if screen_id == SCREEN_HOME else (110 if screen_id != SCREEN_MENU else 40)
+	toast.position.y = safe_top + 236 if screen_id == SCREEN_HOME else safe_top + (110 if screen_id != SCREEN_MENU else 40)
 	_known = _enterprise_keys()
 	for key in nav_buttons:
 		nav_buttons[key].theme_type_variation = "NavButtonActive" if key == screen_id else "NavButton"
@@ -429,7 +431,8 @@ func _apply_safe_area() -> void:
 		return
 	var safe := Rect2(DisplayServer.get_display_safe_area())
 	var scale := size.x / window_size.x
-	_safe_area.add_theme_constant_override("margin_top", int(safe.position.y * scale))
+	safe_top = safe.position.y * scale
+	_safe_area.add_theme_constant_override("margin_top", int(safe_top))
 	_safe_area.add_theme_constant_override("margin_bottom", int((window_size.y - safe.end.y) * scale))
 
 

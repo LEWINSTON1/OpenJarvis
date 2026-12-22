@@ -24,7 +24,7 @@ func _init(title: String, icon: String = "") -> void:
 	add_child(dim)
 	_panel = PanelContainer.new()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_panel.offset_top = 70
+	_panel.offset_top = 70 + UINav.safe_top()
 	var sb := UITheme._flat(UITheme.BG, 30)
 	sb.corner_radius_bottom_left = 0
 	sb.corner_radius_bottom_right = 0

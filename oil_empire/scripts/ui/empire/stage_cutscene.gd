@@ -38,7 +38,7 @@ func _init(n: int, reward: Dictionary) -> void:
 
 	_title = VBoxContainer.new()
 	_title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_title.offset_top = 120
+	_title.offset_top = 110 + UINav.safe_top()
 	_title.add_theme_constant_override("separation", 4)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.modulate.a = 0.0
@@ -49,6 +49,8 @@ func _init(n: int, reward: Dictionary) -> void:
 	for t in [[UIKit.tr_key("STAGE_LABEL").format({"n": n}), UITheme.FS_TITLE], [str(cfg.get_stage(n).get("name_key", "")), 58]]:
 		var l := UIFx.label(t[0], "HeroLabel", true)
 		l.add_theme_font_size_override("font_size", t[1])
+		l.add_theme_color_override("font_color", Color.WHITE)
+		l.add_theme_constant_override("outline_size", 20)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_title.add_child(l)
 

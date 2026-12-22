@@ -52,7 +52,7 @@ func _init() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 14)
 	pad.add_child(col)
-	page_buttons = UIKit.chips(col, PAGES, page, show_page)
+	page_buttons = UIKit.chips(col, PAGES, page, show_page, 3)
 	pages = {"enterprises": EnterprisesPage.new(), "staff": StaffPage.new(), "skills": SkillsPage.new(),
 		"market": MarketPage.new(), "brand": BrandPage.new(), "lab": VBoxContainer.new()}
 	for id in pages:

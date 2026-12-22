@@ -18,3 +18,7 @@ static func open(dialog: Control) -> void:
 static func go(target: String) -> void:
 	if is_instance_valid(main):
 		main.go_to(target)
+
+
+static func safe_top() -> float:
+	return main.safe_top if is_instance_valid(main) else 0.0

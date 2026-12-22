@@ -23,7 +23,7 @@ func _init() -> void:
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + side, 22)
-	pad.add_theme_constant_override("margin_top", 30)
+	pad.add_theme_constant_override("margin_top", 30 + int(UINav.safe_top()))
 	pad.add_theme_constant_override("margin_bottom", 22)
 	add_child(pad)
 	var col := UIKit.vbox(pad, 12)
