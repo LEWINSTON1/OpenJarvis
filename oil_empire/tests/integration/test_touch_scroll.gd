@@ -107,8 +107,6 @@ func _tap(at: Vector2) -> void:
 
 ## The first enabled button whose centre is inside the visible scroll area.
 func _visible_button(scroll: TouchScroll) -> Button:
-	# Bring the fuel buttons into view first (Home scrolls under the garage scene).
-	scroll.ensure_control_visible(main.game_screen.buy_batch_button)
 	await wait_frames(2)
 	var area := scroll.get_global_rect()
 	for node in scroll.find_children("*", "Button", true, false):
@@ -121,7 +119,8 @@ func _visible_button(scroll: TouchScroll) -> Button:
 func test_swipe_on_a_button_scrolls_and_does_not_press_it() -> void:
 	GameManager.state.cash = 1_000_000.0
 	main.show_screen(main.SCREEN_HOME)
-	await wait_frames(2)
+	main.game_screen.open_tab("fuel")
+	await wait_seconds(0.35)
 	var scroll := _scroll_of(main.game_screen)
 	assert_gt(scroll.get_v_scroll_bar().max_value, scroll.size.y, "Home is taller than the screen")
 	var button: Button = await _visible_button(scroll)
@@ -136,7 +135,7 @@ func test_swipe_on_a_button_scrolls_and_does_not_press_it() -> void:
 	assert_eq(GameManager.state.cash, cash, "no money spent by the swipe")
 	assert_true(button.get_draw_mode() != BaseButton.DRAW_PRESSED and button.get_draw_mode() != BaseButton.DRAW_HOVER_PRESSED, "the button does not stay drawn as pressed")
 	# The next tap goes where it lands: the swipe left no button half-pressed.
-	var tab: Button = main.nav_buttons[main.SCREEN_SETTINGS]
+	var tab: Button = main.game_screen.settings_button
 	await _tap(tab.get_global_rect().get_center())
 	assert_true(main.settings_screen.visible, "a tap on the Settings tab after a swipe opens Settings")
 	assert_eq(presses[0], 0, "the earlier button was not pressed by the later tap")
@@ -150,7 +149,8 @@ func test_swipe_on_a_button_scrolls_and_does_not_press_it() -> void:
 func test_tap_still_presses_the_button() -> void:
 	GameManager.state.cash = 1_000_000.0
 	main.show_screen(main.SCREEN_HOME)
-	await wait_frames(2)
+	main.game_screen.open_tab("fuel")
+	await wait_seconds(0.35)
 	var scroll := _scroll_of(main.game_screen)
 	var button: Button = await _visible_button(scroll)
 	var start := scroll.scroll_vertical
@@ -186,18 +186,27 @@ func test_missions_scroll_from_a_card() -> void:
 	assert_gt(scroll.scroll_vertical, 300, "missions list scrolled")
 
 
-func test_home_scrolls_from_the_garage_scene() -> void:
+func test_tap_on_the_world_closes_the_drawer_and_a_pin_opens_its_page() -> void:
+	GameManager.state.fuel_l = 0.0
 	main.show_screen(main.SCREEN_HOME)
-	await wait_frames(2)
-	var scroll := _scroll_of(main.game_screen)
-	var scene_rect: Rect2 = main.game_screen.world_view.get_global_rect()
-	await _swipe(scene_rect.get_center(), -300.0)
-	assert_gt(scroll.scroll_vertical, 200, "a swipe on the garage picture scrolls Home")
+	main.game_screen.refresh()
+	await wait_frames(3)
+	var world: WorldWindow = main.game_screen.world_view
+	var tank: Dictionary = world.markers[0]
+	assert_eq(tank["id"], "tank", "an empty tank has a pin")
+	var at := world.camera.unproject_position(tank["pos"])
+	assert_eq(world.marker_at(at), "tank")
+	main.game_screen._on_world_tapped(at)
+	assert_eq(main.game_screen.tab, "fuel", "the pin opens the fuel page")
+	await wait_seconds(0.35)
+	await _tap(Vector2(300, 330))
+	assert_false(main.game_screen.is_drawer_open(), "a tap beside it closes the drawer")
 
 
 func test_dialog_keeps_the_screen_still() -> void:
 	main.show_screen(main.SCREEN_HOME)
-	await wait_frames(2)
+	main.game_screen.open_tab("fuel")
+	await wait_seconds(0.35)
 	var scroll := _scroll_of(main.game_screen)
 	var dialog := ConfirmDialog.new("COMMON_OK", "COMMON_OK", "COMMON_OK")
 	main.add_child(dialog)

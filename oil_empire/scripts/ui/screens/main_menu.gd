@@ -15,29 +15,27 @@ var lang_buttons: Dictionary = {}
 func _init() -> void:
 	name = "MainMenu"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(WorldWindow.full_screen("menu", true))
 	var col := VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
-
-	var header := VBoxContainer.new()
-	header.add_theme_constant_override("separation", 6)
-	header.custom_minimum_size = Vector2(0, 260)
-	header.alignment = BoxContainer.ALIGNMENT_END
-	col.add_child(header)
-	var title := UIFx.label("GAME_TITLE", "HeroLabel", true)  # two lines: wider than a phone
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_constant_override("outline_size", 0)
-	title.add_theme_constant_override("line_spacing", -22)
-	header.add_child(title)
-	var subtitle := UIFx.label("MENU_SUBTITLE", "CaptionLabel", true)
+	var top := Control.new()
+	top.custom_minimum_size = Vector2(0, 90)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top)
+	col.add_child(GameLogo.new(186))
+	var subtitle := UIFx.label("MENU_SUBTITLE", "SectionLabel", true)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", UITheme.FS_BODY)
-	header.add_child(subtitle)
-
-	var scene := WorldWindow.new("menu", true)
-	scene.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(scene)
+	subtitle.add_theme_color_override("font_color", Color.WHITE)
+	subtitle.add_theme_color_override("font_outline_color", UITheme.INK)
+	subtitle.add_theme_constant_override("outline_size", 10)
+	col.add_child(subtitle)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(gap)
 
 	var margin := MarginContainer.new()
 	for side in ["left", "right"]:
@@ -56,8 +54,9 @@ func _init() -> void:
 	new_game_button.custom_minimum_size = Vector2(0, 80)
 	new_game_button.pressed.connect(func() -> void: new_game_requested.emit())
 	buttons.add_child(new_game_button)
-	settings_button = UIFx.button("MENU_SETTINGS", "GhostButton")
+	settings_button = UIFx.button("MENU_SETTINGS", "RoundButton")
 	settings_button.custom_minimum_size = Vector2(0, 80)
+	settings_button.add_theme_font_size_override("font_size", UITheme.FS_BODY)
 	settings_button.pressed.connect(func() -> void: settings_requested.emit())
 	buttons.add_child(settings_button)
 
@@ -66,7 +65,7 @@ func _init() -> void:
 	langs.add_theme_constant_override("separation", 10)
 	buttons.add_child(langs)
 	for code in LocalizationManager.SUPPORTED:
-		var b := UIFx.button("LANG_" + code.to_upper(), "NavButton")
+		var b := UIFx.button("LANG_" + code.to_upper(), "Chip")
 		b.custom_minimum_size = Vector2(150, 60)
 		b.pressed.connect(func() -> void: LocalizationManager.set_language(code))
 		langs.add_child(b)
@@ -84,4 +83,4 @@ func refresh() -> void:
 	continue_button.text = "MENU_CONTINUE" if has_progress else "MENU_PLAY"
 	new_game_button.visible = has_progress
 	for code in lang_buttons:
-		lang_buttons[code].theme_type_variation = "NavButtonActive" if code == LocalizationManager.current() else "NavButton"
+		lang_buttons[code].theme_type_variation = "ChipActive" if code == LocalizationManager.current() else "Chip"

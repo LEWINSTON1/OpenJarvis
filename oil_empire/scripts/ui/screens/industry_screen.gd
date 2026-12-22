@@ -49,7 +49,6 @@ func _init() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 14)
 	pad.add_child(col)
-	col.add_child(UIFx.label("IND_TITLE", "TitleLabel"))
 	summary_label = UIFx.label("", "CaptionLabel", true)
 	col.add_child(summary_label)
 	col.add_child(ChainCard.new())
@@ -155,7 +154,7 @@ func _build_field(index: int) -> Dictionary:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	col.add_child(head)
-	head.add_child(UIFx.icon_rect("pumpjack", 56))
+	head.add_child(UIFx.icon_tile("pumpjack", 68))
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -199,7 +198,7 @@ func _build_buy_field(ft: Dictionary) -> Dictionary:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	card.add_child(row)
-	row.add_child(UIFx.icon_rect("pumpjack", 52))
+	row.add_child(UIFx.icon_tile("pumpjack", 64))
 	var texts := VBoxContainer.new()
 	texts.add_theme_constant_override("separation", 2)
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -226,7 +225,7 @@ func _build_refinery() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	col.add_child(head)
-	head.add_child(UIFx.icon_rect("refinery", 60))
+	head.add_child(UIFx.icon_tile("refinery", 72))
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL

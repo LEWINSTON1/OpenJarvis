@@ -4,6 +4,9 @@ extends Control
 
 var ok_button: Button
 var number_label: Label
+var _portrait: Portrait
+var _cash := 0.0
+var _tokens := 0
 var _from := 1
 var _to := 1
 var _rays: Control
@@ -34,10 +37,24 @@ func _init(r: Dictionary) -> void:
 	var title := UIKit.text(col, "LVL_UP_TITLE", "TitleLabel")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color", UITheme.ACCENT_DARK)
-	number_label = UIKit.text(col, "%d  ›  %d" % [_from, _from], "HeroLabel")
-	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var me := UIKit.hbox(col, 22)
+	me.alignment = BoxContainer.ALIGNMENT_CENTER
+	_portrait = Portrait.of_player(150)
+	_portrait.set_level(_from, 0.0)
+	me.add_child(_portrait)
+	var who := UIKit.vbox(me, 0)
+	who.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	who.add_child(UIFx.label(Profile.name_of(GameManager.state), "SectionLabel"))
+	number_label = UIFx.label("%d  ›  %d" % [_from, _from], "HeroLabel")
+	who.add_child(number_label)
+	_cash = float(r["cash"])
+	_tokens = int(r["tokens"])
 	var name_label := UIKit.text(col, Player.title_key(cfg, _to), "SectionLabel")
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if Player.title_key(cfg, _to) != Player.title_key(cfg, _from):
+		name_label.text = UIKit.tr_key("LVL_UP_NEW_TITLE").format({"name": UIKit.tr_key(Player.title_key(cfg, _to))})
+		name_label.add_theme_color_override("font_color", UITheme.PRIMARY)
 	col.add_child(HSeparator.new())
 	UIKit.text(col, "LVL_UP_REWARD", "CaptionLabel")
 	_line(col, "cash", "+" + NumberFormat.money(float(r["cash"])))
@@ -64,18 +81,20 @@ func _init(r: Dictionary) -> void:
 
 func _line(parent: Control, icon: String, t: String) -> void:
 	var h := UIKit.hbox(parent)
-	h.add_child(UIFx.icon_rect(icon, 40))
-	UIKit.text(h, t, "SectionLabel")
+	h.add_child(UIFx.icon_tile(icon, 50))
+	UIKit.text(h, t, "").size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 func _ready() -> void:
 	UIFx.fade_in(self, 0.2)
 	var tw := create_tween()
-	tw.tween_interval(0.35)
+	tw.tween_method(func(v: float) -> void: _portrait.set_level(_from, v), 0.0, 1.0, 0.6).set_delay(0.15)
 	tw.tween_callback(func() -> void:
 		number_label.text = "%d  ›  %d" % [_from, _to]
 		UIFx.pop(number_label, 0.35)
-		AudioManager.play_sfx("reward"))
+		_portrait.set_level(_to, Player.progress(GameManager.state, GameManager.config)["ratio"])
+		UIFx.pop(_portrait, 0.2)
+		AudioManager.play_sfx("level"))
 
 
 func _process(delta: float) -> void:
@@ -97,4 +116,5 @@ func _draw_rays() -> void:
 
 
 func close() -> void:
+	GameManager.reward_given.emit({"cash": _cash, "xp": 0.0, "tokens": _tokens})
 	queue_free()

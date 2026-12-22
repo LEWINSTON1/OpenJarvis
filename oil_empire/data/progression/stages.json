@@ -33,7 +33,11 @@
       ],
       "unlocks": [
         "stations"
-      ]
+      ],
+      "reward": {
+        "xp": 40,
+        "tokens": 1
+      }
     },
     {
       "n": 3,
@@ -58,7 +62,11 @@
       "unlocks": [
         "industry",
         "oil"
-      ]
+      ],
+      "reward": {
+        "xp": 80,
+        "tokens": 1
+      }
     },
     {
       "n": 4,
@@ -83,7 +91,11 @@
       ],
       "unlocks": [
         "refinery"
-      ]
+      ],
+      "reward": {
+        "xp": 120,
+        "tokens": 2
+      }
     },
     {
       "n": 5,
@@ -109,7 +121,11 @@
         "logistics",
         "research",
         "company"
-      ]
+      ],
+      "reward": {
+        "xp": 180,
+        "tokens": 2
+      }
     },
     {
       "n": 6,
@@ -134,7 +150,11 @@
       ],
       "unlocks": [
         "prestige"
-      ]
+      ],
+      "reward": {
+        "xp": 300,
+        "tokens": 3
+      }
     }
   ]
 }

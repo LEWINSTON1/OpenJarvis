@@ -81,7 +81,7 @@ func _ready() -> void:
 	main.nav_buttons["missions"].pressed.emit()
 	await _settle(20)
 	await _shot(out, "10_missions_ru")
-	main.nav_buttons["settings"].pressed.emit()
+	main.game_screen.settings_button.pressed.emit()
 	await _settle(20)
 	await _shot(out, "11_settings_ru")
 	# Stage 2: stage card, unlock, stations.

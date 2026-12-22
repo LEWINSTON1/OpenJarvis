@@ -22,7 +22,6 @@ func _init() -> void:
 	pad.add_theme_constant_override("margin_bottom", 24)
 	scroll.add_child(pad)
 	var col := UIKit.vbox(pad, 12)
-	UIKit.text(col, "MAP_TITLE", "TitleLabel")
 	summary_label = UIKit.text(col, "", "CaptionLabel")
 	var frame := PanelContainer.new()
 	var sb := UITheme._card(Color("#7CCBEA"), 6)

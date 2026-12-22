@@ -7,6 +7,7 @@ signal changed(key: String)
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"language": "",            # "" = follow the device language
+	"master_volume": 1.0,      # 0..1
 	"music_volume": 0.5,       # 0..1
 	"sfx_volume": 0.8,         # 0..1
 	"vibration": true,
@@ -35,7 +36,7 @@ func load_from_disk() -> void:
 		var v: Variant = cfg.get_value("general", key, DEFAULTS[key])
 		if typeof(v) == typeof(DEFAULTS[key]) or (DEFAULTS[key] is float and v is int):
 			_values[key] = v
-	for key in ["music_volume", "sfx_volume"]:
+	for key in ["master_volume", "music_volume", "sfx_volume"]:
 		_values[key] = clampf(float(_values[key]), 0.0, 1.0)
 
 

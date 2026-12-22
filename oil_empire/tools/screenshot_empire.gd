@@ -1,6 +1,6 @@
 extends Node
 ## Dev tool (not shipped): PNG screenshots of the version 1.0 screens.
-##   xvfb-run godot --path . --rendering-driver opengl3 res://tools/screenshot_empire.tscn -- --out=/abs/dir [--part=1|2|3]
+##   xvfb-run godot --path . --rendering-driver opengl3 res://tools/screenshot_empire.tscn -- --out=/abs/dir [--part=1..5]
 ## Parts can run at the same time (each with its own XDG_DATA_HOME).
 
 var out := "user://screenshots"
@@ -22,6 +22,9 @@ func _ready() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await _settle(20)
+	if part == "1":
+		await _settle(60)
+		await _shot("27_title_ru")
 	main.menu.continue_button.pressed.emit()
 	if part in ["0", "1"]:
 		await _start()
@@ -34,10 +37,19 @@ func _ready() -> void:
 		await _world()
 	if part in ["0", "4"]:
 		await _home()
+	if part in ["0", "5"]:
+		await _pages()
 	get_tree().quit()
 
 
 func _start() -> void:
+	await _settle(60)
+	var w := main.top_dialog() as WelcomeOverlay
+	w.editor.name_field.text = "Нефтяник"
+	w.editor.pick("07_woman_entrepreneur")
+	await _settle(30)
+	await _shot("29_welcome_ru")
+	w.start_button.pressed.emit()
 	await _settle(160)
 	await _shot("30_intro_ru")
 	var intro := main.top_dialog() as IntroOverlay
@@ -47,6 +59,10 @@ func _start() -> void:
 			await _settle(6)
 	await _settle(30)
 	await _shot("31_home_level1_ru")
+	main.guide._next()
+	await _settle(20)
+	await _shot("35_guide_ru")
+	main.guide.finish()
 	main.nav_buttons["industry"].pressed.emit()
 	await _settle(20)
 	await _shot("32_locked_tab_ru")
@@ -67,6 +83,10 @@ func _grow() -> void:
 	var st: GameState = GameManager.state
 	var cfg: GameConfig = GameManager.config
 	st.player["intro_done"] = true
+	st.profile["done"] = true
+	st.profile["name"] = "Нефтяник"
+	st.profile["avatar"] = "07_woman_entrepreneur"
+	st.player["seen_features"] = ["guide"]
 	st.player["level"] = 20
 	st.player["points"] = 6
 	st.player["tokens"] = 4
@@ -149,14 +169,46 @@ func _world() -> void:
 	_close_all()
 
 
+func _pages() -> void:
+	main.show_screen("home")
+	var i := 70
+	for make in [func() -> Control: return ProfileSheet.new(), func() -> Control: return ProfileEditSheet.new(), func() -> Control: return LevelSheet.new(),
+			func() -> Control: return FinanceSheet.new(), func() -> Control: return HistorySheet.new(), func() -> Control: return BonusSheet.new()]:
+		main.open_dialog(make.call())
+		await _settle(80)
+		await _shot("%d_page_ru" % i)
+		_close_all()
+		i += 1
+	var cut := StageCutscene.new(4, {"xp": 120, "tokens": 2})
+	main.open_dialog(cut)
+	for at in [0.55, 0.9]:
+		while cut.cover < at and not cut._world.visible:
+			await get_tree().process_frame
+		await _shot("76_cut_%d_ru" % int(at * 100))
+	cut.skip()
+	await _settle(40)
+	await _shot("77_cut_end_ru")
+	_close_all()
+	main.show_screen("home")
+	main.add_child(UnlockBanner.new("cafe", "FEAT_CAFE", tr("FEAT_CAFE_DESC"), "cafe"))
+	main._on_reward({"cash": 100.0, "xp": 20, "tokens": 1})
+	await _settle(30)
+	await _shot("78_unlock_ru")
+	for scr in ["stations", "settings", "missions", "industry"]:
+		main.show_screen(scr)
+		await _settle(20)
+		await _shot("79_%s_ru" % scr)
+
+
 func _home() -> void:
 	main.show_screen("home")
 	await _settle(80)
 	await _shot("60_home_day_ru")
-	main.game_screen._scroll.scroll_vertical = 480
-	await _settle(10)
-	await _shot("61_home_cards_ru")
-	main.game_screen._scroll.scroll_vertical = 0
+	for t in GameScreen.TABS:
+		main.game_screen.open_tab(t[0])
+		await _settle(30)
+		await _shot("61_home_%s_ru" % t[0])
+	main.game_screen.close_drawer()
 	for s in Sites.all(GameManager.config):
 		GameManager.upgrade_site(s["id"])
 	GameManager.upgrade_cafe()
@@ -190,7 +242,16 @@ func _close_all() -> void:
 
 
 func _settle(frames: int) -> void:
+	# The 3D picture is only drawn for the last frames: software rendering of a
+	# whole phone screen is slow.
+	var views := find_children("*", "SubViewport", true, false)
+	for v in views:
+		v.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for i in frames:
+		await get_tree().process_frame
+	for v in find_children("*", "SubViewport", true, false):
+		v.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	for i in 2:
 		await get_tree().process_frame
 
 

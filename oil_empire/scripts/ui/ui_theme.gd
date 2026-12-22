@@ -35,7 +35,7 @@ const FS_VALUE := 30
 const FS_TITLE := 36
 const FS_HERO := 72
 
-const RADIUS := 22
+const RADIUS := 24
 ## Height of the darker lip under buttons and cards (pressed buttons sink).
 const LIP := 6
 
@@ -84,6 +84,9 @@ static func build() -> Theme:
 	t.set_stylebox("panel", "CardAlt", _card(CARD_ALT, 16, false))
 	t.set_type_variation("NavBar", "PanelContainer")
 	var nav := _flat(CARD, 0)
+	nav.border_color = LINE
+	nav.border_width_top = 3
+	nav.expand_margin_bottom = 200
 	nav.shadow_color = Color(0, 0, 0, 0.08)
 	nav.shadow_size = 10
 	nav.set_content_margin_all(10)
@@ -134,6 +137,26 @@ static func build() -> Theme:
 	t.set_color("font_color", "LineEdit", INK)
 	t.set_color("caret_color", "LineEdit", ACCENT_DARK)
 	t.set_color("font_placeholder_color", "LineEdit", INK_SOFT)
+
+	# Pills and round buttons that float over the game world.
+	_button_variation(t, "RoundButton", CARD, CARD, CARD_ALT, INK)
+	_button_variation(t, "DockButton", CARD, CARD, CARD_ALT, INK)
+	_button_variation(t, "DockButtonActive", Color("#FFE4BC"), Color("#FFE4BC"), Color("#FFDCA8"), ACCENT_DARK)
+	for kind in ["RoundButton", "DockButton", "DockButtonActive"]:
+		_chunky(t, kind)
+		t.set_color("font_shadow_color", kind, Color(0, 0, 0, 0))
+		t.set_font_size("font_size", kind, FS_NAV + 1)
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var sb := t.get_stylebox(state, kind).duplicate() as StyleBoxFlat
+			sb.border_color = Color("#E3CFA8") if kind != "DockButtonActive" else ACCENT
+			sb.set_corner_radius_all(26)
+			for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP]:
+				sb.set_border_width(side, 2)
+				sb.set_content_margin(side, 8)
+			sb.shadow_color = Color(0.2, 0.15, 0.05, 0.2)
+			sb.shadow_size = 7
+			sb.shadow_offset = Vector2(0, 3)
+			t.set_stylebox(state, kind, sb)
 
 	# Badge (e.g. rewards waiting on the Missions tab)
 	_label_variation(t, "BadgeLabel", FS_CAPTION - 4, Color.WHITE)
@@ -231,7 +254,8 @@ static func _card(color: Color, margin: int, shadow: bool = true) -> StyleBoxFla
 	sb.set_content_margin_all(margin)
 	if shadow:
 		# A soft cartoon "lip" under the card instead of a blurry shadow.
-		sb.border_width_bottom = 5
+		sb.set_border_width_all(2)
+		sb.border_width_bottom = 7
 		sb.border_color = Color(LINE, 1.0)
 		sb.content_margin_bottom = margin + 5
 		sb.shadow_color = Color(0.45, 0.3, 0.1, 0.06)

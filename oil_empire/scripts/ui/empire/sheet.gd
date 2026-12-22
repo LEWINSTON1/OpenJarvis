@@ -37,10 +37,14 @@ func _init(title: String, icon: String = "") -> void:
 	var col := UIKit.vbox(_panel, 12)
 	var head := UIKit.hbox(col)
 	if not icon.is_empty():
-		head.add_child(UIFx.icon_rect(icon, 48))
+		head.add_child(UIFx.icon_tile(icon, 64))
 	title_label = UIKit.text(head, title, "TitleLabel")
-	close_button = UIFx.button("×", "GhostButton")
-	close_button.custom_minimum_size = Vector2(72, 64)
+	title_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close_button = UIFx.button("", "RoundButton")
+	close_button.icon = UIFx.icon("close")
+	close_button.expand_icon = true
+	close_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_button.custom_minimum_size = Vector2(68, 68)
 	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close_button.pressed.connect(close)
 	head.add_child(close_button)

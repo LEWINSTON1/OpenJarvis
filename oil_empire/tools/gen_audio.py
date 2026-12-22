@@ -92,6 +92,22 @@ def sfx(out):
     write(f"{out}/sfx_ding.wav", tone(note(96), 0.45, 0.25, a=0.001, harmonics=(1, .3, .12, .05), decay=0.42))
 
 
+def sfx_11(out):
+    """1.1: transition, level up, new enterprise."""
+    rng = random.Random(5)
+    n = int(SR * 1.3); low = 0.0; w = []
+    for i in range(n):
+        t = i / SR
+        k = 0.02 + 0.16 * math.sin(math.pi * min(1.0, t / 1.3)) ** 2
+        low += (rng.uniform(-1, 1) - low) * k
+        w.append(low * 1.5 * math.sin(math.pi * t / 1.3) ** 1.5)
+    write(f"{out}/sfx_whoosh.wav", w)
+    parts = [tone(note(m), d, 0.26, a=0.006, harmonics=(1, .5, .25, .12), decay=d * 0.8) for m, d in [(67, .22), (72, .22), (76, .22), (79, 1.0), (84, 1.0), (88, 1.0)]]
+    write(f"{out}/sfx_level.wav", mix(*parts, offsets=[0, .12, .24, .38, .38, .5]))
+    parts = [tone(note(m), .5, 0.17, a=0.003, harmonics=(1, .2, .3), decay=.35) for m in (72, 76, 79, 83, 86, 91)]
+    write(f"{out}/sfx_unlock.wav", mix(*parts, offsets=[0, .07, .14, .21, .28, .36]))
+
+
 def chirp(f0, f1, dur, amp):
     out_c = []; ph = 0.0
     for i in range(int(SR * dur)):
@@ -211,5 +227,5 @@ def music(out):
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "assets/audio"
     os.makedirs(out, exist_ok=True)
-    sfx(out); ambient(out); music(out)
+    sfx(out); sfx_11(out); ambient(out); music(out)
     print("written to", out)

@@ -22,6 +22,11 @@ var level_label: Label
 var desc_label: Label
 var effect_label: Label
 var req_label: Label
+## What the next level changes in the garage's profit, and its payback.
+var profit_label: Label
+var level_bar: ProgressBar
+## can_buy, no_cash, locked_level, locked_upgrade, bought or max.
+var status := ""
 var buy_button: Button
 var _icon_name: String
 
@@ -37,7 +42,7 @@ func _init(id: String, icon_name: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	add_child(row)
-	row.add_child(UIFx.icon_rect(icon_name, 64))
+	row.add_child(UIFx.icon_tile(icon_name, 78))
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 4)
@@ -54,6 +59,10 @@ func _init(id: String, icon_name: String) -> void:
 	effect_label = UIFx.label("", "", true)
 	effect_label.add_theme_color_override("font_color", UITheme.PRIMARY)
 	col.add_child(effect_label)
+	profit_label = UIFx.label("", "CaptionLabel", true)
+	profit_label.add_theme_color_override("font_color", UITheme.SUCCESS)
+	col.add_child(profit_label)
+	level_bar = UIKit.bar(col, 8)
 	req_label = UIFx.label("", "WarningLabel", true)
 	col.add_child(req_label)
 	buy_button = UIFx.button("", "AccentButton")
@@ -85,7 +94,9 @@ func refresh() -> void:
 	var maxed := Upgrades.is_maxed(st, cfg, upgrade_id)
 	name_label.text = tr(def["name_key"])
 	desc_label.text = tr(def["desc_key"])
-	level_label.text = tr("UPG_LEVEL").format({"level": lvl})
+	level_label.text = tr("UPG_LEVEL_OF").format({"level": lvl, "max": int(def["max_level"])})
+	level_bar.visible = int(def["max_level"]) > 1
+	level_bar.value = float(lvl) / float(def["max_level"])
 	var stat := str(def["effect"]["stat"])
 	var cur := _stat_text(stat, lvl)
 	if stat == "auto_restock":
@@ -108,12 +119,43 @@ func refresh() -> void:
 		req_label.visible = true
 		req_label.text = "%s · %s" % [tr("LOCK_NEED").format({"n": need}), tr("LOCK_NOW").format({"n": Player.level(st)})]
 	level_label.visible = int(def["max_level"]) > 1
+	_refresh_profit(cfg, st, maxed)
+	if maxed:
+		status = "bought" if int(def["max_level"]) == 1 else "max"
+	elif Player.level(st) < need:
+		status = "locked_level"
+	elif not missing.is_empty():
+		status = "locked_upgrade"
+	else:
+		status = "can_buy" if Upgrades.check(st, cfg, upgrade_id) == Upgrades.R_OK else "no_cash"
+	if status == "no_cash":
+		req_label.visible = true
+		req_label.text = tr("UPG_NO_CASH").format({"left": NumberFormat.money_short(Upgrades.next_cost(st, cfg, upgrade_id) - st.cash)})
+	buy_button.icon = UIFx.icon("lock") if status.begins_with("locked") else null
+	self_modulate = Color(1, 1, 1, 0.75) if status.begins_with("locked") else Color.WHITE
 	if maxed:
 		buy_button.text = tr(str(def.get("maxed_key", "UPG_MAX")))
 	else:
 		var action := tr(str(def.get("action_key", "UPG_UPGRADE")))
 		buy_button.text = "%s\n%s" % [action, NumberFormat.money(Upgrades.next_cost(st, cfg, upgrade_id))]
 	buy_button.disabled = Upgrades.check(st, cfg, upgrade_id) != Upgrades.R_OK
+
+
+## The effect in money, from the same formula as the financial report.
+func _refresh_profit(cfg: GameConfig, st: GameState, maxed: bool) -> void:
+	profit_label.visible = not maxed
+	if maxed:
+		return
+	var levels := st.upgrade_levels
+	var now := Business.garage_profit(st, cfg)
+	st.upgrade_levels = levels.duplicate()
+	st.upgrade_levels[upgrade_id] = Upgrades.level(st, upgrade_id) + 1
+	var gain := Business.garage_profit(st, cfg) - now
+	st.upgrade_levels = levels
+	if gain > 0.005:
+		profit_label.text = tr("UPG_PROFIT").format({"v": NumberFormat.money(gain), "m": ceili(Upgrades.next_cost(st, cfg, upgrade_id) / gain)})
+	else:
+		profit_label.visible = false
 
 
 ## Human-readable value of the stat this upgrade drives at `at_level`.

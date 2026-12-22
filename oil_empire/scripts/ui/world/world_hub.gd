@@ -18,16 +18,19 @@ const X_MAX := 160.0
 ## Camera presets: centre on the ground, ortho height, how far the finger may
 ## pan along the road from the centre.
 const VIEWS := {
-	"menu": {"pos": Vector3(-12, 0, -1.0), "size": 22.0, "pan": 6.0},
-	"home": {"pos": Vector3(-12.5, 0, -2.0), "size": 16.0, "pan": 14.0},
-	"intro": {"pos": Vector3(-13, 0, -0.5), "size": 21.0, "pan": 0.0},
+	"menu": {"pos": Vector3(-12, 0, -1.0), "size": 22.0, "pan": 6.0, "width": 26.0, "full_pos": Vector3(-12, 0, 1.0)},
+	"home": {"pos": Vector3(-12.5, 0, -2.0), "size": 16.0, "pan": 14.0, "width": 21.0, "full_pos": Vector3(-12.0, 0, 0.0)},
+	"intro": {"pos": Vector3(-13, 0, -0.5), "size": 21.0, "pan": 0.0, "width": 23.0, "full_pos": Vector3(-13, 0, 8.0)},
 	# The home view once the service area across the road is open.
-	"home_wide": {"pos": Vector3(-12.5, 0, 3.0), "size": 24.0, "pan": 24.0},
-	"home_full": {"pos": Vector3(-10.5, 0, 8.0), "size": 31.0, "pan": 24.0},
+	"home_wide": {"pos": Vector3(-12.5, 0, 3.0), "size": 24.0, "pan": 24.0, "width": 26.0, "full_pos": Vector3(-12.5, 0, 6.0)},
+	"home_full": {"pos": Vector3(-10.5, 0, 8.0), "size": 31.0, "pan": 24.0, "width": 31.0, "full_pos": Vector3(-10.5, 0, 9.0)},
 	"cafe": {"pos": Vector3(-13, 0, 15.5), "size": 13.0, "pan": 26.0},
-	"stations": {"pos": Vector3(-60, 0, -2.5), "size": 20.0, "pan": 22.0},
-	"industry": {"pos": Vector3(64, 0, -3.0), "size": 27.0, "pan": 36.0},
-	"company": {"pos": Vector3(10, 0, 0.0), "size": 58.0, "pan": 60.0},
+	"stations": {"pos": Vector3(-60, 0, -2.5), "size": 20.0, "pan": 22.0, "width": 34.0},
+	"industry": {"pos": Vector3(64, 0, -3.0), "size": 27.0, "pan": 36.0, "width": 40.0},
+	"refinery": {"pos": Vector3(80, 0, -3.0), "size": 20.0, "pan": 10.0, "width": 30.0},
+	"oilfield": {"pos": Vector3(42, 0, -3.0), "size": 18.0, "pan": 10.0, "width": 30.0},
+	"depot": {"pos": Vector3(15, 0, -2.0), "size": 16.0, "pan": 10.0, "width": 26.0},
+	"company": {"pos": Vector3(10, 0, 0.0), "size": 58.0, "pan": 60.0, "width": 60.0},
 }
 
 static var instance: WorldHub
@@ -136,6 +139,8 @@ func _apply_brand() -> void:
 
 ## Camera preset for a window; the home view widens as the business grows.
 static func view_of(id: String) -> Dictionary:
+	if ServiceLot.PLACES.has(id):  # one object of the service area
+		return {"pos": ServiceLot.PLACES[id], "size": 13.0, "pan": 0.0}
 	if id == "home" and GameManager.booted:
 		var st: GameState = GameManager.state
 		if Sites.level(st, "truckpark") > 0 or Sites.level(st, "hotel") > 0:

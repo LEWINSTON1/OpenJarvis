@@ -1,0 +1,18 @@
+{
+  "_comment": "Temporary bonuses bought with golden barrels, and the circle of daily gifts. 'cash' of a gift is a multiple of the next level's cash reward. Boosts run only while the game is open.",
+  "max_seconds": 3600,
+  "boosts": [
+    { "id": "sales", "icon": "cash", "stat": "revenue", "value": 0.5, "seconds": 600, "tokens": 1, "name_key": "BOOST_SALES", "desc_key": "BOOST_SALES_DESC" },
+    { "id": "crowd", "icon": "car", "stat": "demand", "value": 0.4, "seconds": 600, "tokens": 1, "name_key": "BOOST_CROWD", "desc_key": "BOOST_CROWD_DESC" },
+    { "id": "gusher", "icon": "pumpjack", "stat": "well_output", "value": 0.6, "seconds": 900, "tokens": 1, "feature": "oil", "name_key": "BOOST_GUSHER", "desc_key": "BOOST_GUSHER_DESC" }
+  ],
+  "gifts": [
+    { "cash": 0.5 },
+    { "xp": 25 },
+    { "boost": "crowd" },
+    { "cash": 1.0 },
+    { "boost": "sales" },
+    { "cash": 0.5, "xp": 40 },
+    { "cash": 1.0, "tokens": 2 }
+  ]
+}

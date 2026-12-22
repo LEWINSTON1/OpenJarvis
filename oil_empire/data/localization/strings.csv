@@ -320,7 +320,7 @@ NOTIFY_RESEARCH_STARTED,Research started: {name},Исследование нач
 NOTIFY_RESEARCH_DONE,Research complete: {name},Исследование завершено: {name}
 NOTIFY_RESEARCH_BUSY,Another project is already running,Уже идёт другое исследование
 NOTIFY_ALREADY_DONE,Already done,Уже готово
-LOG_TITLE,Fleet,Автопарк
+LOG_TITLE,History,История
 LOG_SUMMARY,Trucks: {n} of {max} · {cap} L each · trip {trip},Бензовозов: {n} из {max} · по {cap} л · рейс {trip}
 LOG_BUY_TRUCK,Buy a truck · {cost},Купить бензовоз · {cost}
 LOG_FLEET_FULL,Depot is full,Депо заполнено
@@ -1084,3 +1084,159 @@ COND_STAT_CITIES_LED,Cities where you lead,"Городов, где вы лиде
 COND_STAT_CITY_STATIONS,Stations in cities,АЗС в городах
 COND_STAT_COMPANIES_BOUGHT,Companies bought,Куплено компаний
 COND_STAT_RIVALS_BOUGHT,Rivals bought,Куплено конкурентов
+LOG_HEAD,The story of {name},История игрока {name}
+LOG_EMPTY,"Nothing yet. Levels, rewards and purchases will appear here.","Пока пусто. Здесь появятся уровни, награды и покупки."
+LOG_START,{name} took over the old garage,{name} принимает старый гараж
+LOG_TASK,Mission done: {name},Задание выполнено: {name}
+LOG_DAILY,Daily task done,Ежедневное задание выполнено
+LOG_WEEKLY,Weekly task done,Недельное задание выполнено
+LOG_STAGE,Stage {n} opened: {name},Открыт этап {n}: {name}
+LOG_LEVEL,Level {n}: {name},Уровень {n}: {name}
+LOG_STATION,Station opened: {name},Открыта заправка: {name}
+LOG_CITY,New city: {name},Новый город: {name}
+LOG_ACHIEVEMENT,Achievement: {name},Достижение: {name}
+LOG_RESEARCH,Research finished: {name},Исследование завершено: {name}
+LOG_CONTRACT,Delivery contract completed,Контракт на доставку выполнен
+LOG_PRESTIGE,Company sold. Legacy: +{n},Компания продана. Наследие: +{n}
+LOG_EVENT,Event: {name},Событие: {name}
+LOG_GIFT,"Daily gift, day {n}","Ежедневный подарок, день {n}"
+LOG_BOOST,Bonus started: {name},Включён бонус: {name}
+LOG_COMPANY,Company bought: {name},Куплена компания: {name}
+REWARD_XP,+{n} XP,+{n} опыта
+BOOST_SALES,Sales boom,Бум продаж
+BOOST_SALES_DESC,{v} to all sales for {m} min,{v} ко всем продажам на {m} мин
+BOOST_CROWD,Rush hour,Час пик
+BOOST_CROWD_DESC,{v} drivers and guests for {m} min,{v} водителей и гостей на {m} мин
+BOOST_GUSHER,Gusher,Фонтан нефти
+BOOST_GUSHER_DESC,{v} oil from your wells for {m} min,{v} нефти из скважин на {m} мин
+BOOST_TITLE,Temporary bonuses,Временные бонусы
+BOOST_HINT,"Paid with gold barrels from levels and tasks. They run only while the game is open; buying again adds time, up to an hour.","Оплачиваются золотыми бочками за уровни и задания. Работают, только пока игра открыта; повторная покупка добавляет время, до часа."
+BOOST_LEFT,Running: {t},Работает: {t}
+BONUS_TITLE,Gifts and bonuses,Подарки и бонусы
+GIFT_TITLE,Daily gift,Ежедневный подарок
+GIFT_HINT,One gift a day. A missed day loses nothing.,Один подарок в день. Пропущенный день не сбрасывает прогресс.
+GIFT_TAKE,Take the gift,Забрать подарок
+GIFT_TOMORROW,Next gift tomorrow,Следующий завтра
+GIFT_DAY,Day {n},День {n}
+GIFT_BOOST,Bonus,Бонус
+WELCOME_TO,WELCOME TO,ДОБРО ПОЖАЛОВАТЬ В
+WELCOME_START,Start the game,Начать игру
+WELCOME_NOTE,"A game name, not your real one. It stays on this device.","Игровое имя, не настоящее. Хранится только на этом устройстве."
+PROFILE_TITLE,Profile,Профиль
+PROFILE_EDIT,Edit profile,Изменить профиль
+PROFILE_SAVE,Save,Сохранить
+PROFILE_AVATAR,Choose your character,Выберите персонажа
+PROFILE_NAME_HINT,Your nickname,Ваш никнейм
+PROFILE_NO_NAME,Nickname,Никнейм
+PROFILE_NAME_OK,Good name!,Отличное имя!
+PROFILE_ERR_EMPTY,Enter a nickname: {min} to {max} characters.,Введите никнейм: от {min} до {max} символов.
+PROFILE_ERR_SHORT,Too short: at least {min} characters.,Слишком коротко: минимум {min} символа.
+PROFILE_ERR_LONG,Too long: at most {max} characters.,Слишком длинно: максимум {max} символов.
+PROFILE_ERR_CHARS,"Only letters, digits, space and _ - .","Только буквы, цифры, пробел и _ - ."
+PROFILE_ERR_LETTER,Add at least one letter.,Добавьте хотя бы одну букву.
+PROFILE_ERR_WAIT,The nickname can change again in {t}.,Сменить никнейм снова можно через {t}.
+PROFILE_RULES,"The avatar can change any time, the nickname once a day.","Аватар можно менять когда угодно, никнейм раз в сутки."
+PROFILE_MONEY,Money,Деньги
+PROFILE_BUSINESS,Business,Бизнес
+PROFILE_CAREER,Career,Карьера
+PSTAT_BALANCE,Balance,Баланс
+PSTAT_EARNED,Earned in total,Заработано всего
+PSTAT_WORTH,Company value,Стоимость компании
+PSTAT_TOKENS,Gold barrels,Золотые бочки
+PSTAT_ENTERPRISES,Enterprises,Предприятия
+PSTAT_STATIONS,Gas stations,Заправки
+PSTAT_CITIES,Cities,Города
+PSTAT_COMPANIES,Companies bought,Куплено компаний
+PSTAT_UPGRADES,Upgrades bought,Куплено улучшений
+PSTAT_ACHIEVEMENTS,Achievements,Достижения
+PSTAT_TASKS,Tasks done,Выполнено заданий
+PSTAT_SERVED,Customers served,Обслужено клиентов
+PSTAT_SOLD,Fuel sold,Продано топлива
+PSTAT_REPUTATION,Reputation,Репутация
+PSTAT_PLAYED,Time played,Время в игре
+PSTAT_SINCE,In business since,В деле с
+AVATAR_01_YOUNG_ENTREPRENEUR,Young entrepreneur,Молодой предприниматель
+AVATAR_02_BUSINESSMAN,Experienced businessman,Опытный бизнесмен
+AVATAR_03_OIL_ENGINEER,Oil engineer,Инженер-нефтяник
+AVATAR_04_NETWORK_DIRECTOR,Station network director,Директор сети заправок
+AVATAR_05_MECHANIC,Mechanic,Механик
+AVATAR_06_OIL_OWNER,Oil company owner,Владелец нефтяной компании
+AVATAR_07_WOMAN_ENTREPRENEUR,Businesswoman,Предпринимательница
+AVATAR_08_YOUNG_MANAGER,Young manager,Молодой менеджер
+AVATAR_09_CORPORATE_DIRECTOR,Corporate director,Корпоративный директор
+AVATAR_10_PLATFORM_WORKER,Oil platform worker,Рабочий нефтяной платформы
+AVATAR_11_FLEET_OWNER,Fleet owner,Владелец автопарка
+AVATAR_12_FINANCE_DIRECTOR,Finance director,Финансовый директор
+AVATAR_13_ENERGY_MAGNATE,Energy magnate,Энергетический магнат
+AVATAR_14_LOGISTICIAN,Professional logistician,Профессиональный логист
+AVATAR_15_CORPORATION_FOUNDER,Founder of a corporation,Основатель корпорации
+LVLS_TITLE,Level progression,Развитие уровня
+LVLS_BONUS,Bonus of your level: {v},Бонус вашего уровня: {v}
+LVLS_LEFT,{n} XP to go,осталось {n}
+LVLS_NEXT_TITLE,Next title: {name} (level {n}),Следующее звание: {name} (уровень {n})
+LVLS_HOW,How to earn experience,Как получать опыт
+LVLS_HOW_BODY,"Sell fuel and goods, serve customers, buy upgrades, finish tasks, open enterprises and complete contracts.","Продавайте топливо и товары, обслуживайте клиентов, покупайте улучшения, выполняйте задания и контракты, открывайте предприятия."
+LVLS_AHEAD,Coming levels,Следующие уровни
+LVL_UP_NEW_TITLE,New title: {name},Новое звание: {name}
+FIN_TITLE,Finance report,Финансовый отчёт
+FIN_PER_MIN,Profit now,Прибыль сейчас
+FIN_INCOME,Income after goods,Доход за вычетом товара
+FIN_COSTS,"Wages, upkeep, loans","Зарплаты, содержание, кредиты"
+FIN_HINT,"Average per minute at today's prices. Contracts, events and rewards come on top.","В среднем за минуту по текущим ценам. Контракты, события и награды идут сверху."
+FIN_BY_BUSINESS,By business,По направлениям
+FIN_TOTALS,Since the start,С начала игры
+FIN_DIVIDENDS,Dividends,Дивиденды
+FIN_SALARIES,Staff salaries,Зарплаты сотрудников
+FIN_LOANS,Loan payments,Платежи по кредитам
+FIN_T_GARAGE,Garage sales,Продажи гаража
+FIN_T_STATIONS,Station sales,Продажи заправок
+FIN_T_OIL,Oil and products,Нефть и продукты
+FIN_T_CONTRACTS,Contracts,Контракты
+FIN_T_CAFE,Cafe,Кафе
+FIN_T_SITES,Service area,Объекты у гаража
+FIN_T_CITIES,Cities,Города
+FIN_T_REWARDS,Task rewards,Награды за задания
+FIN_T_FUEL,Fuel purchases,Закупка топлива
+FIN_T_SUPPLIES,Cafe supplies,Продукты для кафе
+FIN_T_WAGES,Attendant's wage,Зарплата заправщика
+FIN_T_OPERATING,Upkeep,Содержание
+HOME_TAB_UPGRADES,Upgrades,Улучшения
+HOME_TAB_FUEL,Fuel,Топливо
+HOME_TAB_LOT,Territory,Территория
+HOME_TAB_BUSINESS,Business,Бизнес
+GOAL_TAKE,Take!,Забрать!
+STAGE_GO_NEXT,"GO TO THE NEXT STAGE
+{cost}","ПЕРЕЙТИ НА СЛЕДУЮЩИЙ ЭТАП
+{cost}"
+CUT_CONTINUE,Let's go!,Вперёд!
+CUT_STAGE_2,"{name}, look at this road! We can open real gas stations here. They work by themselves, day and night.","{name}, смотрите, какая трасса! Здесь можно открывать настоящие заправки. Они работают сами, днём и ночью."
+CUT_STAGE_3,"Oil, {name}! Buy the first field, drill a well, and we will sell our own crude.","Нефть, {name}! Купите первый участок, пробурите скважину, и будем продавать своё сырьё."
+CUT_STAGE_4,"Here we will build a refinery, {name}. Gasoline is worth far more than crude oil.","Здесь мы построим завод, {name}. Бензин стоит намного дороже сырой нефти."
+CUT_STAGE_5,"Our own trucks, {name}! They will carry fuel to our stations and to customers.","Свои бензовозы, {name}! Они повезут топливо на наши заправки и заказчикам."
+CUT_STAGE_6,"{name}, all of this is yours. An empire that began with one old garage!","{name}, всё это ваше. Империя, которая началась с одного старого гаража!"
+UNLOCK_TITLE,NEW ENTERPRISE!,НОВОЕ ПРЕДПРИЯТИЕ!
+UNLOCK_GO,Open,Перейти
+UNLOCK_LATER,Later,Позже
+UNLOCK_CITY,Your first enterprise in this city.,Ваше первое предприятие в этом городе.
+GUIDE_1,"{name}, let me show you the business. It takes a minute.","{name}, покажу, как тут всё устроено. Это займёт минуту."
+GUIDE_2,"No fuel, no sales. Open the Fuel page.","Нет топлива, нет продаж. Откройте раздел «Топливо»."
+GUIDE_3,Buy fuel. We sell it to drivers for more.,Купите топливо. Водителям мы продаём его дороже.
+GUIDE_4,Now the upgrades: they make us faster and richer.,Теперь улучшения: с ними мы быстрее и богаче.
+GUIDE_5,"Upgrade the pump. If you are short of money, wait for a few customers.","Улучшите колонку. Если не хватает денег, подождите пару клиентов."
+GUIDE_6,Great! Follow the goals and take the rewards. I will be near with advice.,Отлично! Выполняйте цели и забирайте награды. Я рядом и подскажу.
+GUIDE_SKIP,Skip,Пропустить
+UPG_LEVEL_OF,Lv. {level} / {max},Ур. {level} / {max}
+UPG_PROFIT,"+{v}/min profit, pays back in {m} min","+{v}/мин прибыли, окупится за {m} мин"
+UPG_NO_CASH,{left} short,Не хватает {left}
+NOTIFY_PROFILE,Profile saved: {name},Профиль сохранён: {name}
+SETTINGS_MASTER,Volume,Громкость
+SETTINGS_GUIDE,Repeat Mark's lesson,Повторить обучение
+SETTINGS_PRIVACY_POLICY,Privacy policy,Конфиденциальность
+PRIVACY_1_TITLE,Your progress stays with you,Прогресс остаётся у вас
+PRIVACY_1_BODY,"Nickname, avatar, progress and settings are stored only on your device. Android may include them in your own backup.","Никнейм, аватар, прогресс и настройки хранятся только на вашем устройстве. Android может добавить их в вашу резервную копию."
+PRIVACY_2_TITLE,Nothing is sent,Ничего не отправляется
+PRIVACY_2_BODY,"This version has no ads, no purchases and no account, and sends no data anywhere. The statistics setting only allows a log on this device.","В этой версии нет рекламы, покупок и учётной записи, данные никуда не отправляются. Настройка статистики разрешает только журнал на этом устройстве."
+PRIVACY_3_TITLE,Permissions,Разрешения
+PRIVACY_3_BODY,"The game asks only for vibration, and you can turn it off in Settings.","Игра использует только вибрацию, её можно выключить в настройках."
+PRIVACY_4_TITLE,Deleting data,Удаление данных
+PRIVACY_4_BODY,Uninstall the game or clear its data in the Android settings: everything is deleted.,Удалите игру или очистите её данные в настройках Android: всё будет стёрто.

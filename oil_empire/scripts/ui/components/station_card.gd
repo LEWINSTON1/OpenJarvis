@@ -26,7 +26,7 @@ func _init(station_index: int) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	col.add_child(head)
-	head.add_child(UIFx.icon_rect("station", 60))
+	head.add_child(UIFx.icon_tile("station", 72))
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL

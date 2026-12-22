@@ -1,13 +1,22 @@
 class_name GameScreen
 extends Control
-## Home screen of the business: HUD, isometric garage, fuel supply,
-## upgrades and statistics. All values come from GameManager.
+## Home: the player's own station fills the screen. Over it float the top
+## bar (portrait, level, money), a few round buttons, Mark's tip, the current
+## goal, and the dock. The dock opens a drawer with the pages Upgrades, Fuel,
+## Territory and Business; the world stays visible above it.
 
+const TABS: Array = [["upgrades", "upgrade", "HOME_TAB_UPGRADES"], ["fuel", "fuel", "HOME_TAB_FUEL"], ["lot", "build", "HOME_TAB_LOT"], ["business", "company", "HOME_TAB_BUSINESS"]]
+## Share of the screen the open drawer takes.
+const DRAWER := 0.5
+
+var name_label: Label
 var stage_label: Label
-var stage_name_label: Label
 var cash_counter: ResourceCounter
 var fuel_counter: ResourceCounter
 var income_counter: ResourceCounter
+var portrait: Portrait
+var profile_button: Button
+var settings_button: Button
 var world_view: WorldWindow
 var prices_label: Label
 var warning_label: Label
@@ -24,194 +33,402 @@ var pricing_card: PricingCard
 var home_card: HomeCard
 var event_card: EventCard
 var service_box: ServiceBox
-var level_label: Label
 var xp_bar: ProgressBar
-var xp_label: Label
 var clock_label: Label
 var clock_icon: TextureRect
+## tab id -> its button / its page
+var dock_buttons: Dictionary = {}
+var pages: Dictionary = {}
+var tab := ""
+var gift_button: Button
+var report_button: Button
+var event_button: Button
+var stage_button: Button
+var goal_chip: GoalChip
+var tip_button: Button
+var tip_label: Label
+var bottom: VBoxContainer
+var _drawer: PanelContainer
 var _scroll: TouchScroll
+var _boost_row: HBoxContainer
+var _badges: Dictionary = {}
+var _tip_target := ""
+var _tip_timer := 0.0
+var _tween: Tween
 
 
 func _init() -> void:
 	name = "GameScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var root := VBoxContainer.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("separation", 0)
-	add_child(root)
+	clip_contents = true
+	world_view = WorldWindow.full_screen("home")
+	add_child(world_view)
+	var touch := TouchArea.new()
+	touch.tapped.connect(_on_world_tapped)
+	touch.swiped.connect(func(up: bool) -> void:
+		if up and tab.is_empty():
+			open_tab("upgrades")
+		elif not up:
+			close_drawer())
+	add_child(touch)
+	add_child(_build_top())
+	add_child(_build_sides())
+	bottom = _build_bottom()
+	add_child(bottom)
 
-	var top := MarginContainer.new()
+
+# --- Top bar --------------------------------------------------------------------
+
+func _build_top() -> Control:
+	var plate := PanelContainer.new()
+	plate.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	var sb := UITheme._flat(UITheme.CARD_ALT, 0)
+	sb.corner_radius_bottom_left = 30
+	sb.corner_radius_bottom_right = 30
+	sb.border_color = UITheme.LINE
+	sb.border_width_bottom = 6
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 16
+	sb.expand_margin_top = 200
+	sb.shadow_color = Color(0.3, 0.2, 0.05, 0.18)
+	sb.shadow_size = 10
+	plate.add_theme_stylebox_override("panel", sb)
+	var col := UIKit.vbox(plate, 8)
+	var row := UIKit.hbox(col, 12)
+	profile_button = UIFx.button("", "GhostButton")
+	profile_button.flat = true
+	profile_button.custom_minimum_size = Vector2(104, 104)
+	profile_button.pressed.connect(func() -> void: UINav.open(ProfileSheet.new()))
+	portrait = Portrait.of_player(104)
+	portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	profile_button.add_child(portrait)
+	row.add_child(profile_button)
+	var texts := UIKit.vbox(row, 3)
+	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_label = UIFx.label("", "SectionLabel")
+	stage_label = UIFx.label("", "CaptionLabel")
+	for l in [name_label, stage_label]:
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		texts.add_child(l)
+	xp_bar = UIKit.bar(texts, 14)
+	var fill := UITheme._flat(Color("#8B5CF6"), 7)
+	fill.border_width_bottom = 3
+	fill.border_color = Color("#6D3FD8")
+	xp_bar.add_theme_stylebox_override("fill", fill)
+	var clock := UIKit.vbox(row, 0)
+	clock.size_flags_horizontal = Control.SIZE_SHRINK_END
+	clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	clock_icon = UIFx.icon_rect("w_sunny", 46)
+	clock.add_child(clock_icon)
+	clock_label = UIFx.label("", "CaptionLabel")
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	clock.add_child(clock_label)
+	settings_button = _round("settings", func() -> void: UINav.go("settings"), 76)
+	row.add_child(settings_button)
+	var pills := UIKit.hbox(col, 8)
+	cash_counter = ResourceCounter.new("cash", "HUD_CASH", false, UITheme.TINT_CASH)
+	fuel_counter = ResourceCounter.new("fuel", "HUD_FUEL", true, UITheme.TINT_FUEL)
+	income_counter = ResourceCounter.new("income", "HUD_INCOME", false, UITheme.TINT_INCOME)
+	cash_counter.size_flags_stretch_ratio = 1.15
+	for c in [cash_counter, fuel_counter, income_counter]:
+		pills.add_child(c)
+	return plate
+
+
+static func _round(icon: String, action: Callable, px: float = 84.0) -> Button:
+	var b := UIFx.button("", "RoundButton")
+	b.icon = UIFx.icon(icon)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(px, px)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(action)
+	return b
+
+
+# --- Round buttons beside the scene -----------------------------------------------
+
+func _build_sides() -> Control:
+	var box := MarginContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	box.offset_top = 236
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side in ["left", "right"]:
-		top.add_theme_constant_override("margin_" + side, 22)
-	top.add_theme_constant_override("margin_top", 18)
-	root.add_child(top)
-	var top_col := VBoxContainer.new()
-	top_col.add_theme_constant_override("separation", 12)
-	top.add_child(top_col)
-	top_col.add_child(_build_header())
+		box.add_theme_constant_override("margin_" + side, 14)
+	var row := UIKit.hbox(box, 0)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var left := UIKit.vbox(row, 8)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	warning_label = UIFx.label("HUD_TANK_EMPTY", "WarningLabel")
+	var sb := UITheme._flat(UITheme.CARD, 20)
+	sb.set_content_margin_all(12)
+	sb.border_color = UITheme.DANGER
+	sb.set_border_width_all(2)
+	warning_label.add_theme_stylebox_override("normal", sb)
+	warning_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	left.add_child(warning_label)
+	_boost_row = UIKit.hbox(left, 8)
+	_boost_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var right := UIKit.vbox(row, 12)
+	right.size_flags_horizontal = Control.SIZE_SHRINK_END
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gift_button = _round("gift", func() -> void: UINav.open(BonusSheet.new()))
+	report_button = _round("report", func() -> void: UINav.open(FinanceSheet.new()))
+	event_button = _round("event", _on_event_button)
+	for b in [gift_button, report_button, event_button]:
+		right.add_child(b)
+	_badges["gift"] = _badge(gift_button)
+	return box
 
-	var hud := HBoxContainer.new()
-	hud.add_theme_constant_override("separation", 10)
-	top_col.add_child(hud)
-	cash_counter = ResourceCounter.new("cash", "HUD_CASH")
-	fuel_counter = ResourceCounter.new("fuel", "HUD_FUEL", true)
-	income_counter = ResourceCounter.new("income", "HUD_INCOME")
-	var tints := [UITheme.TINT_CASH, UITheme.TINT_FUEL, UITheme.TINT_INCOME]
-	for i in 3:
-		var c: Control = [cash_counter, fuel_counter, income_counter][i]
-		c.theme_type_variation = "PanelContainer"
-		var sb := UITheme._card(tints[i], 14)
-		sb.border_color = (tints[i] as Color).darkened(0.12)
-		c.add_theme_stylebox_override("panel", sb)
-		hud.add_child(c)
-	warning_label = UIFx.label("HUD_TANK_EMPTY", "WarningLabel", true)
-	warning_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top_col.add_child(warning_label)
 
-	# Everything under the HUD scrolls, the garage scene included, so a
-	# swipe anywhere on the screen moves it and the cards get the room.
-	var scroll := TouchScroll.new()
-	_scroll = scroll
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	var body := VBoxContainer.new()
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 0)
-	scroll.add_child(body)
-	world_view = WorldWindow.new("home")
-	world_view.custom_minimum_size = Vector2(0, 470)
-	body.add_child(world_view)
+func _on_event_button() -> void:
+	if Events.pending(GameManager.state).is_empty():
+		open_tab("business")
+		show_node(event_card)
+	else:
+		UINav.open(EventDialog.new())
+
+
+static func _badge(b: Control) -> Label:
+	var l := Label.new()
+	l.theme_type_variation = "BadgeLabel"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(34, 34)
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	l.position = Vector2(-26, -8)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false
+	b.add_child(l)
+	return l
+
+
+# --- Bottom: tip, goal, dock and drawer --------------------------------------------
+
+func _build_bottom() -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	col.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pad := MarginContainer.new()
-	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side in ["left", "right"]:
-		pad.add_theme_constant_override("margin_" + side, 22)
-	pad.add_theme_constant_override("margin_top", 6)
-	pad.add_theme_constant_override("margin_bottom", 26)
-	body.add_child(pad)
-	content = VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 14)
-	pad.add_child(content)
-	event_card = EventCard.new()
-	content.add_child(event_card)
-	home_card = HomeCard.new()
-	content.add_child(home_card)
-	goal_card = MissionCard.new("", true)
-	content.add_child(goal_card)
-	stage_card = StageCard.new()
-	content.add_child(stage_card)
-	_build_fuel_card()
-	pricing_card = PricingCard.new()
-	content.add_child(pricing_card)
-	content.add_child(UIFx.label("UPGRADES_TITLE", "SectionLabel"))
+		pad.add_theme_constant_override("margin_" + side, 14)
+	pad.add_theme_constant_override("margin_bottom", 10)
+	col.add_child(pad)
+	var over := UIKit.vbox(pad, 10)
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Mark's tip: his portrait with a speech bubble.
+	tip_button = UIFx.button("", "RoundButton")
+	tip_button.custom_minimum_size = Vector2(0, 100)
+	tip_button.pressed.connect(func() -> void:
+		if not _tip_target.is_empty():
+			UINav.go(_tip_target)
+		else:
+			open_tab("business"))
+	var th := HBoxContainer.new()
+	th.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	th.add_theme_constant_override("separation", 12)
+	th.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tip_button.add_child(th)
+	th.add_child(Avatar.new(0, "manager", 78))
+	tip_label = UIKit.text(th, "", "CaptionLabel")
+	tip_label.add_theme_color_override("font_color", UITheme.INK)
+	tip_label.max_lines_visible = 3
+	tip_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tip_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	over.add_child(tip_button)
+	goal_chip = GoalChip.new()
+	over.add_child(goal_chip)
+	stage_button = UIKit.button(over, "STAGE_GO_NEXT", func() -> void: GameManager.unlock_next_stage(), "AccentButton", 92)
+	stage_button.icon = UIFx.icon("level")
+	stage_button.expand_icon = true
+	stage_button.add_theme_constant_override("icon_max_width", 48)
+
+	var dock_pad := MarginContainer.new()
+	dock_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		dock_pad.add_theme_constant_override("margin_" + side, 10)
+	dock_pad.add_theme_constant_override("margin_bottom", 8)
+	col.add_child(dock_pad)
+	var dock := UIKit.hbox(dock_pad, 8)
+	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for t in TABS:
+		var b := UIFx.button(t[2], "DockButton")
+		b.icon = UIFx.icon(t[1])
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.add_theme_constant_override("icon_max_width", 50)
+		b.custom_minimum_size = Vector2(0, 108)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		var id: String = t[0]
+		b.pressed.connect(func() -> void:
+			if tab == id:
+				close_drawer()
+			else:
+				open_tab(id))
+		dock.add_child(b)
+		dock_buttons[id] = b
+		_badges[id] = _badge(b)
+
+	_drawer = PanelContainer.new()
+	_drawer.clip_contents = true
+	_drawer.visible = false
+	var sb := UITheme._flat(UITheme.BG, 0)
+	sb.corner_radius_top_left = 28
+	sb.corner_radius_top_right = 28
+	sb.border_color = UITheme.LINE
+	sb.border_width_top = 4
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 14
+	_drawer.add_theme_stylebox_override("panel", sb)
+	col.add_child(_drawer)
+	_scroll = TouchScroll.new()
+	_drawer.add_child(_scroll)
+	content = UIKit.vbox(_scroll, 14)
+	for t in TABS:
+		pages[t[0]] = UIKit.vbox(content, 14)
+		pages[t[0]].visible = false
+	_fill_pages()
+	return col
+
+
+func _fill_pages() -> void:
 	for def in GameManager.config.upgrades:
 		var card := UpgradeCard.new(str(def["id"]), UpgradeCard.icon_for(def))
 		upgrade_cards.append(card)
-		content.add_child(card)
+		pages["upgrades"].add_child(card)
+	_build_fuel_card()
+	pricing_card = PricingCard.new()
+	pages["fuel"].add_child(pricing_card)
 	service_box = ServiceBox.new()
-	content.add_child(service_box)
+	pages["lot"].add_child(service_box)
+	event_card = EventCard.new()
+	pages["business"].add_child(event_card)
+	stage_card = StageCard.new()
+	pages["business"].add_child(stage_card)
+	goal_card = MissionCard.new("", true)
+	pages["business"].add_child(goal_card)
+	home_card = HomeCard.new()
+	pages["business"].add_child(home_card)
 	_build_stats_card()
+	for p in pages.values():
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(0, 10)
+		p.add_child(gap)
 
 
-## Level badge, business stage, experience bar and the game's clock.
-func _build_header() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	var badge := PanelContainer.new()
-	badge.custom_minimum_size = Vector2(76, 76)
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var sb := UITheme._flat(UITheme.ACCENT, 38)
-	sb.border_color = UITheme.ACCENT_DARK
-	sb.set_border_width_all(4)
-	badge.add_theme_stylebox_override("panel", sb)
-	level_label = UIFx.label("1", "TitleLabel")
-	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	level_label.add_theme_color_override("font_color", Color.WHITE)
-	badge.add_child(level_label)
-	row.add_child(badge)
-	var col := UIKit.vbox(row, 2)
-	stage_name_label = UIFx.label("", "SectionLabel")
-	stage_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	col.add_child(stage_name_label)
-	stage_label = UIFx.label("", "CaptionLabel")
-	stage_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	col.add_child(stage_label)
-	xp_bar = UIKit.bar(col, 12)
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 0)
-	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(right)
-	var line := UIKit.hbox(right, 6)
-	line.alignment = BoxContainer.ALIGNMENT_END
-	clock_icon = UIFx.icon_rect("w_sunny", 38)
-	line.add_child(clock_icon)
-	clock_label = UIFx.label("", "SectionLabel")
-	line.add_child(clock_label)
-	xp_label = UIFx.label("", "CaptionLabel")
-	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(xp_label)
-	return row
+func open_tab(id: String) -> void:
+	var opening := tab.is_empty()
+	tab = id
+	for t in pages:
+		pages[t].visible = t == id
+		dock_buttons[t].theme_type_variation = "DockButtonActive" if t == id else "DockButton"
+	_scroll.scroll_vertical = 0
+	_drawer.visible = true
+	bottom.get_child(0).visible = false
+	# Keep in sight what the page is about: the garage, or the lot across the road.
+	world_view.covered = DRAWER * (0.95 if id == "lot" else 0.4)
+	if opening:
+		_slide(_drawer_height())
+	refresh()
 
 
-## Scrolls so that `node` (inside the content) is at the top.
+func close_drawer() -> void:
+	if tab.is_empty():
+		return
+	tab = ""
+	for t in dock_buttons:
+		dock_buttons[t].theme_type_variation = "DockButton"
+	world_view.covered = 0.0
+	_slide(0.0)
+
+
+func is_drawer_open() -> bool:
+	return not tab.is_empty()
+
+
+func _drawer_height() -> float:
+	return floorf(maxf(size.y, 600.0) * DRAWER)
+
+
+func _slide(h: float) -> void:
+	if _tween:
+		_tween.kill()
+	if h > 0.0 and not is_visible_in_tree():
+		_drawer.custom_minimum_size.y = h
+		return
+	_tween = create_tween()
+	_tween.tween_property(_drawer, "custom_minimum_size:y", h, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if h <= 0.0:
+		_tween.tween_callback(func() -> void:
+			_drawer.visible = false
+			for t in pages:
+				pages[t].visible = false
+			bottom.get_child(0).visible = true)
+
+
+## Opens the page `node` is on and scrolls to it.
 func show_node(node: Control) -> void:
+	for t in pages:
+		if pages[t].is_ancestor_of(node):
+			open_tab(t)
 	await get_tree().process_frame
-	if is_instance_valid(node):
-		_scroll.scroll_vertical = int(node.global_position.y - _scroll.global_position.y + _scroll.scroll_vertical)
+	await get_tree().process_frame
+	if is_instance_valid(node) and node.is_visible_in_tree():
+		_scroll.scroll_vertical = int(node.global_position.y - content.global_position.y)
 
 
-func _refresh_header() -> void:
-	var cfg: GameConfig = GameManager.config
-	var st: GameState = GameManager.state
-	var lv := Player.level(st)
-	level_label.text = str(lv)
-	stage_name_label.text = tr(Player.title_key(cfg, lv))
-	stage_label.text = "%s: %s" % [tr("STAGE_LABEL").format({"n": st.stage}), tr(str(cfg.get_stage(st.stage).get("name_key", "")))]
-	var p := Player.progress(st, cfg)
-	xp_bar.value = p["ratio"]
-	xp_label.text = tr("LVL_MAX") if lv >= Player.max_level(cfg) else tr("LVL_XP").format({"cur": NumberFormat.compact(p["current"]), "need": NumberFormat.compact(p["needed"])})
-	var t := Clockwork.now(st)
-	clock_label.text = Clockwork.time_text(cfg, t)
-	clock_icon.texture = UIFx.icon(WorldSky.icon(cfg, t))
+func _on_world_tapped(at: Vector2) -> void:
+	var id := world_view.marker_at(at)
+	match id:
+		"":
+			close_drawer()
+		"tank":
+			open_tab("fuel")
+		"pump":
+			open_tab("upgrades")
+		"cafe":
+			if Cafe.level(GameManager.state) > 0:
+				UINav.go("cafe")
+			else:
+				show_node(service_box)
+		_:
+			show_node(service_box)
 
+
+# --- Cards ----------------------------------------------------------------------
 
 func _build_fuel_card() -> void:
-	var card := PanelContainer.new()
-	content.add_child(card)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	card.add_child(col)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 12)
-	col.add_child(head)
-	head.add_child(UIFx.icon_rect("fuel", 40))
-	head.add_child(UIFx.label("FUEL_SUPPLY_TITLE", "SectionLabel"))
-	prices_label = UIFx.label("", "CaptionLabel", true)
-	col.add_child(prices_label)
+	var col := UIKit.card(pages["fuel"])
+	var h := UIKit.head(col, "tank", "FUEL_SUPPLY_TITLE", " ")
+	prices_label = h["caption"]
 	attendant_label = UIFx.label("", "CaptionLabel", true)
 	attendant_label.add_theme_color_override("font_color", UITheme.SUCCESS)
 	col.add_child(attendant_label)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	col.add_child(row)
+	var row := UIKit.hbox(col)
 	buy_batch_button = UIFx.button("", "AccentButton")
-	buy_batch_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buy_batch_button.custom_minimum_size = Vector2(0, 88)
 	buy_batch_button.pressed.connect(func() -> void: GameManager.buy_fuel_batch())
-	row.add_child(buy_batch_button)
 	fill_button = UIFx.button("")
-	fill_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fill_button.custom_minimum_size = Vector2(0, 88)
 	fill_button.pressed.connect(func() -> void: GameManager.fill_tank())
-	row.add_child(fill_button)
+	for b in [buy_batch_button, fill_button]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 92)
+		row.add_child(b)
 
 
 func _build_stats_card() -> void:
-	content.add_child(UIFx.label("STATS_TITLE", "SectionLabel"))
+	pages["business"].add_child(UIFx.label("STATS_TITLE", "SectionLabel"))
 	var card := PanelContainer.new()
-	content.add_child(card)
+	pages["business"].add_child(card)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 16)
@@ -219,52 +436,164 @@ func _build_stats_card() -> void:
 	card.add_child(grid)
 	for key in ["STATS_SERVED", "STATS_LOST", "STATS_SOLD", "STATS_WAGES", "STATS_OPERATING", "STATS_PROFIT",
 			"STATS_CRUDE_STOCK", "STATS_CRUDE_PRODUCED"]:
-		var name_label := UIFx.label(key, "CaptionLabel", true)
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(name_label)
+		var n := UIFx.label(key, "CaptionLabel", true)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(n)
 		var value := UIFx.label("", "SectionLabel")
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(value)
 		stat_values[key] = value
-		stat_names[key] = name_label
+		stat_names[key] = n
 
+
+# --- Values ---------------------------------------------------------------------
 
 func _ready() -> void:
 	GameManager.resources_changed.connect(refresh)
 	GameManager.game_started.connect(refresh)
+	GameManager.profile_changed.connect(refresh)
+	GameManager.boosts_changed.connect(refresh)
+	GameManager.stage_unlocked.connect(func(_n: int) -> void: refresh())
+	resized.connect(func() -> void:
+		if is_drawer_open():
+			_drawer.custom_minimum_size.y = _drawer_height())
 	refresh()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_tip_timer = 0.0
 		refresh()
+
+
+func _process(delta: float) -> void:
+	_tip_timer -= delta
+	if _tip_timer <= 0.0 and is_visible_in_tree() and GameManager.booted:
+		_tip_timer = 1.0
+		_refresh_tip()
+	if stage_button.visible:
+		stage_button.pivot_offset = stage_button.size * 0.5
+		stage_button.scale = Vector2.ONE * (1.0 + 0.018 * sin(Time.get_ticks_msec() / 180.0))
+
+
+func _refresh_tip() -> void:
+	var t := Advisor.tip(GameManager.state, GameManager.config)
+	var params: Dictionary = t["params"].duplicate()
+	for k in params:
+		if params[k] is String:
+			params[k] = tr(params[k])
+	var text := tr(t["key"]).format(params)
+	if tip_label.text != text:
+		tip_label.text = text
+		UIFx.pop(tip_button, 0.03)
+	_tip_target = t["target"]
 
 
 func refresh() -> void:
 	var cfg: GameConfig = GameManager.config
 	var st: GameState = GameManager.state
+	var lv := Player.level(st)
+	var p := Player.progress(st, cfg)
+	name_label.text = Profile.name_of(st) if not Profile.name_of(st).is_empty() else tr(Player.title_key(cfg, lv))
+	stage_label.text = "%s: %s" % [tr("STAGE_LABEL").format({"n": st.stage}), tr(str(cfg.get_stage(st.stage).get("name_key", "")))]
+	portrait.set_level(lv, p["ratio"])
+	portrait.follow_player()
+	if is_visible_in_tree() and p["ratio"] > xp_bar.value + 0.001:
+		create_tween().tween_property(xp_bar, "value", p["ratio"], 0.4)
+	else:
+		xp_bar.value = p["ratio"]
+	var now := Clockwork.now(st)
+	clock_label.text = Clockwork.time_text(cfg, now)
+	clock_icon.texture = UIFx.icon(WorldSky.icon(cfg, now))
 	var capacity: float = GameManager.tank_capacity()
-	_refresh_header()
-	cash_counter.set_value(NumberFormat.money(st.cash), st.cash)
+	cash_counter.set_money(st.cash)
 	fuel_counter.set_value(tr("UNIT_LITERS").format({"value": NumberFormat.compact(st.fuel_l)}))
 	var ratio := st.fuel_l / maxf(capacity, 1.0)
 	fuel_counter.set_progress(ratio, ratio < 0.15)
 	income_counter.set_value(NumberFormat.money_short(GameManager.income_per_minute()))
 	warning_label.visible = st.fuel_l < 1.0
+	_refresh_fuel(cfg, st)
+	_refresh_stats(cfg, st)
+	_refresh_overlays(cfg, st, ratio)
+
+
+func _refresh_overlays(cfg: GameConfig, st: GameState, fuel_ratio: float) -> void:
+	stage_button.visible = Progression.check_unlock(st, cfg) == Progression.R_OK
+	if stage_button.visible:
+		stage_button.text = tr("STAGE_GO_NEXT").format({"cost": NumberFormat.money_short(float(Progression.next_stage(st, cfg).get("cost", 0.0)))})
+	goal_chip.refresh()
+	_badges["gift"].visible = GameManager.can_take_gift()
+	_badges["gift"].text = "!"
+	gift_button.visible = GameManager.booted
+	event_button.visible = not Events.pending(st).is_empty() or not Events.active(st).is_empty()
+	var ready_upgrades := 0
+	for def in cfg.upgrades:
+		ready_upgrades += int(Upgrades.check(st, cfg, def["id"]) == Upgrades.R_OK)
+	_badge_number("upgrades", ready_upgrades)
+	var sites := []
+	if Cafe.check_upgrade(st, cfg) == Cafe.R_OK:
+		sites.append("cafe")
+	for s in Sites.all(cfg):
+		if Sites.check_upgrade(st, cfg, s["id"]) == Sites.R_OK:
+			sites.append(s["id"])
+	_badge_number("lot", sites.size())
+	_badge_number("business", int(stage_button.visible))
+	_badges["fuel"].visible = fuel_ratio < 0.15 and not Staff.is_hired(st, cfg)
+	_badges["fuel"].text = "!"
+	# Pins over the world: only what can be done right now.
+	var pins: Array[Dictionary] = []
+	if fuel_ratio < 0.15:
+		pins.append({"id": "tank", "pos": GarageLot.TANK_AT + Vector3(0, 5.5, 0), "icon": "fuel", "alert": true})
+	if Upgrades.check(st, cfg, "dispenser_speed") == Upgrades.R_OK:
+		pins.append({"id": "pump", "pos": GarageLot.ISLAND + Vector3(0, 5.5, 0), "icon": "upgrade"})
+	elif st.fuel_l >= 1.0:
+		pins.append({"id": "pump", "pos": GarageLot.ISLAND + Vector3(0, 5.5, 0), "icon": "upgrade", "show": false})
+	if Cafe.level(st) > 0 or "cafe" in sites:
+		pins.append({"id": "cafe", "pos": ServiceLot.CAFE_AT + Vector3(0, 5.5, 0), "icon": "cafe", "show": "cafe" in sites})
+	for s in Sites.all(cfg):
+		if Sites.level(st, s["id"]) > 0 or s["id"] in sites:
+			pins.append({"id": s["id"], "pos": ServiceLot.PLACES[s["id"]] + Vector3(0, 5.5, 0), "icon": s["icon"], "show": s["id"] in sites})
+	world_view.markers = pins
+	# Running boosts with their time.
+	var active: Dictionary = st.boosts["active"]
+	if _boost_row.get_child_count() != active.size():
+		UIKit.clear(_boost_row)
+		for id in active:
+			var pill := ResourceCounter.new(Boosts.get_def(cfg, id).get("icon", "boost"), "")
+			pill.set_meta("boost", id)
+			pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			pill.value_label.clip_text = false
+			_boost_row.add_child(pill)
+	for pill in _boost_row.get_children():
+		pill.set_value(BonusSheet.clock_text(Boosts.left(st, pill.get_meta("boost"))))
+
+
+func _badge_number(id: String, n: int) -> void:
+	_badges[id].visible = n > 0
+	_badges[id].text = str(n)
+
+
+func _refresh_fuel(cfg: GameConfig, st: GameState) -> void:
 	prices_label.text = tr("FUEL_PRICES").format({
 		"buy": NumberFormat.money(cfg.num("wholesale_price_per_l")),
 		"sell": NumberFormat.money(Economy.retail_price(cfg)),
 	})
 	var batch := cfg.num("buy_batch_l")
-	var batch_cost := batch * cfg.num("wholesale_price_per_l")
 	buy_batch_button.text = "%s\n%s" % [
 		tr("BTN_BUY_FUEL").format({"liters": tr("UNIT_LITERS").format({"value": NumberFormat.compact(batch)})}),
-		NumberFormat.money(batch_cost)]
+		NumberFormat.money(batch * cfg.num("wholesale_price_per_l"))]
 	var free := floorf(Economy.free_tank_space(st, cfg) + Economy.EPS)
 	var buyable := Economy.max_buyable_fuel(st, cfg)
 	buy_batch_button.disabled = buyable < 1.0
 	fill_button.text = "%s\n%s" % [tr("BTN_FILL_TANK"), NumberFormat.money(Economy.fill_tank_cost(st, cfg))]
 	fill_button.disabled = free < 1.0 or buyable < 1.0
+	pricing_card.visible = Progression.has_feature(st, cfg, "pricing")
+	attendant_label.visible = Staff.is_hired(st, cfg)
+	attendant_label.text = tr("ATTENDANT_STATUS").format({
+		"cur": "%d%%" % roundi(cfg.sub("employee", "restock_below_ratio") * 100.0)})
+
+
+func _refresh_stats(cfg: GameConfig, st: GameState) -> void:
 	stat_values["STATS_SERVED"].text = NumberFormat.compact(st.stat("customers_served"))
 	stat_values["STATS_LOST"].text = NumberFormat.compact(st.stat("customers_lost"))
 	stat_values["STATS_SOLD"].text = tr("UNIT_LITERS").format({"value": NumberFormat.compact(st.stat("liters_sold"))})
@@ -279,7 +608,3 @@ func refresh() -> void:
 	if oil:
 		stat_values["STATS_CRUDE_STOCK"].text = tr("UNIT_BBL").format({"value": NumberFormat.compact(st.industry["crude_bbl"])})
 		stat_values["STATS_CRUDE_PRODUCED"].text = tr("UNIT_BBL").format({"value": NumberFormat.compact(st.stat("crude_produced"))})
-	pricing_card.visible = Progression.has_feature(st, cfg, "pricing")
-	attendant_label.visible = Staff.is_hired(st, cfg)
-	attendant_label.text = tr("ATTENDANT_STATUS").format({
-		"cur": "%d%%" % roundi(cfg.sub("employee", "restock_below_ratio") * 100.0)})

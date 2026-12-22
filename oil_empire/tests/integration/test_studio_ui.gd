@@ -1,0 +1,220 @@
+extends TestCase
+## 1.1 screens with real buttons: profile, guide, stage cutscene, gifts,
+## unlock banner, upgrade statuses, screen sizes.
+
+const DIR := "user://test_saves_studio"
+var _orig: Array
+var main: Control
+var phone: SubViewport
+
+
+func before_each() -> void:
+	_orig = [SaveManager.save_dir, GameManager.state, GameManager.booted, GameManager.running]
+	SaveManager.save_dir = DIR
+	_wipe()
+	GameManager.booted = false
+	GameManager.running = false
+	phone = SubViewport.new()
+	phone.size = Vector2i(720, 1280)
+	host.add_child(phone)
+	main = load("res://scenes/main.tscn").instantiate()
+	phone.add_child(main)
+	await wait_frames(2)
+	main.menu.continue_button.pressed.emit()
+	GameManager.running = false
+	await wait_frames(2)
+
+
+func after_each() -> void:
+	phone.queue_free()
+	await wait_frames(1)
+	_wipe()
+	SaveManager.save_dir = _orig[0]
+	GameManager.state = _orig[1]
+	GameManager.booted = _orig[2]
+	GameManager.running = _orig[3]
+
+
+func _wipe() -> void:
+	var d := DirAccess.open(DIR)
+	if d:
+		for f in d.get_files():
+			d.remove(f)
+		DirAccess.remove_absolute(DIR)
+
+
+func _start() -> void:
+	veteran(main)
+	main._waiting.clear()
+	while main.top_dialog():
+		main.top_dialog().free()
+	await wait_frames(1)
+
+
+func test_guide_follows_what_the_player_does() -> void:
+	veteran(main, 1)
+	GameManager.state.player["seen_features"] = []
+	main._waiting.clear()
+	while main.top_dialog():
+		main.top_dialog().free()
+	await wait_frames(3)
+	var g: GuideOverlay = main.guide
+	assert_true(is_instance_valid(g), "the lesson starts by itself")
+	var home: GameScreen = main.game_screen
+	GameManager.state.cash = 500.0
+	g._ok.pressed.emit()
+	assert_eq(g.step, 1)
+	home.dock_buttons["fuel"].pressed.emit()
+	await wait_frames(2)
+	assert_eq(g.step, 2, "opened Fuel")
+	await wait_frames(3)
+	assert_eq(g.step, 2, "waits until fuel is bought")
+	home.buy_batch_button.pressed.emit()
+	await wait_frames(2)
+	assert_eq(g.step, 3)
+	home.dock_buttons["upgrades"].pressed.emit()
+	await wait_frames(2)
+	home.upgrade_cards[0].buy_button.pressed.emit()
+	await wait_frames(2)
+	assert_eq(g.step, 5)
+	g._ok.pressed.emit()
+	await wait_frames(2)
+	assert_true("guide" in GameManager.state.player["seen_features"])
+	assert_false(is_instance_valid(main.guide))
+	main.show_screen(main.SCREEN_MENU)
+	main.show_screen(main.SCREEN_HOME)
+	await wait_frames(3)
+	assert_false(is_instance_valid(main.guide), "only once")
+	GameManager.restart_guide()
+	await wait_frames(3)
+	assert_true(is_instance_valid(main.guide), "and again when asked for")
+	main.guide.skip_button.pressed.emit()
+	await wait_frames(2)
+	assert_false(is_instance_valid(main.guide))
+
+
+func test_edit_profile_from_the_portrait() -> void:
+	await _start()
+	main.game_screen.profile_button.pressed.emit()
+	await wait_frames(2)
+	assert_true(main.top_dialog() is ProfileSheet)
+	main.top_dialog().close()
+	await wait_frames(2)
+	main.open_dialog(ProfileEditSheet.new())
+	await wait_frames(2)
+	var e := main.top_dialog() as ProfileEditSheet
+	e.editor.name_field.text = "Baron"
+	e.editor.name_field.text_changed.emit("Baron")
+	e.editor.pick("05_mechanic")
+	e.save_button.pressed.emit()
+	await wait_frames(2)
+	assert_eq(main.game_screen.name_label.text, "Baron", "Home shows it at once")
+	var saved := JSON.stringify(SaveManager.load_game())
+	assert_true(saved.contains("05_mechanic") and saved.contains("Baron"), "written to the save")
+
+
+func test_stage_journey() -> void:
+	await _start()
+	GameManager.state.cash = 1e6
+	GameManager.state.player["best_stage"] = 1
+	var tokens := int(GameManager.state.player["tokens"])
+	GameManager.state.add_stat("lifetime_revenue", 1e5)
+	GameManager.state.upgrade_levels["dispenser_speed"] = 6
+	GameManager.resources_changed.emit()
+	assert_eq(Progression.check_unlock(GameManager.state, GameManager.config), Progression.R_OK)
+	assert_true(main.game_screen.stage_button.visible, "the big button is there")
+	main.game_screen.stage_button.pressed.emit()
+	await wait_frames(2)
+	assert_eq(GameManager.state.stage, 2)
+	assert_gt(int(GameManager.state.player["tokens"]), tokens, "the reward was paid")
+	var cut := main.top_dialog() as StageCutscene
+	assert_true(cut != null, "the journey plays")
+	cut.skip()
+	cut.continue_button.pressed.emit()
+	await wait_frames(2)
+	assert_eq(main.current, main.SCREEN_STATIONS, "and ends at the new place")
+
+
+func test_gift_and_boost_buttons() -> void:
+	await _start()
+	main.game_screen.gift_button.pressed.emit()
+	await wait_frames(2)
+	var s := main.top_dialog() as BonusSheet
+	assert_true(s != null)
+	var n := int(GameManager.state.boosts["gift_n"])
+	s.gift_button.pressed.emit()
+	await wait_frames(3)
+	assert_eq(int(GameManager.state.boosts["gift_n"]), n + 1)
+	assert_true(s.gift_button.disabled, "one a day")
+
+
+func test_first_cafe_is_announced() -> void:
+	await _start()
+	GameManager.state.stage = 2
+	GameManager.state.cash = 1e6
+	GameManager.running = true
+	GameManager.upgrade_cafe()
+	await wait_frames(2)
+	GameManager.running = false
+	assert_true(is_instance_valid(UnlockBanner.current), "banner")
+	UnlockBanner.current.go_button.pressed.emit()
+	await wait_frames(3)
+	assert_true(main.top_dialog() is Sheet, "Go opens the cafe")
+
+
+func test_upgrade_card_statuses() -> void:
+	await _start()
+	var st: GameState = GameManager.state
+	var card: UpgradeCard = main.game_screen.upgrade_cards[0]
+	st.player["level"] = 1
+	st.cash = 0.0
+	GameManager.resources_changed.emit()
+	assert_eq(card.status, "no_cash")
+	st.cash = 1e6
+	GameManager.resources_changed.emit()
+	assert_eq(card.status, "can_buy")
+	assert_true(card.profit_label.visible, "shows what it earns")
+	st.upgrade_levels["dispenser_speed"] = int(GameManager.config.get_upgrade("dispenser_speed")["max_level"])
+	GameManager.resources_changed.emit()
+	assert_eq(card.status, "max")
+	assert_true(card.buy_button.disabled)
+	var found := {}
+	for c in main.game_screen.upgrade_cards:
+		found[c.status] = true
+	assert_true(found.keys().any(func(k: String) -> bool: return k.begins_with("locked")), "some are locked at level 1: %s" % [found.keys()])
+
+
+func test_screen_sizes() -> void:
+	await _start()
+	for size in [Vector2i(720, 1280), Vector2i(720, 1600), Vector2i(960, 1280)]:
+		phone.size = size
+		for lang in ["en", "ru"]:
+			LocalizationManager.set_language(lang)
+			for scr in [main.SCREEN_HOME, main.SCREEN_MISSIONS, main.SCREEN_SETTINGS]:
+				main.show_screen(scr)
+				await wait_frames(2)
+				assert_le(main.get_combined_minimum_size().x, 720.0, "%s %s" % [scr, lang])
+				assert_le(main.nav_bar.get_global_rect().end.y, size.y + 1.0, "tabs on screen %s" % size)
+			main.show_screen(main.SCREEN_HOME)
+			for t in GameScreen.TABS:
+				main.game_screen.open_tab(t[0])
+				await wait_frames(2)
+				assert_le(main.game_screen.bottom.get_combined_minimum_size().x, 720.0, "%s %s" % [t[0], lang])
+			main.game_screen.close_drawer()
+	LocalizationManager.set_language("en")
+
+
+func test_new_sheets_fit_a_phone() -> void:
+	await _start()
+	Profile.log_event(GameManager.state, 1000, "star", "LOG_LEVEL", {"n": 2, "name": "@MENU_PLAY"}, {"cash": 50.0, "xp": 5})
+	for lang in ["en", "ru"]:
+		LocalizationManager.set_language(lang)
+		for make: Callable in [func() -> Control: return ProfileSheet.new(), func() -> Control: return ProfileEditSheet.new(), func() -> Control: return LevelSheet.new(),
+				func() -> Control: return FinanceSheet.new(), func() -> Control: return HistorySheet.new(), func() -> Control: return BonusSheet.new(), func() -> Control: return PrivacySheet.new()]:
+			var d: Sheet = make.call()
+			main.open_dialog(d)
+			await wait_frames(2)
+			assert_le(d._panel.get_combined_minimum_size().x, 720.0, "%s %s" % [d.title_label.text, lang])
+			d.close()
+			await wait_frames(1)
+	LocalizationManager.set_language("en")

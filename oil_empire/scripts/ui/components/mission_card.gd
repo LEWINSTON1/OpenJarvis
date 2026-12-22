@@ -31,7 +31,7 @@ func _init(id: String = "", follow: bool = false, card_kind: String = KIND_MISSI
 	add_child(row)
 	if icon_name.is_empty():
 		icon_name = "calendar" if card_kind == KIND_DAILY else "missions"
-	row.add_child(UIFx.icon_rect(icon_name, 52))
+	row.add_child(UIFx.icon_tile(icon_name, 64))
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 4)

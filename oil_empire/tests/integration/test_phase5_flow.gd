@@ -175,7 +175,7 @@ func test_all_tabs_fit_the_screen_in_both_languages() -> void:
 		var visible_tabs := 0
 		for key in main.nav_buttons:
 			visible_tabs += 1 if main.nav_buttons[key].visible else 0
-		assert_eq(visible_tabs, 7, "Home, Stations, Map, Industry, Company, Missions, Settings")
+		assert_eq(visible_tabs, 6, "Home, Stations, Map, Industry, Company, Missions (Settings: the gear)")
 		assert_le(main.nav_bar.get_combined_minimum_size().x, 720.0, "nav bar fits a 720 px screen (%s)" % lang)
 		# Labels must fit without being cut: measure them unclipped.
 		for key in main.nav_buttons:

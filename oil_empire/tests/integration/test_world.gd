@@ -229,9 +229,13 @@ func test_sideways_swipe_pans_the_world_not_the_screen() -> void:
 		await wait_frames(1)
 	assert_true(window.camera.global_position.x > cam_before.x + 1.0, "dragging left moves the view along the road")
 	assert_eq(scroll.scroll_vertical, 0, "the screen did not scroll")
-	# A vertical swipe on the picture still scrolls the screen.
+	assert_false(main.game_screen.is_drawer_open())
+	# A swipe up on the picture pulls the drawer out, a swipe down puts it back.
 	await _vertical(at, -300.0)
-	assert_true(scroll.scroll_vertical > 100, "vertical swipe on the picture scrolls")
+	assert_true(main.game_screen.is_drawer_open(), "a swipe up opens the drawer")
+	await wait_frames(30)
+	await _vertical(Vector2(at.x, 330), 120.0)
+	assert_false(main.game_screen.is_drawer_open(), "a swipe down closes it")
 
 
 func _vertical(from: Vector2, dy: float) -> void:

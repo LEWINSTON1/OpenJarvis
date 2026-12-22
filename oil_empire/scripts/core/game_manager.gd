@@ -46,6 +46,15 @@ signal world_changed
 ## What the rival companies did: [{key, company, city, n}].
 signal company_news(news: Array[Dictionary])
 signal city_opened(city_id: String)
+## Nickname or avatar changed.
+signal profile_changed
+signal guide_requested
+## A reward was paid: {cash, xp, tokens, boost?}. For the animation.
+signal reward_given(reward: Dictionary)
+## A line was added to the journal (see Profile.log_event).
+signal journal_added(entry: Dictionary)
+## A temporary bonus started or ended.
+signal boosts_changed
 ## Emitted after time away was credited (see OfflineProgress.compute).
 ## `show` is false for short gaps (e.g. a few seconds in the background).
 signal offline_report(result: Dictionary, show: bool)
@@ -93,6 +102,7 @@ func _ready() -> void:
 		for e in config.errors:
 			push_error("GameConfig: " + e)
 	state = GameState.new_game(config)
+	_keep_journal()
 
 
 func has_save() -> bool:
@@ -128,7 +138,11 @@ func continue_game() -> void:
 ## Starts over. The previous save is archived first, never silently lost.
 func start_new_game() -> void:
 	SaveManager.archive_current("before-new-game")
+	# The nickname and picture are offered again on the welcome screen.
+	var known := state.profile
 	state = GameState.new_game(config)
+	state.profile["name"] = known["name"]
+	state.profile["avatar"] = known["avatar"]
 	OfflineProgress.mark_active(state, clock.call())
 	_begin()
 	_periodic_checks()
@@ -286,9 +300,12 @@ func _business_tick(dt: float) -> void:
 	var sky := Clockwork.advance(state, config, dt)
 	var happened := Events.step(state, config, dt)
 	var news := Companies.advance(state, config, dt)
+	var ended := Boosts.step(state, dt)
 	refresh_modifiers()  # reputation, staff, weather and events move them
 	if sky:
 		world_changed.emit()
+	if not ended.is_empty():
+		boosts_changed.emit()
 	for ev in happened:
 		event_changed.emit(ev["type"], ev["id"])
 	if not news.is_empty():
@@ -368,6 +385,7 @@ func claim_mission(mission_id: String) -> bool:
 	if Missions.current(state, config).is_empty():
 		AnalyticsManager.track("tutorial_complete")
 	mission_claimed.emit(mission_id, r["cash"])
+	_rewarded("trophy", "LOG_TASK", {"name": "@" + str(Missions.get_def(config, mission_id)["title_key"])}, _with_cash(Missions.get_def(config, mission_id)["reward"], r["cash"]))
 	resources_changed.emit()
 	save_now()
 	return true
@@ -382,6 +400,7 @@ func claim_daily(mission_id: String) -> bool:
 		return false
 	AnalyticsManager.track("daily_mission_claimed", {"mission": mission_id})
 	daily_claimed.emit(mission_id, r["cash"])
+	_rewarded("calendar", "LOG_WEEKLY" if mission_id.begins_with("w_") else "LOG_DAILY", {}, _with_cash(Daily.template(config, mission_id), r["cash"]))
 	resources_changed.emit()
 	save_now()
 	return true
@@ -395,7 +414,9 @@ func unlock_next_stage() -> bool:
 		action_failed.emit(r["reason"])
 		return false
 	AnalyticsManager.track("stage_unlocked", {"stage": r["stage"]})
+	last_stage_reward = r["reward"]
 	stage_unlocked.emit(r["stage"])
+	_rewarded("station", "LOG_STAGE", {"n": r["stage"], "name": "@" + str(config.get_stage(r["stage"])["name_key"])}, r["reward"])
 	_periodic_checks()
 	resources_changed.emit()
 	save_now()
@@ -516,6 +537,107 @@ func _empire_action(r: Dictionary, what: String) -> bool:
 	resources_changed.emit()
 	save_now()
 	return true
+
+
+## What the last opened stage paid ({} after a prestige).
+var last_stage_reward: Dictionary = {}
+
+
+static func _with_cash(reward: Dictionary, cash: float) -> Dictionary:
+	return {"cash": cash, "xp": float(reward.get("xp", 0.0)), "tokens": int(reward.get("tokens", 0))}
+
+
+func log_event(icon: String, key: String, params: Dictionary = {}, reward: Dictionary = {}) -> void:
+	Profile.log_event(state, clock.call(), icon, key, params, reward)
+	journal_added.emit(state.profile["journal"][-1])
+
+
+func _rewarded(icon: String, key: String, params: Dictionary, reward: Dictionary) -> void:
+	log_event(icon, key, params, reward)
+	if not reward.is_empty():
+		reward_given.emit(reward)
+
+
+## Things worth remembering that have a signal of their own.
+func _keep_journal() -> void:
+	level_up.connect(func(r: Dictionary) -> void:
+		log_event("level", "LOG_LEVEL", {"n": int(r["to"]), "name": "@" + Player.title_key(config, int(r["to"]))}, {"cash": r["cash"], "tokens": r["tokens"]}))
+	station_bought.connect(func(i: int) -> void: log_event("station", "LOG_STATION", {"name": "@" + str(Stations.type_def(config, state.stations[i]).get("name_key", ""))}))
+	city_opened.connect(func(id: String) -> void: log_event("map", "LOG_CITY", {"name": "@" + str(Cities.get_def(config, id)["name_key"])}))
+	achievements_unlocked.connect(func(ids: Array[String]) -> void:
+		for id in ids:
+			log_event("trophy", "LOG_ACHIEVEMENT", {"name": "@" + str(config.get_achievement(id).get("title_key", ""))}))
+	research_completed.connect(func(id: String) -> void: log_event("research", "LOG_RESEARCH", {"name": "@" + str(config.get_research(id).get("name_key", ""))}))
+	contract_event.connect(func(type: String, _id: String) -> void:
+		if type == "contract_done":
+			log_event("contract", "LOG_CONTRACT"))
+	prestige_done.connect(func(points: int) -> void: log_event("star", "LOG_PRESTIGE", {"n": points}))
+	event_changed.connect(func(type: String, id: String) -> void:
+		if type in ["started", "decided"]:
+			log_event("event", "LOG_EVENT", {"name": "@EVENT_" + id.to_upper()}))
+
+
+## Local calendar day, safe against turning the clock back.
+func today() -> int:
+	return Daily.day_number(maxi(state.max_seen_unix, state.last_active_unix), tz_bias_min)
+
+
+## Stores nickname and avatar; returns Profile.R_OK or the reason.
+func set_profile(raw_name: String, avatar: String) -> String:
+	var first: bool = not state.profile["done"]
+	var reason := Profile.set_identity(state, raw_name, avatar, clock.call())
+	if reason != Profile.R_OK:
+		return reason
+	if first:
+		log_event("star", "LOG_START", {"name": state.profile["name"]})
+	profile_changed.emit()
+	save_now()
+	return reason
+
+
+func can_take_gift() -> bool:
+	return booted and Boosts.can_take_gift(state, config, today())
+
+
+func take_gift() -> Dictionary:
+	if not booted:
+		return {"ok": false}
+	var r := Boosts.take_gift(state, config, today())
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return r
+	refresh_modifiers()
+	_rewarded("gift", "LOG_GIFT", {"n": r["day"]}, r)
+	boosts_changed.emit()
+	_periodic_checks()
+	resources_changed.emit()
+	save_now()
+	return r
+
+
+func buy_boost(id: String) -> bool:
+	if not booted:
+		return false
+	if not _empire_action(Boosts.buy(state, config, id), "boost"):
+		return false
+	log_event("boost", "LOG_BOOST", {"name": "@" + str(Boosts.get_def(config, id)["name_key"])})
+	boosts_changed.emit()
+	return true
+
+
+## The player closed or finished the first steps with Mark.
+func finish_guide() -> void:
+	if not "guide" in state.player["seen_features"]:
+		state.player["seen_features"].append("guide")
+		AnalyticsManager.track("guide_done")
+		save_now()
+
+
+## Shows Mark's first steps once more (Settings).
+func restart_guide() -> void:
+	if booted:
+		state.player["seen_features"].erase("guide")
+		guide_requested.emit()
 
 
 func finish_intro() -> void:
@@ -672,6 +794,7 @@ func answer_offer(yes: bool) -> bool:
 func _bought(id: String) -> void:
 	AnalyticsManager.track("company_bought", {"company": id})
 	market_changed.emit("prices")
+	log_event("handshake", "LOG_COMPANY", {"name": "@" + str(Companies.get_def(config, id).get("name_key", ""))})
 
 
 func repay_loan(id: String) -> bool:

@@ -20,7 +20,7 @@ const EXTRA_FILES := {
 	"res://data/missions/weekly.json": ["weekly", ""],
 }
 ## Systems of version 1.0: data/empire/<name>.json, read with emp(name).
-const EMPIRE_FILES: Array[String] = ["levels", "perks", "staff", "cafe", "sites", "cities", "world", "events", "companies", "brand"]
+const EMPIRE_FILES: Array[String] = ["levels", "perks", "staff", "cafe", "sites", "cities", "world", "events", "companies", "brand", "boosts"]
 ## Modifier stats that bonuses may change (see mod() and Bonuses).
 const MOD_STATS: Array[String] = [
 	"station_traffic", "station_price", "well_output", "refinery_capacity", "truck_speed",

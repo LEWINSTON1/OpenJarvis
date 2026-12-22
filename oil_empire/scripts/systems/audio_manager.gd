@@ -14,6 +14,9 @@ const SOUNDS := {
 	"pop": "res://assets/audio/sfx_pop.wav",
 	"horn": "res://assets/audio/sfx_horn.wav",
 	"ding": "res://assets/audio/sfx_ding.wav",
+	"whoosh": "res://assets/audio/sfx_whoosh.wav",
+	"level": "res://assets/audio/sfx_level.wav",
+	"unlock": "res://assets/audio/sfx_unlock.wav",
 }
 const MUSIC := "res://assets/audio/music_main.wav"
 const AMBIENT := "res://assets/audio/ambient_road.wav"
@@ -52,7 +55,7 @@ static func linear_to_db_volume(v: float) -> float:
 
 
 func apply_volumes() -> void:
-	for bus in [["Music", "music_volume"], ["SFX", "sfx_volume"]]:
+	for bus in [["Master", "master_volume"], ["Music", "music_volume"], ["SFX", "sfx_volume"]]:
 		var idx := AudioServer.get_bus_index(bus[0])
 		var v := float(Settings.get_value(bus[1]))
 		AudioServer.set_bus_volume_db(idx, linear_to_db_volume(v))
@@ -105,5 +108,5 @@ func _ensure_bus(bus_name: String) -> void:
 
 
 func _on_setting_changed(key: String) -> void:
-	if key in ["music_volume", "sfx_volume"]:
+	if key in ["master_volume", "music_volume", "sfx_volume"]:
 		apply_volumes()

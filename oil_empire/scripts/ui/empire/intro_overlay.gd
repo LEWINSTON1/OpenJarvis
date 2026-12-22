@@ -20,16 +20,13 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_to_group(TouchScroll.MODAL_GROUP)
-	var bg := ColorRect.new()
-	bg.color = UITheme.BG
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	add_child(WorldWindow.full_screen("intro"))
 	var col := UIKit.vbox(self, 0)
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var view := WorldWindow.new("intro")
-	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(view)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(gap)
 	var pad := MarginContainer.new()
 	for side in ["left", "right", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 22)
@@ -56,7 +53,7 @@ func _ready() -> void:
 
 func _show() -> void:
 	var list := _more if _telling_more else _pages
-	speech.text = list[_page]
+	speech.text = tr(list[_page]).format({"name": Profile.name_of(GameManager.state)})
 	speech.visible_ratio = 0.0
 	create_tween().tween_property(speech, "visible_ratio", 1.0, tr(list[_page]).length() * 0.012)
 	var last := _page == list.size() - 1

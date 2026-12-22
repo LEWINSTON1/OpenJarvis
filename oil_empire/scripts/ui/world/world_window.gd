@@ -16,6 +16,17 @@ var viewport: SubViewport
 var camera: Camera3D
 var overlay: Control
 var pan := 0.0
+## Full-screen windows: the view keeps its width ("width" of the preset)
+## whatever the height, and has no fade at the bottom.
+var full := false
+## Part of the height covered from below by a panel; the picture slides up so
+## its centre stays visible.
+var covered := 0.0
+var _covered_now := 0.0
+## Icons floating over places of the world: {id, pos, icon, alert}. A tap on
+## one (or on its place) is reported with `picked`.
+var markers: Array[Dictionary] = []
+signal picked(id: String)
 ## The camera glides when its preset changes (a new building widens home).
 var _view_size := 0.0
 var _view_pos := Vector3.ZERO
@@ -78,6 +89,31 @@ func _on_quality(high: bool) -> void:
 	viewport.msaa_3d = Viewport.MSAA_4X if high else Viewport.MSAA_DISABLED
 
 
+## A window that fills the screen behind the interface.
+static func full_screen(view: String, drift: bool = false) -> WorldWindow:
+	var w := WorldWindow.new(view, drift)
+	w.full = true
+	w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	w.camera.keep_aspect = Camera3D.KEEP_WIDTH
+	return w
+
+
+## The marker (or marked place) under a point of this window, or "".
+func marker_at(p: Vector2) -> String:
+	var best := ""
+	var best_d := 80.0
+	for m in markers:
+		var d := minf(p.distance_to(_on_screen(m["pos"]) - Vector2(0, 20)), p.distance_to(_on_screen(m["pos"] * Vector3(1, 0.3, 1))))
+		if d < best_d:
+			best_d = d
+			best = m["id"]
+	return best
+
+
+func _on_screen(p3: Vector3) -> Vector2:
+	return camera.unproject_position(p3) * (size.y / maxf(viewport.size.y, 1.0))
+
+
 func set_view(view: String) -> void:
 	view_id = view
 	pan = 0.0
@@ -87,7 +123,10 @@ func set_view(view: String) -> void:
 
 
 func view() -> Dictionary:
-	return WorldHub.view_of(view_id)
+	var v := WorldHub.view_of(view_id)
+	if not full:
+		return v
+	return {"pos": v.get("full_pos", v["pos"]), "size": v.get("width", v["size"] * 1.5), "pan": v["pan"]}
 
 
 func _place_camera() -> void:
@@ -97,6 +136,7 @@ func _place_camera() -> void:
 		_view_size = v["size"]
 		_view_pos = v["pos"]
 	camera.size = _view_size
+	camera.v_offset = -_covered_now * 0.5 * (_view_size * size.y / maxf(size.x, 1.0) if full else _view_size)
 	if is_inside_tree() and camera.is_inside_tree():
 		camera.look_at_from_position(focus + CAM_OFFSET, focus, Vector3.UP)
 	else:
@@ -117,6 +157,7 @@ func _process(delta: float) -> void:
 		_view_pos = _view_pos.lerp(v["pos"], g)
 	if _drift:
 		_pan_target = sin(_time * 0.12) * limit
+	_covered_now = lerpf(_covered_now, covered, clampf(delta * 8.0, 0.0, 1.0))
 	pan = lerpf(pan, clampf(_pan_target, -limit, limit), clampf(delta * 10.0, 0.0, 1.0))
 	_place_camera()
 	overlay.queue_redraw()
@@ -151,7 +192,7 @@ func _input(event: InputEvent) -> void:
 				return
 			_panning = true
 		# Dragging right moves the world right (the camera goes left).
-		var world_per_px := camera.size / maxf(size.y, 1.0)
+		var world_per_px := camera.size / maxf(size.x if full else size.y, 1.0)
 		_pan_target = _press_pan - d.x * world_per_px * 1.1
 		get_viewport().set_input_as_handled()
 
@@ -177,9 +218,10 @@ func _draw_overlay() -> void:
 	var bottom := size.y
 	if WorldHub.instance and WorldHub.instance.sky:
 		_draw_weather(WorldHub.instance.sky)
-	var clear := Color(UITheme.BG, 0.0)
-	overlay.draw_polygon(PackedVector2Array([Vector2(0, bottom - FADE_PX), Vector2(size.x, bottom - FADE_PX), Vector2(size.x, bottom), Vector2(0, bottom)]),
-		PackedColorArray([clear, clear, UITheme.BG, UITheme.BG]))
+	if not full:
+		var clear := Color(UITheme.BG, 0.0)
+		overlay.draw_polygon(PackedVector2Array([Vector2(0, bottom - FADE_PX), Vector2(size.x, bottom - FADE_PX), Vector2(size.x, bottom), Vector2(0, bottom)]),
+			PackedColorArray([clear, clear, UITheme.BG, UITheme.BG]))
 	var hub := WorldHub.instance
 	if hub == null or camera == null or not camera.is_inside_tree():
 		return
@@ -187,6 +229,7 @@ func _draw_overlay() -> void:
 	var fs := UITheme.FS_LABEL
 	var scale_k := size.y / maxf(viewport.size.y, 1.0)
 	_draw_gauges(hub, scale_k)
+	_draw_markers()
 	for f in hub.floaters:
 		var p3: Vector3 = f["pos"]
 		if camera.is_position_behind(p3):
@@ -203,6 +246,23 @@ func _draw_overlay() -> void:
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now).x
 		overlay.draw_string_outline(font, p - Vector2(w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, 8, Color(1, 1, 1, c.a))
 		overlay.draw_string(font, p - Vector2(w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_now, c)
+
+
+## Bobbing pins: what can be improved or needs attention right here.
+func _draw_markers() -> void:
+	for i in markers.size():
+		var m := markers[i]
+		if not m.get("show", true):
+			continue
+		var p := _on_screen(m["pos"]) + Vector2(0, sin(_time * 3.2 + i) * 6.0 - 24.0)
+		if not Rect2(Vector2.ZERO, size).grow(30).has_point(p):
+			continue
+		var c := UITheme.DANGER if m.get("alert", false) else UITheme.SUCCESS
+		overlay.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, 20), p + Vector2(9, 20), p + Vector2(0, 34)]), c)
+		overlay.draw_circle(p + Vector2(0, 3), 28, Color(0.1, 0.1, 0.2, 0.18), true, -1.0, true)
+		overlay.draw_circle(p, 27, c, true, -1.0, true)
+		overlay.draw_circle(p, 22, Color.WHITE, true, -1.0, true)
+		overlay.draw_texture_rect(UIFx.icon(m["icon"]), Rect2(p - Vector2(16, 16), Vector2(32, 32)), false)
 
 
 # --- Refuelling bubbles ---------------------------------------------------------

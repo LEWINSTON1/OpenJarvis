@@ -42,7 +42,19 @@ static func unlock_next(state: GameState, cfg: GameConfig) -> Dictionary:
 		return {"ok": false, "reason": reason, "stage": state.stage}
 	Economy.spend(state, float(next_stage(state, cfg).get("cost", 0.0)))
 	state.stage += 1
-	return {"ok": true, "reason": R_OK, "stage": state.stage}
+	var reward := stage_reward(cfg, state.stage)
+	# After a prestige the stages open again, but pay only the first time.
+	if state.stage > int(state.player["best_stage"]):
+		Missions.pay_extras(state, reward)
+		state.player["best_stage"] = state.stage
+	else:
+		reward = {}
+	return {"ok": true, "reason": R_OK, "stage": state.stage, "reward": reward}
+
+
+## XP and golden barrels for opening stage n the first time.
+static func stage_reward(cfg: GameConfig, n: int) -> Dictionary:
+	return cfg.get_stage(n).get("reward", {})
 
 
 ## Clamps a loaded stage to the stages that exist.

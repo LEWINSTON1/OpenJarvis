@@ -34,8 +34,14 @@ static func fade_in(node: CanvasItem, duration: float = 0.2) -> void:
 	node.create_tween().tween_property(node, "modulate:a", 1.0, duration)
 
 
+static var _icons: Dictionary = {}
+
+
+## Icons stay loaded: many are drawn by hand every frame.
 static func icon(name: String) -> Texture2D:
-	return load(ICONS_DIR + name + ".svg") as Texture2D
+	if not _icons.has(name):
+		_icons[name] = load(ICONS_DIR + name + ".svg") as Texture2D
+	return _icons[name]
 
 
 static func icon_rect(name: String, px: int) -> TextureRect:
@@ -46,6 +52,11 @@ static func icon_rect(name: String, px: int) -> TextureRect:
 	r.custom_minimum_size = Vector2(px, px)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
+
+
+## An icon on a coloured, slightly raised tile: the look of every card.
+static func icon_tile(name: String, px: int) -> IconTile:
+	return IconTile.new(name, px)
 
 
 static func label(text: String, variation: String = "", wrap: bool = false) -> Label:

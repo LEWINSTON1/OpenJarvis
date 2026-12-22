@@ -122,8 +122,22 @@ func _page(id: String) -> LiveBox:
 
 func test_story_once_and_buying_the_business() -> void:
 	await wait_frames(2)
+	var hello := main.top_dialog() as WelcomeOverlay
+	assert_true(hello != null, "the player makes a profile first")
+	assert_true(hello.start_button.disabled, "a nickname is required")
+	hello.editor.name_field.text = "Ab"
+	hello.editor.name_field.text_changed.emit("Ab")
+	assert_true(hello.start_button.disabled, "too short")
+	hello.editor.name_field.text = "Нефтяник 7"
+	hello.editor.name_field.text_changed.emit("Нефтяник 7")
+	hello.editor.pick("13_energy_magnate")
+	assert_false(hello.start_button.disabled)
+	hello.start_button.pressed.emit()
+	await wait_frames(3)
+	assert_eq(GameManager.state.profile["name"], "Нефтяник 7")
+	assert_eq(GameManager.state.profile["avatar"], "13_energy_magnate")
 	var intro := main.top_dialog() as IntroOverlay
-	assert_true(intro != null, "the story opens the game")
+	assert_true(intro != null, "then the story")
 	assert_false(intro.more_button.visible)
 	intro.buy_button.pressed.emit()
 	intro.buy_button.pressed.emit()
@@ -223,7 +237,9 @@ func test_every_page_fits_the_width_in_both_languages() -> void:
 func test_cafe_from_the_home_card_to_the_menu() -> void:
 	await _rich()
 	var box: ServiceBox = main.game_screen.service_box
-	await wait_frames(2)
+	main.show_screen(main.SCREEN_HOME)
+	main.game_screen.open_tab("lot")
+	await wait_frames(3)
 	assert_false(box.cafe_button.disabled)
 	box.cafe_button.pressed.emit()
 	await wait_frames(3)
@@ -251,6 +267,9 @@ func test_sites_appear_in_the_world_and_earn() -> void:
 	GameManager.upgrade_cafe()
 	await wait_frames(3)
 	var box: ServiceBox = main.game_screen.service_box
+	main.show_screen(main.SCREEN_HOME)
+	main.game_screen.open_tab("lot")
+	await wait_frames(3)
 	for s in Sites.all(GameManager.config):
 		assert_true(box.site_buttons.has(s["id"]), s["id"])
 		box.site_buttons[s["id"]]["upgrade"].pressed.emit()
@@ -392,14 +411,14 @@ func test_scroll_inside_a_sheet_works() -> void:
 
 func test_settings_speed_and_about() -> void:
 	await _rich()
-	main.nav_buttons["settings"].pressed.emit()
+	main.game_screen.settings_button.pressed.emit()
 	await wait_frames(2)
 	main.settings_screen.speed_buttons[2].pressed.emit()
 	assert_almost(Clockwork.speed(GameManager.state, GameManager.config), 2.0)
 	main.settings_screen.about_button.pressed.emit()
 	await wait_frames(1)
 	var d := main.top_dialog() as InfoDialog
-	assert_true(d != null and d.title_label.text == "PETROLEUM EMPIRE" and d.body_label.text.contains("Version 1.0.0"), "about")
+	assert_true(d != null and d.title_label.text == "PETROLEUM EMPIRE" and d.body_label.text.contains("Version 1.1.0"), "about")
 
 
 func test_offline_window_lists_the_business() -> void:

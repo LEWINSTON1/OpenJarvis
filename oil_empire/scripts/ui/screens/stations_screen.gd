@@ -37,7 +37,6 @@ func _init() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 14)
 	pad.add_child(col)
-	col.add_child(UIFx.label("STATIONS_TITLE", "TitleLabel"))
 	summary_label = UIFx.label("", "CaptionLabel", true)
 	col.add_child(summary_label)
 	list = VBoxContainer.new()
@@ -53,7 +52,7 @@ func _build_buy_card(t: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	card.add_child(row)
-	row.add_child(UIFx.icon_rect("station", 56))
+	row.add_child(UIFx.icon_tile("station", 68))
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_theme_constant_override("separation", 2)

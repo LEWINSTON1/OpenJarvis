@@ -67,10 +67,12 @@ func test_buy_fuel_and_upgrade_buttons_change_state() -> void:
 	var fuel_before: float = GameManager.state.fuel_l
 	var expected := minf(GameManager.config.num("buy_batch_l"), GameManager.tank_capacity() - fuel_before)
 	assert_true(expected >= 1.0, "test needs free tank space")
+	gs.dock_buttons["fuel"].pressed.emit()
 	_press(gs.buy_batch_button)
 	assert_almost(GameManager.state.fuel_l, fuel_before + expected, 0.001, "bought up to free space")
 	var card: UpgradeCard = gs.upgrade_cards[0]
 	assert_eq(card.upgrade_id, "dispenser_speed")
+	gs.dock_buttons["upgrades"].pressed.emit()
 	_press(card.buy_button)
 	assert_eq(Upgrades.level(GameManager.state, "dispenser_speed"), 1)
 	assert_true(SaveManager.has_save(), "upgrade triggers a save")
@@ -96,7 +98,7 @@ func test_language_switch_updates_ui_live() -> void:
 	var gs: GameScreen = main.game_screen
 	await wait_frames(1)
 	var en_text: String = gs.upgrade_cards[0].name_label.text
-	main.nav_buttons["settings"].pressed.emit()
+	main.game_screen.settings_button.pressed.emit()
 	assert_eq(main.current, "settings")
 	_press(main.settings_screen.lang_buttons["ru"])
 	await wait_frames(2)
@@ -111,7 +113,7 @@ func test_reset_requires_confirmation() -> void:
 	_press(main.menu.continue_button)
 	GameManager.running = false
 	GameManager.state.cash = 5000.0
-	main.nav_buttons["settings"].pressed.emit()
+	main.game_screen.settings_button.pressed.emit()
 	_press(main.settings_screen.reset_button)
 	var dialog: ConfirmDialog = null
 	for c in main.get_children():

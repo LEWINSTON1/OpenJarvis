@@ -62,6 +62,10 @@ func wait_frames(n: int) -> void:
 		await host.get_tree().process_frame
 
 
+func wait_seconds(s: float) -> void:
+	await host.get_tree().create_timer(s).timeout
+
+
 static func _is_num(v: Variant) -> bool:
 	return v is int or v is float
 
@@ -72,6 +76,9 @@ static func _is_num(v: Variant) -> bool:
 func veteran(main: Control = null, level: int = 25) -> void:
 	var st: GameState = GameManager.state
 	st.player["intro_done"] = true
+	st.profile["done"] = true
+	st.profile["name"] = "Tester"
+	st.player["seen_features"] = ["guide"]
 	st.player["level"] = level
 	st.player["bonus_xp"] = Player.xp_for(GameManager.config, level)
 	GameManager.refresh_modifiers()

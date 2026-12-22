@@ -68,7 +68,7 @@ func _build_fleet() -> PanelContainer:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	col.add_child(head)
-	head.add_child(UIFx.icon_rect("truck", 60))
+	head.add_child(UIFx.icon_tile("truck", 72))
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -115,7 +115,7 @@ func _build_contracts() -> PanelContainer:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	col.add_child(head)
-	head.add_child(UIFx.icon_rect("contract", 52))
+	head.add_child(UIFx.icon_tile("contract", 64))
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL

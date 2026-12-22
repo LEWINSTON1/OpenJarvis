@@ -49,7 +49,7 @@ func build() -> void:
 		count.text = str(Business.enterprise_count(s, GameManager.config))
 		rep.text = "%d / 100" % roundi(Brand.reputation(s))
 		tasks.text = _tasks_text())
-	UIKit.button(col, "ROAD_OPEN", func() -> void: UINav.open(RoadmapSheet.new()), "GhostButton", 60)
+	UIKit.button(col, "LVLS_TITLE", func() -> void: UINav.open(LevelSheet.new()), "", 72)
 
 	# What opens next
 	var next: Array = cfg.features().filter(func(f: Dictionary) -> bool: return not LockInfo.is_open(f["id"]))

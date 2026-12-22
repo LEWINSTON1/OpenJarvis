@@ -59,6 +59,7 @@ func _wipe() -> void:
 
 func test_price_buttons_change_the_price_everywhere() -> void:
 	var card: PricingCard = main.game_screen.pricing_card
+	main.game_screen.open_tab("fuel")
 	assert_true(card.is_visible_in_tree(), "the price card is on Home from stage 1")
 	var price := Economy.retail_price(GameManager.config)
 	card.down_button.pressed.emit()

@@ -37,7 +37,6 @@ func _init() -> void:
 	_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_col.add_theme_constant_override("separation", 14)
 	pad.add_child(_col)
-	_col.add_child(UIFx.label("MIS_TITLE", "TitleLabel"))
 
 	_daily_box = _section("DAILY_TITLE")
 	daily_reset_label = UIFx.label("", "CaptionLabel")

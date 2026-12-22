@@ -9,7 +9,7 @@ extends RefCounted
 
 static func empty() -> Dictionary:
 	return {"level": 1, "bonus_xp": 0.0, "points": 0, "tokens": 0, "perks": [], "intro_done": false,
-		"mark_promoted": false, "seen_features": []}
+		"mark_promoted": false, "seen_features": [], "best_stage": 1}
 
 
 static func parse(raw: Variant) -> Dictionary:
@@ -18,6 +18,7 @@ static func parse(raw: Variant) -> Dictionary:
 	for k in ["points", "tokens"]:
 		out[k] = maxi(0, out[k])
 	out["bonus_xp"] = maxf(0.0, out["bonus_xp"])
+	out["best_stage"] = maxi(1, out["best_stage"])
 	for k in ["perks", "seen_features"]:
 		var clean := []
 		for id in out[k]:

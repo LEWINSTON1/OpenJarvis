@@ -71,6 +71,8 @@ var world: Dictionary = {}       # Clockwork: world clock, speed; Events
 var companies: Dictionary = {}   # Companies, Deals: rivals and targets
 var finance: Dictionary = {}     # Finance: loans
 var brand: Dictionary = {}       # Brand: look and reputation 0..100
+var profile: Dictionary = {}     # Profile: nickname, avatar, journal
+var boosts: Dictionary = {}      # Boosts: running bonuses, daily gift
 ## Weekly tasks, same format as `daily`.
 var weekly: Dictionary = {}
 
@@ -125,6 +127,8 @@ func to_dict() -> Dictionary:
 		"finance": finance.duplicate(true),
 		"brand": brand.duplicate(true),
 		"weekly": weekly.duplicate(true),
+		"profile": profile.duplicate(true),
+		"boosts": boosts.duplicate(true),
 	}
 
 
@@ -180,9 +184,14 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 	s.companies = Companies.parse(d.get("companies"))
 	s.finance = Finance.parse(d.get("finance"))
 	s.brand = Brand.parse(d.get("brand"))
+	s.profile = Profile.parse(d.get("profile"))
+	s.boosts = Boosts.parse(d.get("boosts"))
 	# Saves from before 1.0 belong to someone who knows the garage already.
 	if not d.has("player"):
 		s.player["intro_done"] = true
+	# Saves from before 1.1: stages already open do not pay again.
+	if not (d.get("player") is Dictionary and d["player"].has("best_stage")):
+		s.player["best_stage"] = s.stage
 	s.reputation = maxf(0.0, floorf(_f(d.get("reputation"), 0.0)))
 	var rs: Variant = d.get("run_start", {})
 	if rs is Dictionary:
@@ -239,6 +248,10 @@ func _ensure_defaults() -> void:
 		finance = Finance.empty()
 	if brand.is_empty():
 		brand = Brand.empty()
+	if profile.is_empty():
+		profile = Profile.empty()
+	if boosts.is_empty():
+		boosts = Boosts.empty()
 
 
 ## Daily or weekly tasks from a save, {} if unusable.

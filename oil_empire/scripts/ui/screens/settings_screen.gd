@@ -12,6 +12,7 @@ var save_button: Button
 var reset_button: Button
 var menu_button: Button
 var version_label: Label
+var master_slider: HSlider
 var music_slider: HSlider
 var sfx_slider: HSlider
 var vibration_check: CheckButton
@@ -39,7 +40,6 @@ func _init() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 16)
 	pad.add_child(col)
-	col.add_child(UIFx.label("SETTINGS_TITLE", "TitleLabel"))
 
 	# Language
 	var lang_card := _card(col, "SETTINGS_LANGUAGE")
@@ -56,6 +56,7 @@ func _init() -> void:
 
 	# Sound
 	var sound_card := _card(col, "SETTINGS_SOUND")
+	master_slider = _slider(sound_card, "SETTINGS_MASTER", "master_volume")
 	music_slider = _slider(sound_card, "SETTINGS_MUSIC", "music_volume")
 	sfx_slider = _slider(sound_card, "SETTINGS_SFX", "sfx_volume")
 	vibration_check = _toggle(sound_card, "SETTINGS_VIBRATION", "vibration")
@@ -92,6 +93,8 @@ func _init() -> void:
 	menu_button.custom_minimum_size = Vector2(0, 76)
 	menu_button.pressed.connect(func() -> void: main_menu_requested.emit())
 	col.add_child(menu_button)
+	UIKit.button(col, "SETTINGS_GUIDE", func() -> void: GameManager.restart_guide(), "GhostButton")
+	UIKit.button(col, "SETTINGS_PRIVACY_POLICY", func() -> void: UINav.open(PrivacySheet.new()), "GhostButton")
 	about_button = UIKit.button(col, "SETTINGS_ABOUT", func() -> void: UINav.open(about_dialog()), "GhostButton")
 	version_label = UIFx.label("", "CaptionLabel")
 	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -115,7 +118,7 @@ func _slider(parent: Control, key: String, setting: String) -> HSlider:
 	slider.value = float(Settings.get_value(setting))
 	slider.value_changed.connect(func(v: float) -> void: Settings.set_value(setting, v))
 	slider.drag_ended.connect(func(_c: bool) -> void:
-		if setting == "sfx_volume":
+		if setting != "music_volume":
 			AudioManager.play_sfx("click"))
 	row.add_child(slider)
 	return slider
@@ -165,6 +168,7 @@ func _notification(what: int) -> void:
 
 
 func refresh() -> void:
+	master_slider.set_value_no_signal(float(Settings.get_value("master_volume")))
 	music_slider.set_value_no_signal(float(Settings.get_value("music_volume")))
 	sfx_slider.set_value_no_signal(float(Settings.get_value("sfx_volume")))
 	vibration_check.set_pressed_no_signal(bool(Settings.get_value("vibration")))

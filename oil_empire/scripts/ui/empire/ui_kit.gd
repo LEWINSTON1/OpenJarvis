@@ -83,7 +83,7 @@ static func bar(parent: Node, height: float = 10.0) -> ProgressBar:
 ## Icon, title and caption at the top of a card; returns {row, title, caption, texts}.
 static func head(parent: Node, icon: String, title: String, caption: String = "", px: int = 56) -> Dictionary:
 	var h := hbox(parent, 14)
-	var pic := UIFx.icon_rect(icon, px)
+	var pic := UIFx.icon_tile(icon, px + 12)
 	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(pic)
 	var texts := vbox(h, 2)
