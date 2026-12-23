@@ -165,6 +165,9 @@ func _begin() -> void:
 func _process(delta: float) -> void:
 	if not running:
 		return
+	if waiting_for_owner():
+		OfflineProgress.mark_active(state, clock.call())
+		return
 	# Gaps in wall-clock time (app in background, frozen browser tab) are
 	# credited in closed form instead of being lost.
 	_credit_time_away(config.sub("offline", "live_gap_seconds"))
@@ -186,10 +189,19 @@ func _process(delta: float) -> void:
 		save_now()
 
 
+## The business opens only after the new owner has heard Mark's story: choosing
+## a nickname must not cost a tank of fuel.
+func waiting_for_owner() -> bool:
+	return not bool(state.player["intro_done"])
+
+
 ## Credits time since the game last ran; then marks it active now.
 ## min_seconds < 0 uses the configured minimum for a real absence.
 func _credit_time_away(min_seconds: float) -> void:
 	var now: int = clock.call()
+	if waiting_for_owner():
+		OfflineProgress.mark_active(state, now)
+		return
 	var e := OfflineProgress.elapsed(state, config, now, min_seconds)
 	if float(e["seconds"]) > 0.0:
 		var result := OfflineProgress.compute(state, config, e["seconds"])

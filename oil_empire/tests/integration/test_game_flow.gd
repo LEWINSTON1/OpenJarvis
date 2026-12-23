@@ -101,6 +101,7 @@ func test_new_game_archives_previous_save() -> void:
 
 func test_real_time_processing_advances_simulation() -> void:
 	GameManager.start_new_game()
+	GameManager.state.player["intro_done"] = true
 	var before: float = GameManager.state.play_time_s
 	await wait_frames(20)
 	GameManager.running = false

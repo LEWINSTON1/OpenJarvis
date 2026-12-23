@@ -23,6 +23,7 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ### Fixed
 - The browser build could not open the phone's keyboard.
+- The garage sold its fuel while a new player was still choosing a nickname and listening to the story.
 
 ## [1.0.0] — 2026-12-22 — PETROLEUM EMPIRE
 

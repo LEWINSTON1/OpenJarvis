@@ -63,6 +63,8 @@ func _open_main() -> void:
 
 func _new_saved_game() -> void:
 	GameManager.start_new_game()
+	GameManager.state.player["intro_done"] = true  # the business is open
+	GameManager.save_now()
 	GameManager.running = false
 
 
@@ -136,7 +138,7 @@ func test_short_live_gap_is_credited_silently() -> void:
 func test_v1_save_loads_and_credits_since_saved_at() -> void:
 	var cfg: GameConfig = GameManager.config
 	var legacy_state := GameState.new_game(cfg).to_dict()
-	for key in ["last_active_unix", "max_seen_unix", "claimed_missions"]:
+	for key in ["last_active_unix", "max_seen_unix", "claimed_missions", "player", "profile"]:
 		legacy_state.erase(key)
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var f := FileAccess.open(SaveManager.main_path(), FileAccess.WRITE)

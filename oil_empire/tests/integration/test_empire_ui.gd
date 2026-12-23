@@ -138,6 +138,16 @@ func test_story_once_and_buying_the_business() -> void:
 	assert_eq(GameManager.state.profile["avatar"], "13_energy_magnate")
 	var intro := main.top_dialog() as IntroOverlay
 	assert_true(intro != null, "then the story")
+	var fuel: float = GameManager.state.fuel_l
+	GameManager.running = true
+	await wait_seconds(1.0)
+	var start: int = GameManager.clock.call()
+	GameManager.clock = func() -> int: return start + 3600
+	await wait_seconds(0.3)
+	assert_eq(GameManager.state.fuel_l, fuel, "nothing is sold before the business is bought")
+	assert_eq(GameManager.state.last_active_unix, start + 3600, "the wait is not paid as time away")
+	assert_eq(GameManager.state.play_time_s, 0.0)
+	GameManager.running = false
 	assert_false(intro.more_button.visible)
 	intro.buy_button.pressed.emit()
 	intro.buy_button.pressed.emit()

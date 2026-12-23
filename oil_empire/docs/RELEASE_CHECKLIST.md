@@ -28,13 +28,18 @@ Checked on 2026-12-22. "Test" means an automated test on the real screens or rul
 | Layout 720×1280, 720×1600, 960×1280 | pass | Test, both languages |
 | Scrolling by finger | pass | Test; browser |
 | Android bundle and APK | pass | Built; target API 36, minimum 24, only `VIBRATE` |
-| Start on Android | see below | Emulator |
+| Start on Android | pass | Emulator, Android 14; see below |
 | Speed on a real phone | **not checked** | no phone here |
 | Upload signature | **owner** | `store/PUBLISHING.md` |
 
 ## Android emulator
 
-Not finished yet.
+Android 14, x86_64, software rendering, no hardware acceleration; the x86_64 build of the same project.
+
+* With the ANGLE video driver (OpenGL ES 3.1): the game installs and starts, the 3D world is drawn, no shader errors. By touch: settings, language, profile, story. Going to the background writes the save and its backup; after a forced stop "Continue" is offered, the profile and money are back, and the time-away window appears on Home.
+* With the emulator's old driver (SwiftShader 4.0, OpenGL ES 3.0) the engine's 3D shader does not link: "active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)". A real phone with such a low limit could show the interface without the 3D world. None was tested, so check an old phone in the closed test.
+* The start took 1.5 to 3 minutes there. This says nothing about a real phone.
+* After this run one rule changed (business waits for the end of the story); the final build was checked by tests and in the browser, not in the emulator again.
 
 ## Before pressing "Publish"
 
