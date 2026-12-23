@@ -236,17 +236,46 @@ class _Win32:  # pragma: no cover - needs Windows
         self.user32.PostMessageW(self.w.HWND(hwnd), msg, 0, 0)
 
     def activate(self, hwnd: int) -> bool:
+        """Bring a window to the front. Windows lets only the foreground
+        program hand focus over, so several legal ways are tried in turn,
+        and the result is checked each time."""
         user32 = self.user32
+        kernel32 = ctypes.windll.kernel32
         handle = self.w.HWND(hwnd)
         if user32.IsIconic(handle):
             user32.ShowWindow(handle, SW_RESTORE)
-        # Windows only lets the foreground program give focus away; a
-        # harmless Alt tap makes this process count as "last input".
+        else:
+            user32.ShowWindow(handle, 5)  # SW_SHOW
+
+        def front() -> bool:
+            return self.foreground() == hwnd
+
+        # 1. Plain request (works when Jarvis's window or tray had the input).
+        user32.SetForegroundWindow(handle)
+        if front():
+            return True
+        # 2. Join the input queue of the window in front for a moment.
+        fg = user32.GetForegroundWindow()
+        fg_thread = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+        me = kernel32.GetCurrentThreadId()
+        if fg_thread and fg_thread != me:
+            user32.AttachThreadInput(me, fg_thread, True)
+            try:
+                user32.BringWindowToTop(handle)
+                user32.SetForegroundWindow(handle)
+            finally:
+                user32.AttachThreadInput(me, fg_thread, False)
+            if front():
+                return True
+        # 3. An Alt tap counts as our input; then the Alt+Tab switch call.
         user32.keybd_event(0x12, 0, 0, 0)
         user32.keybd_event(0x12, 0, 2, 0)
-        ok = bool(user32.SetForegroundWindow(handle))
-        user32.BringWindowToTop(handle)
-        return ok or self.foreground() == hwnd
+        user32.SetForegroundWindow(handle)
+        if front():
+            return True
+        user32.SwitchToThisWindow(handle, True)
+        time.sleep(0.15)
+        return front()
 
 
 __all__ = ["Window", "WindowControl", "describe", "KEEP_PROCESSES"]
