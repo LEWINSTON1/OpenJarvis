@@ -30,20 +30,17 @@ func show_message(message: String, icon: String = "") -> void:
 	row.set_meta("text", message)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var sb := UITheme._flat(UITheme.INK, 28)
-	sb.border_color = UITheme.INK.lightened(0.18)
-	sb.set_border_width_all(2)
-	sb.content_margin_left = 16
+	var sb := UISkin.own(UISkin.box(Color("#2B5596"), Color("#142A52"), {"radius": 26, "lip": 5, "rim": UITheme.GOLD, "rim_w": 3.0, "margin": 7, "shadow": 1.0,
+		"lip_color": Color("#A86A00")}))
+	sb.content_margin_left = 12
 	sb.content_margin_right = 24
-	sb.content_margin_top = 9
-	sb.content_margin_bottom = 9
 	row.add_theme_stylebox_override("panel", sb)
 	var h := UIKit.hbox(row, 12)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if icon == "player":
 		h.add_child(Portrait.of_player(48))
 	elif not icon.is_empty():
-		h.add_child(UIFx.icon_rect(icon, 40))
+		h.add_child(UIFx.icon_rect(icon, 54))
 	var l := UIFx.label(message)
 	l.add_theme_color_override("font_color", Color.WHITE)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -59,6 +56,9 @@ func show_message(message: String, icon: String = "") -> void:
 	position.x = 0.0
 	visible = true
 	row.modulate.a = 0.0
+	row.pivot_offset = Vector2(180, 30)
+	row.scale = Vector2.ONE * 0.7
+	row.create_tween().tween_property(row, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var tw := row.create_tween()
 	tw.tween_property(row, "modulate:a", 1.0, 0.15)
 	tw.tween_interval(VISIBLE_S)

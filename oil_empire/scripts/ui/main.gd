@@ -41,16 +41,15 @@ var _stack: Control
 
 ## The shared 3D world all screens look at.
 var world: WorldHub
+## Ground of all screens, in the colours of the section.
+var backdrop: Backdrop
 
 func _ready() -> void:
 	UINav.main = self
 	theme = UITheme.build()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = UITheme.BG
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	backdrop = Backdrop.new("menu")
+	add_child(backdrop)
 
 	world = WorldHub.new()
 	add_child(world)
@@ -73,19 +72,26 @@ func _ready() -> void:
 	menu.new_game_requested.connect(_on_new_game)
 	menu.settings_requested.connect(func() -> void: _open_settings(SCREEN_MENU))
 	_stack.add_child(menu)
+	UITheme.section = "home"
 	game_screen = GameScreen.new()
 	_stack.add_child(game_screen)
+	UITheme.section = "missions"
 	missions_screen = MissionsScreen.new()
 	_stack.add_child(missions_screen)
+	UITheme.section = "stations"
 	stations_screen = StationsScreen.new()
 	_stack.add_child(stations_screen)
+	UITheme.section = "industry"
 	industry_screen = IndustryScreen.new()
 	_stack.add_child(industry_screen)
+	UITheme.section = "company"
 	company_screen = CompanyScreen.new()
 	company_screen.dialog_requested.connect(open_dialog)
 	_stack.add_child(company_screen)
+	UITheme.section = "map"
 	map_screen = MapScreen.new()
 	_stack.add_child(map_screen)
+	UITheme.section = "settings"
 	settings_screen = SettingsScreen.new()
 	settings_screen.reset_requested.connect(_on_reset)
 	settings_screen.main_menu_requested.connect(func() -> void: show_screen(SCREEN_MENU))
@@ -160,18 +166,7 @@ func _build_nav() -> PanelContainer:
 	for entry in [[SCREEN_HOME, "home", "NAV_HOME"], [SCREEN_STATIONS, "station", "NAV_STATIONS"],
 			[SCREEN_MAP, "map", "NAV_MAP"], [SCREEN_INDUSTRY, "industry", "NAV_INDUSTRY"], [SCREEN_COMPANY, "company", "NAV_COMPANY"],
 			[SCREEN_MISSIONS, "missions", "NAV_MISSIONS"]]:
-		var b := UIFx.button(entry[2], "NavButton")
-		b.icon = UIFx.icon(entry[1])
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		b.add_theme_constant_override("icon_max_width", 46)
-		b.custom_minimum_size = Vector2(0, 104)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# Tabs share the width equally; a long label is shortened instead of
-		# pushing the bar (and every screen) wider than the display.
-		b.clip_text = true
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var b := NavTab.new(entry[2], entry[1], UITheme.accent(entry[0]))
 		var target: String = entry[0]
 		b.pressed.connect(func() -> void:
 			if not is_tab_open(target):
@@ -180,29 +175,23 @@ func _build_nav() -> PanelContainer:
 				show_screen(target))
 		row.add_child(b)
 		nav_buttons[target] = b
-		if TAB_FEATURE.has(target):
-			var lock := UIFx.icon_rect("lock", 26)
-			lock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-			lock.position = Vector2(-32, 4)
-			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(lock)
-			nav_locks[target] = lock
 	# Badge with the number of rewards waiting on the Missions tab.
 	missions_badge = Label.new()
 	missions_badge.theme_type_variation = "BadgeLabel"
 	missions_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	missions_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	missions_badge.custom_minimum_size = Vector2(34, 34)
-	missions_badge.position = Vector2(8, 6)
+	missions_badge.position = Vector2(6, -2)
 	missions_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	missions_badge.visible = false
 	nav_buttons[SCREEN_MISSIONS].add_child(missions_badge)
 	return bar
 
 
+const NAV_ORDER := [SCREEN_HOME, SCREEN_STATIONS, SCREEN_MAP, SCREEN_INDUSTRY, SCREEN_COMPANY, SCREEN_MISSIONS]
+
 ## Feature that opens each lockable tab.
 const TAB_FEATURE := {SCREEN_STATIONS: "stations", SCREEN_MAP: "map", SCREEN_INDUSTRY: "oil", SCREEN_COMPANY: "perks"}
-var nav_locks: Dictionary = {}
 
 
 func is_tab_open(id: String) -> bool:
@@ -218,10 +207,8 @@ func is_tab_open(id: String) -> bool:
 ## Closed tabs stay in the bar, dimmed and with a lock; a tap explains when
 ## they open.
 func _refresh_nav() -> void:
-	for id in nav_locks:
-		var open := is_tab_open(id)
-		nav_locks[id].visible = not open
-		nav_buttons[id].self_modulate.a = 1.0 if open else 0.45
+	for id in TAB_FEATURE:
+		nav_buttons[id].locked = not is_tab_open(id)
 	_refresh_badge()
 
 
@@ -237,7 +224,10 @@ func _refresh_badge() -> void:
 func show_screen(screen_id: String) -> void:
 	if screen_id == current:
 		return
+	var before := NAV_ORDER.find(current)
 	current = screen_id
+	UITheme.section = screen_id
+	backdrop.show_section(screen_id)
 	menu.visible = screen_id == SCREEN_MENU
 	game_screen.visible = screen_id == SCREEN_HOME
 	settings_screen.visible = screen_id == SCREEN_SETTINGS
@@ -251,7 +241,7 @@ func show_screen(screen_id: String) -> void:
 	toast.position.y = safe_top + 236 if screen_id == SCREEN_HOME else safe_top + (110 if screen_id != SCREEN_MENU else 40)
 	_known = _enterprise_keys()
 	for key in nav_buttons:
-		nav_buttons[key].theme_type_variation = "NavButtonActive" if key == screen_id else "NavButton"
+		nav_buttons[key].active = key == screen_id
 	world.attract = screen_id == SCREEN_MENU
 	if screen_id == SCREEN_MENU:
 		menu.refresh()
@@ -260,9 +250,8 @@ func show_screen(screen_id: String) -> void:
 	_refresh_nav()
 	var shown: Control = {SCREEN_MENU: menu, SCREEN_HOME: game_screen, SCREEN_SETTINGS: settings_screen,
 		SCREEN_MISSIONS: missions_screen, SCREEN_STATIONS: stations_screen, SCREEN_INDUSTRY: industry_screen, SCREEN_COMPANY: company_screen, SCREEN_MAP: map_screen}[screen_id]
-	UIFx.fade_in(shown, 0.18)
-	if screen_id in nav_buttons:
-		UIFx.pop(nav_buttons[screen_id], 0.06)
+	# The new screen slides in from the side its tab is on.
+	UIFx.slide_in(shown, signi(NAV_ORDER.find(screen_id) - before) if screen_id in NAV_ORDER and before >= 0 else 0)
 	if screen_id == SCREEN_HOME:
 		_maybe_intro()
 	else:
@@ -372,8 +361,24 @@ func _on_offline_report(r: Dictionary, show: bool) -> void:
 		offline_dialog.queue_free()
 	offline_dialog = InfoDialog.new(tr("OFF_TITLE"), OfflineText.body(r), OfflineText.rows(r), "OFFLINE_COLLECT")
 	offline_dialog.greet("OFF_GREETING")
+	offline_dialog.hero(r)
 	offline_dialog.closed.connect(func() -> void: AudioManager.play_sfx("cash"))
+	if GameManager.can_watch("offline_double"):
+		var b := UIFx.button(tr("AD_OFFLINE").format({"cash": NumberFormat.money_short(float(r["revenue"]))}), "VioletButton")
+		b.icon = UIFx.icon("video")
+		b.custom_minimum_size = Vector2(0, 84)
+		b.pressed.connect(func() -> void:
+			b.hide()
+			GameManager.watch_ad("offline_double"))
+		offline_dialog.ok_button.add_sibling(b)
 	open_dialog(offline_dialog)
+
+
+func _on_ad_reward(r: Dictionary) -> void:
+	AudioManager.play_sfx("cash")
+	notify("NOTIFY_AD", {}, "gift")
+	if r.has("cash"):
+		_on_reward({"cash": r["cash"], "xp": 0, "tokens": 0})
 
 
 func _on_upgrade_purchased(id: String, level: int) -> void:
@@ -590,6 +595,7 @@ func _on_reward(r: Dictionary) -> void:
 
 func _connect_empire() -> void:
 	GameManager.reward_given.connect(_on_reward)
+	GameManager.ad_reward.connect(_on_ad_reward)
 	GameManager.guide_requested.connect(func() -> void:
 		_guide_again = true
 		show_screen(SCREEN_HOME))

@@ -51,8 +51,9 @@ func sync(celebrate: bool) -> void:
 		var builder: Callable
 		if owned.has(i):
 			var pumps := Stations.pumps(cfg, owned[i])
-			key = "station|%d|%d" % [i, pumps]
-			builder = func() -> Node3D: return Kit.gas_station(pumps, Toon.BRAND, i)
+			var lv: Dictionary = owned[i]["levels"]
+			key = "station|%d|%d|%d|%d|%d" % [i, pumps, int(lv.get("pump_speed", 0)), int(lv.get("traffic", 0)), int(lv.get("storage", 0))]
+			builder = func() -> Node3D: return _station(pumps, i, lv)
 		elif st.stage >= 2:
 			key = "for_sale"
 			builder = _for_sale
@@ -156,3 +157,20 @@ static func _for_sale() -> Node3D:
 	for k in 3:
 		Kit.part(cone, Kit.cyl_mesh(0.02, 0.25, 0.7, 8), Toon.BRAND, Vector3(k * 1.2, 0.35, 0))
 	return n
+
+
+## A station with its upgrades on show: green lamps on the canopy for faster
+## pumps, flags along the road for advertising, tanks at the side for storage.
+static func _station(pumps: int, index: int, lv: Dictionary) -> Node3D:
+	var s := Kit.gas_station(pumps, Toon.BRAND, index)
+	for i in mini(int(lv.get("pump_speed", 0)), 15):
+		Kit.part(s, Kit.sphere_mesh(0.14), Color("#5CFF9A"), Vector3(-2.1 + i * 0.5, 4.22, 3.85), Vector3.ZERO, false, true)
+	for i in mini(int(lv.get("traffic", 0)), 10):
+		var x := -6.7 + i * 0.75
+		Kit.box(s, Vector3(0.08, 2.2, 0.08), Toon.WHITE, Vector3(x, 1.2, 4.7))
+		Kit.box(s, Vector3(0.5, 0.45, 0.06), Toon.CAR[i % Toon.CAR.size()], Vector3(x + 0.27, 2.0, 4.7))
+	for i in mini(int(lv.get("storage", 0)), 8):
+		var t := Kit.storage_tank(0.5, 1.4)
+		t.position = Vector3(2.4 + (i % 4) * 1.15, 0.15, -4.2 + (i / 4) * 1.2)
+		s.add_child(t)
+	return s

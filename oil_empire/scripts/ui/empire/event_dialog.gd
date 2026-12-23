@@ -9,26 +9,13 @@ var later_button: Button
 
 
 func _init() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_to_group(TouchScroll.MODAL_GROUP)
-	var dim := PanelContainer.new()
-	dim.theme_type_variation = "Overlay"
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var col := UIKit.card(center, "", 14)
-	col.get_parent().custom_minimum_size = Vector2(620, 0)
 	var cfg: GameConfig = GameManager.config
 	var p := Events.pending(GameManager.state)
 	if p.is_empty():
 		queue_free()
 		return
 	var d := Events.get_def(cfg, p["id"])
-	var h := UIKit.head(col, d["icon"], EventCard.title_of(p["id"]), "", 72)
-	h["title"].theme_type_variation = "TitleLabel"
+	var col: VBoxContainer = UIKit.modal(self, EventCard.title_of(p["id"]), d["icon"], UITheme.VIOLET)["col"]
 	var pay := 0.0
 	for o in d["options"]:
 		if o.has("fuel_l"):
@@ -45,13 +32,13 @@ func _init() -> void:
 		var id: String = o["id"]
 		var b := UIKit.button(col, t, func() -> void:
 			if GameManager.decide_event(id):
-				queue_free(), "AccentButton" if option_buttons.is_empty() else "GhostButton", 84)
+				queue_free(), "BuyButton" if option_buttons.is_empty() else "GhostButton", 84)
 		option_buttons[id] = b
 	later_button = UIKit.button(col, "DEAL_CLOSE", queue_free, "GhostButton", 60)
 
 
 func _ready() -> void:
-	UIFx.fade_in(self, 0.15)
+	UIFx.modal_in(self)
 
 
 func _process(_dt: float) -> void:

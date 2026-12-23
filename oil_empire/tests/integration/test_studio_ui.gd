@@ -231,3 +231,46 @@ func test_new_sheets_fit_a_phone() -> void:
 			d.close()
 			await wait_frames(1)
 	LocalizationManager.set_language("en")
+
+
+class FakeAds:
+	extends AdProvider
+	func is_ready() -> bool:
+		return true
+	func show_ad(ticket: int) -> void:
+		rewarded.emit(ticket)
+		closed.emit(ticket)
+
+
+func test_offline_income_doubles_once_after_a_confirmed_video() -> void:
+	await _start()
+	GameManager._offline_offer = 500.0
+	assert_false(GameManager.can_watch("offline_double"), "the game ships without ads")
+	GameManager.ads.set_provider(FakeAds.new())
+	var cash: float = GameManager.state.cash
+	GameManager.watch_ad("offline_double")
+	assert_almost(GameManager.state.cash, cash + 500.0, 0.01)
+	GameManager.watch_ad("offline_double")
+	assert_almost(GameManager.state.cash, cash + 500.0, 0.01, "only once")
+	GameManager.ads.set_provider(AdProvider.new())
+
+
+func test_garage_and_station_change_with_every_level() -> void:
+	await _start()
+	var hub := WorldHub.instance
+	var st: GameState = GameManager.state
+	for id in ["dispenser_speed", "tank_capacity", "customer_traffic", "parking", "modern_equipment", "auto_checkout"]:
+		st.upgrade_levels[id] = 1
+		hub.garage.sync(false)
+		var before: Array = hub.garage._keys.values()
+		st.upgrade_levels[id] = 2
+		hub.garage.sync(false)
+		assert_false(before == hub.garage._keys.values(), id + " shows on the lot")
+	st.stage = maxi(st.stage, 2)
+	st.stations.assign([{"type": "roadside", "levels": {}, "fuel_l": 100.0, "cust_acc": 0.0, "status": "ok", "own_supply": false}])
+	hub.stations.sync(false)
+	for id in ["pumps", "pump_speed", "traffic", "storage"]:
+		var before: String = hub.stations._keys[0]
+		st.stations[0]["levels"][id] = 1
+		hub.stations.sync(false)
+		assert_false(before == hub.stations._keys[0], id + " shows on the station")

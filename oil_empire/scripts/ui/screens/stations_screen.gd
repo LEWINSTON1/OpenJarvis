@@ -37,8 +37,12 @@ func _init() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 14)
 	pad.add_child(col)
-	summary_label = UIFx.label("", "CaptionLabel", true)
-	col.add_child(summary_label)
+	var top := GameCard.new("glass", UITheme.SKY.darkened(0.3), 12.0)
+	col.add_child(top)
+	var th := UIKit.hbox(top, 12)
+	th.add_child(UIFx.icon_rect("station", 64))
+	summary_label = UIKit.text(th, "", "SectionLabel")
+	summary_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	list = VBoxContainer.new()
 	list.add_theme_constant_override("separation", 14)
 	col.add_child(list)
@@ -47,29 +51,15 @@ func _init() -> void:
 
 
 func _build_buy_card(t: Dictionary) -> void:
-	var card := PanelContainer.new()
-	card.theme_type_variation = "CardAlt"
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	card.add_child(row)
-	row.add_child(UIFx.icon_tile("station", 68))
-	var texts := VBoxContainer.new()
-	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texts.add_theme_constant_override("separation", 2)
-	row.add_child(texts)
-	var n := UIFx.label(t["name_key"], "SectionLabel", true)
-	texts.add_child(n)
-	var d := UIFx.label(t["desc_key"], "CaptionLabel", true)
-	texts.add_child(d)
-	var info := UIFx.label("", "CaptionLabel", true)
-	texts.add_child(info)
-	var b := UIFx.button("", "AccentButton")
-	b.custom_minimum_size = Vector2(170, 80)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var card := GameCard.new("glass", Color("#2C4F86"), 14.0)
+	var col := UIKit.vbox(card, 10)
+	var h := UIKit.art_head(col, "for_sale", UITheme.GREEN, t["name_key"], t["desc_key"], 140, "station")
+	var foot := UIKit.hbox(col, 12)
+	var info := UIKit.text(foot, "", "")
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var id: String = t["id"]
-	b.pressed.connect(func() -> void: GameManager.buy_station(id))
-	row.add_child(b)
-	buy_cards[id] = {"card": card, "info": info, "button": b}
+	var b := UIKit.side_button(foot, "", func() -> void: GameManager.buy_station(id), "BuyButton", 200)
+	buy_cards[id] = {"card": card, "art": h["art"], "info": info, "button": b}
 
 
 func _ready() -> void:
@@ -113,11 +103,12 @@ func refresh() -> void:
 		var preview := {"type": t["id"], "levels": {}}
 		if reason == Stations.R_REQUIRES:
 			b["info"].text = tr("STATION_REQUIRES").format({"name": tr(cfg.get_station_type(t["requires"])["name_key"])})
-			b["info"].add_theme_color_override("font_color", UITheme.DANGER)
+			b["info"].add_theme_color_override("font_color", Color("#FFB0A3"))
 		else:
 			b["info"].text = tr("STATION_PREVIEW").format({
 				"pumps": int(t["base_pumps"]),
 				"profit": NumberFormat.money_short(Stations.profit_per_minute(cfg, preview))})
-			b["info"].add_theme_color_override("font_color", UITheme.SUCCESS)
+			b["info"].add_theme_color_override("font_color", Color("#7CF0AE"))
+		b["art"].set_state("", reason == Stations.R_REQUIRES)
 		b["button"].text = "%s\n%s" % [tr("STATION_BUY"), NumberFormat.money_short(float(t["price"]))]
 		b["button"].disabled = reason != Stations.R_OK

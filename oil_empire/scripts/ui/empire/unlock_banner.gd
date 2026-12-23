@@ -6,12 +6,16 @@ extends Control
 
 const STAY_S := 6.0
 
+const ART := {"cafe": "cafe_2", "shop": "site_shop", "wash": "site_wash", "service": "site_service", "ev": "site_ev", "truckpark": "site_truckpark",
+	"hotel": "site_hotel", "station": "station_2", "pumpjack": "pumpjack", "refinery": "refinery", "truck": "truck", "warehouse": "depot", "city": "city_metro", "map": "city_suburb"}
+
 static var current: UnlockBanner
 
 var go_button: Button
 var _time := 0.0
 var _left := STAY_S
 var _panel: PanelContainer
+var _shift := 0.0
 var _holder: VBoxContainer
 
 
@@ -19,12 +23,8 @@ func _init(icon: String, title: String, text: String, target: String) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 55
-	_panel = PanelContainer.new()
-	var sb := UITheme._card(UITheme.CARD, 18)
-	sb.border_color = UITheme.ACCENT
-	sb.set_border_width_all(4)
-	sb.border_width_bottom = 9
-	_panel.add_theme_stylebox_override("panel", sb)
+	_panel = GameCard.new("glass", Color("#2A4C9A"), 16.0)
+	_panel.add_theme_stylebox_override("panel", UISkin.box(Color("#3B6BC4"), Color("#172E5E"), {"radius": 28, "lip": 8, "rim": UITheme.GOLD, "rim_w": 5.0, "margin": 18, "shadow": 1.0, "lip_color": Color("#A86A00")}))
 	# In a box, so the wrapped text cannot leave the card too tall.
 	_holder = VBoxContainer.new()
 	_holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -35,11 +35,11 @@ func _init(icon: String, title: String, text: String, target: String) -> void:
 	_holder.add_child(_panel)
 	var col := UIKit.vbox(_panel, 10)
 	var h := UIKit.hbox(col, 16)
-	h.add_child(UIFx.icon_tile(icon, 108))
+	h.add_child(ArtPanel.new(ART.get(icon, ""), 150, UITheme.ACCENT, icon))
 	var texts := UIKit.vbox(h, 2)
 	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var top := UIKit.text(texts, "UNLOCK_TITLE", "CaptionLabel")
-	top.add_theme_color_override("font_color", UITheme.ACCENT_DARK)
+	top.add_theme_color_override("font_color", UITheme.GOLD)
 	UIKit.text(texts, title, "TitleLabel")
 	UIKit.text(texts, text, "CaptionLabel")
 	var row := UIKit.hbox(col, 10)
@@ -59,6 +59,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Waits behind windows and lets short messages pass above it.
+	var main := UINav.main
+	visible = main == null or main.top_dialog() == null
+	if not visible:
+		return
+	_holder.position.x = 18.0
+	if main != null:
+		_shift = lerpf(_shift, main.toast.size.y + 8.0 if main.toast.visible else 0.0, minf(1.0, delta * 10.0))
+	offset_top = _shift
 	_time += delta
 	_left -= delta
 	queue_redraw()

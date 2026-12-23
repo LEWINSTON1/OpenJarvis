@@ -18,7 +18,6 @@ var record_label: Label
 var _record_bar: ProgressBar
 var _col: VBoxContainer
 var _tutorial_box: VBoxContainer
-var _tutorial_title: Label
 var _achievement_box: VBoxContainer
 var _daily_box: VBoxContainer
 
@@ -43,17 +42,19 @@ func _init() -> void:
 	pad.add_child(_col)
 
 	# Whose record this is: portrait, name, and what has been done so far.
-	var me := UIKit.card(_col, "CardAlt", 6)
+	var me := GameCard.new("glass", Color("#C23A78"), 14.0)
+	_col.add_child(me)
 	var row := UIKit.hbox(me, 16)
-	portrait = Portrait.of_player(92)
+	portrait = Portrait.of_player(116)
 	row.add_child(portrait)
 	var texts := UIKit.vbox(row, 2)
 	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_label = UIKit.text(texts, "", "SectionLabel")
 	record_label = UIKit.text(texts, "", "CaptionLabel")
-	_record_bar = UIKit.bar(texts, 10)
+	_record_bar = UIKit.bar(texts, 22)
+	_record_bar.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.GOLD))
 
-	_daily_box = _section("DAILY_TITLE")
+	_daily_box = _section("DAILY_TITLE", "calendar", UITheme.accent("missions"))
 	daily_reset_label = UIFx.label("", "CaptionLabel")
 	_daily_box.add_child(daily_reset_label)
 	var cfg: GameConfig = GameManager.config
@@ -62,7 +63,7 @@ func _init() -> void:
 		daily_cards.append(card)
 		_daily_box.add_child(card)
 
-	_weekly_box = _section("WEEKLY_TITLE")
+	_weekly_box = _section("WEEKLY_TITLE", "calendar", UITheme.VIOLET)
 	weekly_reset_label = UIFx.label("", "CaptionLabel")
 	_weekly_box.add_child(weekly_reset_label)
 	for i in int(cfg.weekly.get("count", 0)):
@@ -70,8 +71,7 @@ func _init() -> void:
 		weekly_cards.append(card)
 		_weekly_box.add_child(card)
 
-	_tutorial_box = _section("MIS_TUTORIAL_TITLE")
-	_tutorial_title = _tutorial_box.get_child(0)
+	_tutorial_box = _section("MIS_TUTORIAL_TITLE", "missions", UITheme.ACCENT)
 	summary_label = UIFx.label("", "CaptionLabel", true)
 	_tutorial_box.add_child(summary_label)
 	for m in cfg.missions:
@@ -79,9 +79,9 @@ func _init() -> void:
 		cards.append(card)
 		_tutorial_box.add_child(card)
 
-	var goals := _section("GOALS_TITLE")
+	var goals := _section("GOALS_TITLE", "globe", UITheme.TURQUOISE)
 	goals.add_child(UIFx.label("GOALS_HINT", "CaptionLabel", true))
-	_achievement_box = _section("ACH_TITLE")
+	_achievement_box = _section("ACH_TITLE", "trophy", UITheme.GOLD.darkened(0.12))
 	for a in cfg.achievements:
 		var is_goal := bool(a.get("goal", false))
 		var card := MissionCard.new(str(a["id"]), false, MissionCard.KIND_MISSION, "globe" if is_goal else "trophy")
@@ -89,10 +89,10 @@ func _init() -> void:
 		(goals if is_goal else _achievement_box).add_child(card)
 
 
-func _section(title_key: String) -> VBoxContainer:
+func _section(title_key: String, icon: String, color: Color) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
-	box.add_child(UIFx.label(title_key, "SectionLabel"))
+	UIKit.section(box, title_key, icon, color)
 	_col.add_child(box)
 	return box
 

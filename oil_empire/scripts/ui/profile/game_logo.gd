@@ -7,6 +7,10 @@ var _px := 120.0
 
 func _init(px: float = 120.0) -> void:
 	_px = px
+	# The plate is about 2.5 times as wide as high: keep it on narrow screens.
+	resized.connect(func() -> void:
+		_px = minf(px, (size.x - 8.0) / 3.42)
+		queue_redraw())
 	custom_minimum_size = Vector2(0, px)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

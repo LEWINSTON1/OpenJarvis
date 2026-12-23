@@ -68,6 +68,8 @@ var achievements: Array[Dictionary] = []
 ## Data of the 1.0 systems by file name; empty in small test configs, where
 ## those systems then stay inert.
 var empire: Dictionary = {}
+## Offers, products and seasonal events: {placements, products, events}.
+var monetization: Dictionary = {}
 ## Stages 3-4: oil fields, wells, crude storage, refinery, market prices.
 var industry: Dictionary = {}
 ## Stage 5: trucks, depot, fleet upgrades, contracts and regions.
@@ -117,6 +119,11 @@ static func load_default() -> GameConfig:
 	for file in EMPIRE_FILES:
 		var data: Variant = cfg._read_json("res://data/empire/%s.json" % file)
 		extra["empire"][file] = data if data is Dictionary else {}
+	for file in ["ads", "products", "live_events"]:
+		var data: Variant = cfg._read_json("res://data/monetization/%s.json" % file)
+		if data is Dictionary:
+			data.erase("_comment")
+			cfg.monetization.merge(data)
 	cfg._setup(garage_data if garage_data is Dictionary else {}, upgrade_list, mission_list, extra)
 	return cfg
 

@@ -6,6 +6,8 @@ extends Control
 ## Territory and Business; the world stays visible above it.
 
 const TABS: Array = [["upgrades", "upgrade", "HOME_TAB_UPGRADES"], ["fuel", "fuel", "HOME_TAB_FUEL"], ["lot", "build", "HOME_TAB_LOT"], ["business", "company", "HOME_TAB_BUSINESS"]]
+const DOCK_LOOK := {"upgrades": "BuyButton", "fuel": "AccentButton", "lot": "TealButton", "business": "VioletButton"}
+const DOCK_COLOR := {"upgrades": UITheme.GREEN, "fuel": UITheme.ACCENT, "lot": UITheme.TURQUOISE, "business": UITheme.VIOLET}
 ## Share of the screen the open drawer takes.
 const DRAWER := 0.5
 
@@ -82,23 +84,12 @@ func _init() -> void:
 func _build_top() -> Control:
 	var plate := PanelContainer.new()
 	plate.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	var sb := UITheme._flat(UITheme.CARD_ALT, 0)
-	sb.corner_radius_bottom_left = 30
-	sb.corner_radius_bottom_right = 30
-	sb.border_color = UITheme.LINE
-	sb.border_width_bottom = 6
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 16
-	sb.expand_margin_top = 200
-	sb.shadow_color = Color(0.3, 0.2, 0.05, 0.18)
-	sb.shadow_size = 10
-	plate.add_theme_stylebox_override("panel", sb)
+	plate.theme = UITheme.dark_labels()
+	plate.add_theme_stylebox_override("panel", UISkin.box(Color("#2C579B"), Color("#122750"), {"radius": 32, "lip": 9, "lip_color": UITheme.GOLD.darkened(0.08),
+		"square_top": true, "margin": 10, "margin_x": 12, "shadow": 1.0}))
 	var col := UIKit.vbox(plate, 8)
 	var row := UIKit.hbox(col, 12)
-	profile_button = UIFx.button("", "GhostButton")
-	profile_button.flat = true
+	profile_button = UIFx.button("", "NavButton")
 	profile_button.custom_minimum_size = Vector2(104, 104)
 	profile_button.pressed.connect(func() -> void: UINav.open(ProfileSheet.new()))
 	portrait = Portrait.of_player(104)
@@ -113,15 +104,12 @@ func _build_top() -> Control:
 		l.clip_text = true
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		texts.add_child(l)
-	xp_bar = UIKit.bar(texts, 14)
-	var fill := UITheme._flat(Color("#8B5CF6"), 7)
-	fill.border_width_bottom = 3
-	fill.border_color = Color("#6D3FD8")
-	xp_bar.add_theme_stylebox_override("fill", fill)
-	var clock := UIKit.vbox(row, 0)
+	xp_bar = UIKit.bar(texts, 20)
+	xp_bar.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.VIOLET))
+	var clock := UIKit.vbox(row, -4)
 	clock.size_flags_horizontal = Control.SIZE_SHRINK_END
 	clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	clock_icon = UIFx.icon_rect("w_sunny", 46)
+	clock_icon = UIFx.icon_rect("w_sunny", 58)
 	clock.add_child(clock_icon)
 	clock_label = UIFx.label("", "CaptionLabel")
 	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -129,17 +117,17 @@ func _build_top() -> Control:
 	settings_button = _round("settings", func() -> void: UINav.go("settings"), 76)
 	row.add_child(settings_button)
 	var pills := UIKit.hbox(col, 8)
-	cash_counter = ResourceCounter.new("cash", "HUD_CASH", false, UITheme.TINT_CASH)
-	fuel_counter = ResourceCounter.new("fuel", "HUD_FUEL", true, UITheme.TINT_FUEL)
-	income_counter = ResourceCounter.new("income", "HUD_INCOME", false, UITheme.TINT_INCOME)
+	cash_counter = ResourceCounter.new("cash", "HUD_CASH", false)
+	fuel_counter = ResourceCounter.new("fuel", "HUD_FUEL", true)
+	income_counter = ResourceCounter.new("income", "HUD_INCOME", false)
 	cash_counter.size_flags_stretch_ratio = 1.15
 	for c in [cash_counter, fuel_counter, income_counter]:
 		pills.add_child(c)
 	return plate
 
 
-static func _round(icon: String, action: Callable, px: float = 84.0) -> Button:
-	var b := UIFx.button("", "RoundButton")
+static func _round(icon: String, action: Callable, px: float = 92.0, look: String = "RoundButton") -> Button:
+	var b := UIFx.button("", look)
 	b.icon = UIFx.icon(icon)
 	b.expand_icon = true
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -163,11 +151,8 @@ func _build_sides() -> Control:
 	var left := UIKit.vbox(row, 8)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	warning_label = UIFx.label("HUD_TANK_EMPTY", "WarningLabel")
-	var sb := UITheme._flat(UITheme.CARD, 20)
-	sb.set_content_margin_all(12)
-	sb.border_color = UITheme.DANGER
-	sb.set_border_width_all(2)
-	warning_label.add_theme_stylebox_override("normal", sb)
+	warning_label.add_theme_stylebox_override("normal", UISkin.tint(UITheme.DANGER, 10.0, 20.0))
+	warning_label.add_theme_color_override("font_color", Color.WHITE)
 	warning_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	left.add_child(warning_label)
 	_boost_row = UIKit.hbox(left, 8)
@@ -175,9 +160,9 @@ func _build_sides() -> Control:
 	var right := UIKit.vbox(row, 12)
 	right.size_flags_horizontal = Control.SIZE_SHRINK_END
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gift_button = _round("gift", func() -> void: UINav.open(BonusSheet.new()))
-	report_button = _round("report", func() -> void: UINav.open(FinanceSheet.new()))
-	event_button = _round("event", _on_event_button)
+	gift_button = _round("gift", func() -> void: UINav.open(BonusSheet.new()), 92, "VioletButton")
+	report_button = _round("report", func() -> void: UINav.open(FinanceSheet.new()), 92, "BuyButton")
+	event_button = _round("event", _on_event_button, 92, "DangerButton")
 	for b in [gift_button, report_button, event_button]:
 		right.add_child(b)
 	_badges["gift"] = _badge(gift_button)
@@ -224,7 +209,7 @@ func _build_bottom() -> VBoxContainer:
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Mark's tip: his portrait with a speech bubble.
 	tip_button = UIFx.button("", "RoundButton")
-	tip_button.custom_minimum_size = Vector2(0, 100)
+	tip_button.custom_minimum_size = Vector2(0, 104)
 	tip_button.pressed.connect(func() -> void:
 		if not _tip_target.is_empty():
 			UINav.go(_tip_target)
@@ -237,7 +222,7 @@ func _build_bottom() -> VBoxContainer:
 	tip_button.add_child(th)
 	th.add_child(Avatar.new(0, "manager", 78))
 	tip_label = UIKit.text(th, "", "CaptionLabel")
-	tip_label.add_theme_color_override("font_color", UITheme.INK)
+	tip_label.add_theme_color_override("font_color", Color.WHITE)
 	tip_label.max_lines_visible = 3
 	tip_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -245,10 +230,10 @@ func _build_bottom() -> VBoxContainer:
 	over.add_child(tip_button)
 	goal_chip = GoalChip.new()
 	over.add_child(goal_chip)
-	stage_button = UIKit.button(over, "STAGE_GO_NEXT", func() -> void: GameManager.unlock_next_stage(), "AccentButton", 92)
+	stage_button = UIKit.button(over, "STAGE_GO_NEXT", func() -> void: GameManager.unlock_next_stage(), "GoldButton", 96)
 	stage_button.icon = UIFx.icon("level")
 	stage_button.expand_icon = true
-	stage_button.add_theme_constant_override("icon_max_width", 48)
+	stage_button.add_theme_constant_override("icon_max_width", 60)
 
 	var dock_pad := MarginContainer.new()
 	dock_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -259,15 +244,21 @@ func _build_bottom() -> VBoxContainer:
 	var dock := UIKit.hbox(dock_pad, 8)
 	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for t in TABS:
-		var b := UIFx.button(t[2], "DockButton")
+		var b := UIFx.button(t[2], DOCK_LOOK[t[0]])
 		b.icon = UIFx.icon(t[1])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		b.add_theme_constant_override("icon_max_width", 50)
-		b.custom_minimum_size = Vector2(0, 108)
+		b.add_theme_constant_override("icon_max_width", 66)
+		b.custom_minimum_size = Vector2(0, 118)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
+		b.add_theme_font_size_override("font_size", 19)
+		for state in UITheme.STATES:
+			var sb := UISkin.own(UISkin.button(DOCK_COLOR[t[0]], state, 24.0, 8.0))
+			sb.content_margin_left = 3
+			sb.content_margin_right = 3
+			b.add_theme_stylebox_override(state, sb)
 		var id: String = t[0]
 		b.pressed.connect(func() -> void:
 			if tab == id:
@@ -281,14 +272,8 @@ func _build_bottom() -> VBoxContainer:
 	_drawer = PanelContainer.new()
 	_drawer.clip_contents = true
 	_drawer.visible = false
-	var sb := UITheme._flat(UITheme.BG, 0)
-	sb.corner_radius_top_left = 28
-	sb.corner_radius_top_right = 28
-	sb.border_color = UITheme.LINE
-	sb.border_width_top = 4
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 14
+	var sb := UISkin.own(UISkin.box(Color("#2A5599"), Color("#12264C"), {"radius": 30, "lip": 0, "rim": Color("#6C9BE6"), "rim_w": 4.0, "square_bottom": true, "margin": 14}))
+	sb.content_margin_bottom = 0
 	_drawer.add_theme_stylebox_override("panel", sb)
 	col.add_child(_drawer)
 	_scroll = TouchScroll.new()
@@ -331,15 +316,24 @@ func open_tab(id: String) -> void:
 	tab = id
 	for t in pages:
 		pages[t].visible = t == id
-		dock_buttons[t].theme_type_variation = "DockButtonActive" if t == id else "DockButton"
+		_mark_dock(t, t == id)
 	_scroll.scroll_vertical = 0
 	_drawer.visible = true
 	bottom.get_child(0).visible = false
 	# Keep in sight what the page is about: the garage, or the lot across the road.
 	world_view.covered = DRAWER * (0.95 if id == "lot" else 0.4)
+	UIFx.cascade(pages[id])
 	if opening:
 		_slide(_drawer_height())
 	refresh()
+
+
+## The open tab stands up, the others step back.
+func _mark_dock(id: String, on: bool) -> void:
+	var b: Button = dock_buttons[id]
+	b.modulate = Color.WHITE if on or tab.is_empty() else Color(0.84, 0.87, 0.94)
+	if on:
+		UIFx.pop(b, 0.08)
 
 
 func close_drawer() -> void:
@@ -347,7 +341,7 @@ func close_drawer() -> void:
 		return
 	tab = ""
 	for t in dock_buttons:
-		dock_buttons[t].theme_type_variation = "DockButton"
+		_mark_dock(t, false)
 	world_view.covered = 0.0
 	_slide(0.0)
 
@@ -408,16 +402,18 @@ func _on_world_tapped(at: Vector2) -> void:
 # --- Cards ----------------------------------------------------------------------
 
 func _build_fuel_card() -> void:
-	var col := UIKit.card(pages["fuel"])
-	var h := UIKit.head(col, "tank", "FUEL_SUPPLY_TITLE", " ")
+	var card := GameCard.new("paper", UITheme.ACCENT, 14.0)
+	pages["fuel"].add_child(card)
+	var col := UIKit.vbox(card, 10)
+	var h := UIKit.art_head(col, "tank", UITheme.ACCENT, "FUEL_SUPPLY_TITLE", " ", 140, "tank")
 	prices_label = h["caption"]
 	attendant_label = UIFx.label("", "CaptionLabel", true)
 	attendant_label.add_theme_color_override("font_color", UITheme.SUCCESS)
 	col.add_child(attendant_label)
 	var row := UIKit.hbox(col)
-	buy_batch_button = UIFx.button("", "AccentButton")
+	buy_batch_button = UIFx.button("", "BuyButton")
 	buy_batch_button.pressed.connect(func() -> void: GameManager.buy_fuel_batch())
-	fill_button = UIFx.button("")
+	fill_button = UIFx.button("", "AccentButton")
 	fill_button.pressed.connect(func() -> void: GameManager.fill_tank())
 	for b in [buy_batch_button, fill_button]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -426,8 +422,8 @@ func _build_fuel_card() -> void:
 
 
 func _build_stats_card() -> void:
-	pages["business"].add_child(UIFx.label("STATS_TITLE", "SectionLabel"))
-	var card := PanelContainer.new()
+	UIKit.section(pages["business"], "STATS_TITLE", "report", UITheme.SKY)
+	var card := GameCard.new()
 	pages["business"].add_child(card)
 	var grid := GridContainer.new()
 	grid.columns = 2

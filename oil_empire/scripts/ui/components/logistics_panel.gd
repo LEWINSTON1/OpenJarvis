@@ -53,38 +53,27 @@ static func _row(parent: Control) -> Dictionary:
 	texts.add_child(n)
 	var e := UIFx.label("", "CaptionLabel", true)
 	texts.add_child(e)
-	var b := UIFx.button("", "AccentButton")
-	b.custom_minimum_size = Vector2(150, 64)
+	var b := UIFx.button("", "BuyButton")
+	b.custom_minimum_size = Vector2(150, 68)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(b)
 	return {"name": n, "effect": e, "button": b}
 
 
 func _build_fleet() -> PanelContainer:
-	var card := PanelContainer.new()
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	card.add_child(col)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	col.add_child(head)
-	head.add_child(UIFx.icon_tile("truck", 72))
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
-	titles.add_child(UIFx.label("LOG_TITLE", "SectionLabel"))
-	fleet_summary = UIFx.label("", "CaptionLabel", true)
-	titles.add_child(fleet_summary)
+	var card := GameCard.new("paper", UITheme.TURQUOISE, 14.0)
+	var col := UIKit.vbox(card, 9)
+	var h := UIKit.art_head(col, "truck", UITheme.TURQUOISE, "LOG_TITLE", " ", 150, "truck")
+	fleet_summary = h["caption"]
 	fleet_status = UIFx.label("LOG_NO_CASH", "CaptionLabel", true)
 	fleet_status.add_theme_color_override("font_color", UITheme.DANGER)
 	col.add_child(fleet_status)
 	trucks_box = VBoxContainer.new()
-	trucks_box.add_theme_constant_override("separation", 2)
+	trucks_box.add_theme_constant_override("separation", 6)
 	col.add_child(trucks_box)
 	queue_label = UIFx.label("", "CaptionLabel", true)
 	col.add_child(queue_label)
-	buy_button = UIFx.button("", "")
+	buy_button = UIFx.button("", "BuyButton")
 	buy_button.custom_minimum_size = Vector2(0, 72)
 	buy_button.pressed.connect(func() -> void: GameManager.buy_truck())
 	col.add_child(buy_button)
@@ -92,10 +81,11 @@ func _build_fleet() -> PanelContainer:
 	var drow := HBoxContainer.new()
 	drow.add_theme_constant_override("separation", 12)
 	col.add_child(drow)
+	drow.add_child(ArtPanel.new("depot", 92, UITheme.TURQUOISE, "warehouse"))
 	depot_label = UIFx.label("", "", true)
 	depot_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	drow.add_child(depot_label)
-	depot_button = UIFx.button("", "AccentButton")
+	depot_button = UIFx.button("", "BuyButton")
 	depot_button.custom_minimum_size = Vector2(150, 64)
 	depot_button.pressed.connect(func() -> void: GameManager.upgrade_depot())
 	drow.add_child(depot_button)
@@ -108,20 +98,9 @@ func _build_fleet() -> PanelContainer:
 
 
 func _build_contracts() -> PanelContainer:
-	var card := PanelContainer.new()
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	card.add_child(col)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	col.add_child(head)
-	head.add_child(UIFx.icon_tile("contract", 64))
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
-	titles.add_child(UIFx.label("CONTRACT_TITLE", "SectionLabel"))
-	titles.add_child(UIFx.label("CONTRACT_HINT", "CaptionLabel", true))
+	var card := GameCard.new("paper", Color("#C8692E"), 14.0)
+	var col := UIKit.vbox(card, 9)
+	UIKit.head(col, "contract", "CONTRACT_TITLE", "CONTRACT_HINT", 72)
 	contracts_info = UIFx.label("", "CaptionLabel", true)
 	col.add_child(contracts_info)
 	contracts_box = VBoxContainer.new()
@@ -144,8 +123,10 @@ func rebuild() -> void:
 	active_rows.clear()
 	offer_rows.clear()
 	for i in Logistics.trucks(st).size():
-		var l := UIFx.label("", "CaptionLabel", true)
-		trucks_box.add_child(l)
+		var th := UIKit.hbox(trucks_box, 10)
+		th.add_child(UIFx.icon_rect("truck", 42))
+		var l := UIKit.text(th, "", "CaptionLabel")
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		truck_labels.append(l)
 	for c in Logistics.active(st):
 		var box := VBoxContainer.new()
@@ -154,7 +135,7 @@ func rebuild() -> void:
 		var label := UIFx.label("", "", true)
 		box.add_child(label)
 		var bar := ProgressBar.new()
-		bar.custom_minimum_size = Vector2(0, 10)
+		bar.custom_minimum_size = Vector2(0, 18)
 		bar.show_percentage = false
 		bar.max_value = 1.0
 		bar.step = 0.0
@@ -180,7 +161,7 @@ func rebuild() -> void:
 		buttons.add_theme_constant_override("separation", 6)
 		row.add_child(buttons)
 		var id: String = o["id"]
-		var accept := UIFx.button("CONTRACT_ACCEPT", "AccentButton")
+		var accept := UIFx.button("CONTRACT_ACCEPT", "BuyButton")
 		accept.custom_minimum_size = Vector2(140, 56)
 		accept.pressed.connect(func() -> void: GameManager.accept_contract(id))
 		buttons.add_child(accept)

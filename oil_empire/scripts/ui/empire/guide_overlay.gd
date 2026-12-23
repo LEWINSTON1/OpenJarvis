@@ -37,7 +37,7 @@ func _init(game: Control) -> void:
 	]
 	_hand = UIFx.icon_rect("hand", 84)
 	add_child(_hand)
-	_panel = PanelContainer.new()
+	_panel = GameCard.new("paper", UITheme.GOLD, 16.0)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_panel.offset_left = 18
 	_panel.offset_right = -18
@@ -48,8 +48,8 @@ func _init(game: Control) -> void:
 	_text = UIKit.text(h, "", "")
 	_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var row := UIKit.hbox(col, 10)
-	skip_button = UIKit.button(row, "GUIDE_SKIP", finish, "GhostButton", 60)
-	_ok = UIKit.button(row, "COMMON_OK", _next, "AccentButton", 60)
+	skip_button = UIKit.button(row, "GUIDE_SKIP", finish, "GhostButton", 64)
+	_ok = UIKit.button(row, "COMMON_OK", _next, "BuyButton", 64)
 
 
 func _ready() -> void:

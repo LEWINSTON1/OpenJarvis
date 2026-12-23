@@ -49,8 +49,12 @@ func _init() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 14)
 	pad.add_child(col)
-	summary_label = UIFx.label("", "CaptionLabel", true)
-	col.add_child(summary_label)
+	var top := GameCard.new("glass", Color("#6B46C8"), 12.0)
+	col.add_child(top)
+	var th := UIKit.hbox(top, 12)
+	th.add_child(UIFx.icon_rect("industry", 64))
+	summary_label = UIKit.text(th, "", "")
+	summary_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	col.add_child(ChainCard.new())
 	col.add_child(_build_stocks())
 	exchange_card = ExchangeCard.new()
@@ -60,28 +64,25 @@ func _init() -> void:
 	col.add_child(refinery_box)
 	logistics_panel = LogisticsPanel.new()
 	col.add_child(logistics_panel)
-	col.add_child(UIFx.label("IND_FIELDS", "SectionLabel"))
+	UIKit.section(col, "IND_FIELDS", "pumpjack", Color("#E2922A"))
 	fields_box = VBoxContainer.new()
 	fields_box.add_theme_constant_override("separation", 14)
 	col.add_child(fields_box)
 
 
 func _build_stocks() -> PanelContainer:
-	var card := PanelContainer.new()
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	card.add_child(col)
-	col.add_child(UIFx.label("IND_STOCKS", "SectionLabel"))
+	var card := GameCard.new("paper", Color("#8A5BE8"))
+	var col := UIKit.vbox(card, 12)
+	UIKit.text(col, "IND_STOCKS", "SectionLabel")
 	for res in Industry.RESOURCES:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		col.add_child(row)
-		row.add_child(UIFx.icon_rect({"crude": "barrel", "gasoline": "gasoline", "diesel": "diesel"}[res], 44))
+		var row := UIKit.hbox(col, 10)
+		row.add_child(UIFx.icon_tile({"crude": "barrel", "gasoline": "gasoline", "diesel": "diesel"}[res], 68))
 		var texts := VBoxContainer.new()
 		texts.add_theme_constant_override("separation", 0)
 		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(texts)
-		var stock := UIFx.label("", "SectionLabel")
+		var stock := UIFx.label("", "SectionLabel", true)
+		stock.add_theme_font_size_override("font_size", 22)
 		texts.add_child(stock)
 		var price := UIFx.label("", "CaptionLabel", true)
 		texts.add_child(price)
@@ -90,8 +91,9 @@ func _build_stocks() -> PanelContainer:
 		auto.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		auto.toggled.connect(func(on: bool) -> void: GameManager.set_auto_sell(res, on))
 		row.add_child(auto)
-		var sell := UIFx.button("IND_SELL", "GhostButton")
-		sell.custom_minimum_size = Vector2(120, 64)
+		var sell := UIFx.button("IND_SELL", "AccentButton")
+		sell.custom_minimum_size = Vector2(104, 64)
+		sell.add_theme_font_size_override("font_size", 20)
 		sell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sell.pressed.connect(func() -> void: GameManager.sell_resource(res))
 		row.add_child(sell)
@@ -100,10 +102,11 @@ func _build_stocks() -> PanelContainer:
 	var srow := HBoxContainer.new()
 	srow.add_theme_constant_override("separation", 12)
 	col.add_child(srow)
+	srow.add_child(ArtPanel.new("crude_tanks", 92, Color("#D98A1A"), "barrel"))
 	storage_label = UIFx.label("", "", true)
 	storage_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	srow.add_child(storage_label)
-	storage_button = UIFx.button("", "AccentButton")
+	storage_button = UIFx.button("", "BuyButton")
 	storage_button.custom_minimum_size = Vector2(150, 68)
 	storage_button.pressed.connect(func() -> void: GameManager.upgrade_crude_storage())
 	srow.add_child(storage_button)
@@ -146,45 +149,33 @@ func _rebuild() -> void:
 
 
 func _build_field(index: int) -> Dictionary:
-	var card := PanelContainer.new()
+	var card := GameCard.new("paper", Color("#E2922A"), 14.0)
 	fields_box.add_child(card)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	card.add_child(col)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	col.add_child(head)
-	head.add_child(UIFx.icon_tile("pumpjack", 68))
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
-	var name_l := UIFx.label("", "SectionLabel", true)
-	titles.add_child(name_l)
-	var info := UIFx.label("", "CaptionLabel", true)
-	titles.add_child(info)
+	var col := UIKit.vbox(card, 8)
+	var h := UIKit.art_head(col, "field", Color("#E2922A"), "", " ", 140, "pumpjack")
+	var name_l: Label = h["title"]
+	var info: Label = h["caption"]
 	var wells: Array = []
 	var f: Dictionary = GameManager.state.industry["fields"][index]
 	for w in f["wells"].size():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		col.add_child(row)
-		var texts := VBoxContainer.new()
-		texts.add_theme_constant_override("separation", 0)
-		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(texts)
+		row.add_child(UIFx.icon_tile("pumpjack", 58))
+		var texts := UIKit.vbox(row, 0)
+		texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var wl := UIFx.label("", "", true)
 		texts.add_child(wl)
 		var we := UIFx.label("", "CaptionLabel", true)
 		texts.add_child(we)
-		var wb := UIFx.button("", "AccentButton")
+		var wb := UIFx.button("", "BuyButton")
 		wb.custom_minimum_size = Vector2(150, 64)
 		wb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var wi: int = w
 		wb.pressed.connect(func() -> void: GameManager.upgrade_pumpjack(index, wi))
 		row.add_child(wb)
 		wells.append({"label": wl, "effect": we, "button": wb})
-	var drill := UIFx.button("", "")
+	var drill := UIFx.button("", "AccentButton")
 	drill.custom_minimum_size = Vector2(0, 72)
 	drill.pressed.connect(func() -> void: GameManager.drill_well(index))
 	col.add_child(drill)
@@ -192,60 +183,37 @@ func _build_field(index: int) -> Dictionary:
 
 
 func _build_buy_field(ft: Dictionary) -> Dictionary:
-	var card := PanelContainer.new()
-	card.theme_type_variation = "CardAlt"
+	var card := GameCard.new("glass", Color("#7A5426"), 14.0)
 	fields_box.add_child(card)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	card.add_child(row)
-	row.add_child(UIFx.icon_tile("pumpjack", 64))
-	var texts := VBoxContainer.new()
-	texts.add_theme_constant_override("separation", 2)
-	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(texts)
-	texts.add_child(UIFx.label(ft["name_key"], "SectionLabel", true))
-	texts.add_child(UIFx.label(ft["desc_key"], "CaptionLabel", true))
-	var info := UIFx.label("", "CaptionLabel", true)
-	texts.add_child(info)
-	var b := UIFx.button("", "AccentButton")
-	b.custom_minimum_size = Vector2(170, 80)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var col := UIKit.vbox(card, 10)
+	UIKit.art_head(col, "for_sale", Color("#E2922A"), ft["name_key"], ft["desc_key"], 132, "pumpjack")
+	var foot := UIKit.hbox(col, 12)
+	var info := UIKit.text(foot, "", "")
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var id: String = ft["id"]
-	b.pressed.connect(func() -> void: GameManager.buy_field(id))
-	row.add_child(b)
+	var b := UIKit.side_button(foot, "", func() -> void: GameManager.buy_field(id), "BuyButton", 200)
 	return {"info": info, "button": b}
 
 
 func _build_refinery() -> void:
-	var card := PanelContainer.new()
+	var card := GameCard.new("paper", Color("#7A5AE0"), 14.0)
 	refinery_box.add_child(card)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	card.add_child(col)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	col.add_child(head)
-	head.add_child(UIFx.icon_tile("refinery", 72))
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
-	titles.add_child(UIFx.label("REF_NAME", "SectionLabel"))
-	var info := UIFx.label("", "CaptionLabel", true)
-	titles.add_child(info)
-	var status := UIFx.label("", "CaptionLabel")
-	status.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	head.add_child(status)
+	var col := UIKit.vbox(card, 10)
+	var h := UIKit.art_head(col, "refinery", Color("#7A5AE0"), "REF_NAME", " ", 160, "refinery")
+	h["art"].set_state("", not Industry.refinery_built(GameManager.state))
+	var info: Label = h["caption"]
+	var status := UIKit.text(h["texts"], "", "SectionLabel")
+	status.add_theme_font_size_override("font_size", 21)
 	_refinery = {"info": info, "status": status, "rows": {}}
 	if not Industry.refinery_built(GameManager.state):
-		var b := UIFx.button("", "AccentButton")
+		var b := UIFx.button("", "BuyButton")
 		b.custom_minimum_size = Vector2(0, 80)
 		b.pressed.connect(func() -> void: GameManager.build_refinery())
 		col.add_child(b)
 		_refinery["build"] = b
 		return
 	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(0, 10)
+	bar.custom_minimum_size = Vector2(0, 20)
 	bar.show_percentage = false
 	bar.max_value = 1.0
 	bar.step = 0.0
@@ -264,7 +232,7 @@ func _build_refinery() -> void:
 		texts.add_child(n)
 		var e := UIFx.label("", "CaptionLabel", true)
 		texts.add_child(e)
-		var b := UIFx.button("", "AccentButton")
+		var b := UIFx.button("", "BuyButton")
 		b.custom_minimum_size = Vector2(150, 64)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var id: String = u["id"]

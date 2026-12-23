@@ -12,22 +12,19 @@ var _shown := NAN
 var _target := NAN
 
 
-func _init(icon_name: String, caption_key: String, with_bar: bool = false, tint: Color = UITheme.CARD) -> void:
+func _init(icon_name: String, caption_key: String, with_bar: bool = false, tint: Color = Color("#122647")) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	var sb := UITheme._flat(tint, 26)
-	sb.border_color = tint.darkened(0.14)
-	sb.set_border_width_all(2)
-	sb.border_width_bottom = 5
-	sb.content_margin_left = 10
+	theme = UITheme.dark_labels()
+	# A dark well; the icon stands out over its left edge.
+	var sb := UISkin.own(UISkin.box(tint.darkened(0.2), tint.lightened(0.06), {"radius": 22, "lip": 0, "rim": Color("#5C86C9"), "rim_w": 2.0, "margin": 5}))
+	sb.content_margin_left = 4
 	sb.content_margin_right = 12
-	sb.content_margin_top = 7
-	sb.content_margin_bottom = 9
 	add_theme_stylebox_override("panel", sb)
-	var row := UIKit.hbox(self, 8)
-	icon_rect = UIFx.icon_rect(icon_name, 42)
+	var row := UIKit.hbox(self, 5)
+	icon_rect = UIFx.icon_rect(icon_name, 52)
 	row.add_child(icon_rect)
-	var col := UIKit.vbox(row, 0)
+	var col := UIKit.vbox(row, -3)
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	caption_label = UIFx.label(caption_key, "CaptionLabel")
 	caption_label.add_theme_font_size_override("font_size", UITheme.FS_NAV)
@@ -39,7 +36,7 @@ func _init(icon_name: String, caption_key: String, with_bar: bool = false, tint:
 	value_label.clip_text = true
 	col.add_child(value_label)
 	if with_bar:
-		bar = UIKit.bar(col, 8)
+		bar = UIKit.bar(col, 13)
 
 
 func _ready() -> void:
@@ -78,8 +75,8 @@ func _process(delta: float) -> void:
 
 func _float(change: float) -> void:
 	var l := UIFx.label(("+" if change > 0.0 else "-") + NumberFormat.money_short(absf(change)), "SectionLabel")
-	l.add_theme_color_override("font_color", UITheme.SUCCESS if change > 0.0 else UITheme.DANGER)
-	l.add_theme_color_override("font_outline_color", Color.WHITE)
+	l.add_theme_color_override("font_color", Color("#6BF09E") if change > 0.0 else Color("#FF8A73"))
+	l.add_theme_color_override("font_outline_color", UITheme.NAVY_DEEP)
 	l.add_theme_constant_override("outline_size", 10)
 	l.top_level = true
 	l.z_index = 50

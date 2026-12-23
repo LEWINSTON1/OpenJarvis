@@ -40,6 +40,7 @@ static func collect(state: GameState, cfg: GameConfig, seconds: float = 0.0) -> 
 			merge(out, Clockwork.modifiers(state, cfg))
 			merge(out, Events.modifiers(state, cfg))
 			merge(out, Boosts.modifiers(state, cfg))
+			merge(out, LiveEvents.modifiers(cfg, state.last_active_unix))
 	merge(out, Market.average_modifiers(state, cfg, seconds) if seconds > 0.0 else Market.modifiers(state, cfg))
 	return out
 

@@ -67,10 +67,10 @@ func sync(celebrate: bool) -> void:
 	var tank_r := minf(1.2 + tank_lv * 0.08, 1.7)
 	_place("tank", "tank|%d" % tank_lv, func() -> Node3D: return Kit.storage_tank(tank_r, tank_h), TANK_AT, celebrate)
 	var canopy := 0 if pump_lv < 3 else (1 if pump_lv < 6 else 2)
-	_place("island", "island|%d" % canopy, func() -> Node3D: return _island(canopy), ISLAND, celebrate)
+	_place("island", "island|%d" % pump_lv, func() -> Node3D: return _island(canopy, pump_lv), ISLAND, celebrate)
 	if sign_lv > 0:
 		var big := mini(1 + sign_lv / 3, 3)
-		_place("sign", "billboard|%d" % big, func() -> Node3D: return _billboard(big), Vector3(-25.5, 0, -1.5), celebrate)
+		_place("sign", "billboard|%d" % sign_lv, func() -> Node3D: return _billboard(big, sign_lv), Vector3(-25.5, 0, -1.5), celebrate)
 	else:
 		_remove("sign")
 	var places := Upgrades.level(st, "parking") if live else 0
@@ -323,14 +323,21 @@ static func _pad() -> Node3D:
 
 
 ## Pump island; `canopy` 0 none, 1 small roof, 2 big branded roof with lights.
-static func _island(canopy: int) -> Node3D:
+## `level`: one more dispenser every four levels (up to four), and a green
+## lamp on the island for each level in between, so every purchase shows.
+static func _island(canopy: int, level: int = 1) -> Node3D:
 	var n := Node3D.new()
-	Kit.box(n, Vector3(3.4, 0.25, 1.4), Toon.CONCRETE, Vector3(0, 0.12, 0))
-	var d := Kit.dispenser()
-	d.position = Vector3(0, 0.1, 0)
-	n.add_child(d)
-	for x in [-1.4, 1.4]:
+	var count := mini(1 + level / 4, 4)
+	var wide := maxf(3.4, count * 1.5 + 1.2)
+	Kit.box(n, Vector3(wide, 0.25, 1.4), Toon.CONCRETE, Vector3(0, 0.12, 0))
+	for i in count:
+		var d := Kit.dispenser()
+		d.position = Vector3((i - (count - 1) * 0.5) * 1.5, 0.1, 0)
+		n.add_child(d)
+	for x in [-wide * 0.5 + 0.3, wide * 0.5 - 0.3]:
 		Kit.cyl(n, 0.12, 0.9, Toon.YELLOW, Vector3(x, 0.55, 0.5), Vector3.ZERO, -1.0, 8)
+	for i in level % 4:
+		Kit.part(n, Kit.sphere_mesh(0.13), Color("#5CFF9A"), Vector3((i - 1) * 0.5, 0.3, 0.62), Vector3.ZERO, false, true)
 	if canopy >= 1:
 		var w := 5.5 if canopy == 1 else 8.0
 		for x in [-w / 2.0 + 0.3, w / 2.0 - 0.3]:
@@ -346,7 +353,7 @@ static func _island(canopy: int) -> Node3D:
 
 
 ## Roadside billboard; `big` 1..3 grows with customer traffic upgrades.
-static func _billboard(big: int) -> Node3D:
+static func _billboard(big: int, level: int = 0) -> Node3D:
 	var b := Node3D.new()
 	var w := 2.6 + big * 0.9
 	var h := 1.6 + big * 0.4
@@ -359,9 +366,9 @@ static func _billboard(big: int) -> Node3D:
 	Kit.ball(b, 0.35 + big * 0.06, Toon.BRAND, Vector3(-w / 4.0, top + h / 2.0 - 0.2, 0.15))
 	Kit.box(b, Vector3(w / 2.4, 0.3, 0.29), Toon.BLACK, Vector3(w / 6.0, top + h / 2.0 - 0.1, 0))
 	Kit.box(b, Vector3(w / 3.0, 0.2, 0.29), Toon.RED, Vector3(w / 6.0, top + h / 2.0 - 0.5, 0))
-	if big >= 3:
-		for x in [-w / 3.0, 0.0, w / 3.0]:
-			Kit.part(b, Kit.sphere_mesh(0.12), Color("#FFF7C2"), Vector3(x, top + h - 0.1, 0.3), Vector3.ZERO, false, true)
+	# A lamp along the top for every level.
+	for i in mini(level, 10):
+		Kit.part(b, Kit.sphere_mesh(0.13), Color("#FFF7C2"), Vector3(-w / 2.0 + w * (i + 0.5) / mini(level, 10), top + h - 0.12, 0.3), Vector3.ZERO, false, true)
 	return b
 
 

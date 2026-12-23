@@ -10,36 +10,29 @@ var _tokens := 0
 var _from := 1
 var _to := 1
 var _rays: Control
+var _card: Control
+var _prizes: GridContainer
 var _time := 0.0
 
 
 func _init(r: Dictionary) -> void:
 	_from = int(r["from"])
 	_to = int(r["to"])
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_to_group(TouchScroll.MODAL_GROUP)
-	var dim := PanelContainer.new()
-	dim.theme_type_variation = "Overlay"
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
 	_rays = Control.new()
 	_rays.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rays.draw.connect(_draw_rays)
+	var m := UIKit.modal(self, "LVL_UP_TITLE", "level", UITheme.ACCENT)
+	var col: VBoxContainer = m["col"]
+	col.add_theme_constant_override("separation", 11)
+	m["title"].add_theme_font_size_override("font_size", 40)
+	_card = m["card"]
 	add_child(_rays)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var col := UIKit.card(center, "", 12)
-	col.get_parent().custom_minimum_size = Vector2(620, 0)
+	move_child(_rays, 1)
 	var cfg: GameConfig = GameManager.config
-	var title := UIKit.text(col, "LVL_UP_TITLE", "TitleLabel")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", UITheme.ACCENT_DARK)
 	var me := UIKit.hbox(col, 22)
 	me.alignment = BoxContainer.ALIGNMENT_CENTER
-	_portrait = Portrait.of_player(150)
+	_portrait = Portrait.of_player(158)
 	_portrait.set_level(_from, 0.0)
 	me.add_child(_portrait)
 	var who := UIKit.vbox(me, 0)
@@ -47,6 +40,7 @@ func _init(r: Dictionary) -> void:
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	who.add_child(UIFx.label(Profile.name_of(GameManager.state), "SectionLabel"))
 	number_label = UIFx.label("%d  ›  %d" % [_from, _from], "HeroLabel")
+	number_label.add_theme_color_override("font_color", UITheme.GOLD)
 	who.add_child(number_label)
 	_cash = float(r["cash"])
 	_tokens = int(r["tokens"])
@@ -55,16 +49,19 @@ func _init(r: Dictionary) -> void:
 	if Player.title_key(cfg, _to) != Player.title_key(cfg, _from):
 		name_label.text = UIKit.tr_key("LVL_UP_NEW_TITLE").format({"name": UIKit.tr_key(Player.title_key(cfg, _to))})
 		name_label.add_theme_color_override("font_color", UITheme.PRIMARY)
-	col.add_child(HSeparator.new())
-	UIKit.text(col, "LVL_UP_REWARD", "CaptionLabel")
-	_line(col, "cash", "+" + NumberFormat.money(float(r["cash"])))
-	_line(col, "perk", UIKit.tr_key("LVL_UP_POINTS").format({"n": int(r["points"])}))
+	UIKit.text(col, "LVL_UP_REWARD", "CaptionLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prizes = GridContainer.new()
+	_prizes.columns = 2
+	_prizes.add_theme_constant_override("h_separation", 10)
+	_prizes.add_theme_constant_override("v_separation", 10)
+	col.add_child(_prizes)
+	_line(_prizes, "cash", "+" + NumberFormat.money(float(r["cash"])))
+	_line(_prizes, "perk", UIKit.tr_key("LVL_UP_POINTS").format({"n": int(r["points"])}))
 	if int(r["tokens"]) > 0:
-		_line(col, "token", UIKit.tr_key("LVL_UP_TOKENS").format({"n": int(r["tokens"])}))
+		_line(_prizes, "token", UIKit.tr_key("LVL_UP_TOKENS").format({"n": int(r["tokens"])}))
 	var bonus := float(cfg.emp("levels")["reward"]["bonus_revenue"]) * (_to - _from)
-	_line(col, "income", UIKit.tr_key("LVL_UP_BONUS").format({"v": BonusText.text("revenue", bonus)}))
+	_line(_prizes, "income", UIKit.tr_key("LVL_UP_BONUS").format({"v": BonusText.text("revenue", bonus)}))
 	if not r["features"].is_empty():
-		col.add_child(HSeparator.new())
 		UIKit.text(col, "LVL_UP_UNLOCKED", "CaptionLabel")
 		# Several levels at once (an old save, a long absence): the window must
 		# still fit the screen, the rest is on the road map.
@@ -76,17 +73,29 @@ func _init(r: Dictionary) -> void:
 				h["caption"].text = UIKit.tr_key("LOCK_STAGE_HINT")
 		if r["features"].size() > shown.size():
 			UIKit.text(col, UIKit.tr_key("LVL_UP_MORE").format({"n": r["features"].size() - shown.size()}), "CaptionLabel")
-	ok_button = UIKit.button(col, "LVL_UP_OK", close, "AccentButton", 84)
+	var mark := UIKit.hbox(col, 10)
+	mark.add_child(Avatar.new(0, "manager", 62))
+	var line := UIKit.text(mark, UIKit.tr_key("LVL_UP_MARK_%d" % (_to % 4)).format({"name": Profile.name_of(GameManager.state)}), "CaptionLabel")
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ok_button = UIKit.button(col, "LVL_UP_OK", close, "BuyButton", 88)
 
 
+## A prize on its own coloured plaque.
 func _line(parent: Control, icon: String, t: String) -> void:
-	var h := UIKit.hbox(parent)
-	h.add_child(UIFx.icon_tile(icon, 50))
-	UIKit.text(h, t, "").size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var p := GameCard.new("glass", Color(IconTile.TINTS.get(icon, IconTile.DEFAULT)), 8.0)
+	parent.add_child(p)
+	var h := UIKit.hbox(p, 8)
+	h.add_child(UIFx.icon_rect(icon, 58))
+	var l := UIKit.text(h, t, "")
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.add_theme_font_override("font", UITheme.font(900))
 
 
 func _ready() -> void:
 	UIFx.fade_in(self, 0.2)
+	_card.pivot_offset = Vector2(310, 420)
+	_card.scale = Vector2.ONE * 0.6
+	create_tween().tween_property(_card, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var tw := create_tween()
 	tw.tween_method(func(v: float) -> void: _portrait.set_level(_from, v), 0.0, 1.0, 0.6).set_delay(0.15)
 	tw.tween_callback(func() -> void:

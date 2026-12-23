@@ -55,6 +55,8 @@ signal reward_given(reward: Dictionary)
 signal journal_added(entry: Dictionary)
 ## A temporary bonus started or ended.
 signal boosts_changed
+## A rewarded video paid out: {placement, cash?}.
+signal ad_reward(result: Dictionary)
 ## Emitted after time away was credited (see OfflineProgress.compute).
 ## `show` is false for short gaps (e.g. a few seconds in the background).
 signal offline_report(result: Dictionary, show: bool)
@@ -103,6 +105,7 @@ func _ready() -> void:
 			push_error("GameConfig: " + e)
 	state = GameState.new_game(config)
 	_keep_journal()
+	ads.granted.connect(_on_ad_granted)
 
 
 func has_save() -> bool:
@@ -218,6 +221,8 @@ func _credit_time_away(min_seconds: float) -> void:
 		OfflineProgress.mark_active(state, now)
 		if show:
 			save_now()  # credited once: a crash or reload must not pay it again
+		if show:
+			_offline_offer = float(result["revenue"])
 		offline_report.emit(result, show)
 		resources_changed.emit()
 		game_started.emit()  # visual state (queue, cars) was reset
@@ -605,6 +610,68 @@ func set_profile(raw_name: String, avatar: String) -> String:
 	profile_changed.emit()
 	save_now()
 	return reason
+
+
+# --- Rewarded videos and purchases (nothing connected in this version) -------
+
+var ads := RewardedAds.new()
+var store: StoreProvider = StoreProvider.new()
+## Revenue of the last offline report, for doubling it once.
+var _offline_offer := 0.0
+
+
+## True when a button for this video may be shown now.
+func can_watch(placement: String) -> bool:
+	if not booted or not ads.can_offer(state, config, placement, clock.call(), today()):
+		return false
+	match str(RewardedAds.get_def(config, placement)["reward"]):
+		"offline":
+			return _offline_offer > 0.0
+		"research":
+			return not Research.current(state).is_empty()
+	return true
+
+
+func watch_ad(placement: String) -> void:
+	if can_watch(placement):
+		ads.watch(placement)
+
+
+## The SDK confirmed the video: pay the reward, once.
+func _on_ad_granted(placement: String) -> void:
+	var d := RewardedAds.get_def(config, placement)
+	RewardedAds.note_watched(state, placement, clock.call(), today())
+	var r := {"placement": placement}
+	match str(d["reward"]):
+		"offline":
+			r["cash"] = _offline_offer
+			_offline_offer = 0.0
+			Economy.add_cash(state, r["cash"])
+			state.add_stat("offline_revenue", r["cash"])
+		"boost":
+			Boosts.start(state, config, d["boost"])
+			boosts_changed.emit()
+		"research":
+			var id := Research.current(state)
+			Research.advance(state, config, float(d["seconds"]))
+			if Research.is_done(state, id):
+				research_completed.emit(id)
+	AnalyticsManager.track("ad_reward", {"placement": placement})
+	refresh_modifiers()
+	resources_changed.emit()
+	save_now()
+	ad_reward.emit(r)
+
+
+func set_store(provider: StoreProvider) -> void:
+	store = provider
+	provider.purchase_verified.connect(func(product: String, token: String) -> void:
+		var r := ShopState.pay_order(state, config, product, token)
+		if r["ok"]:
+			save_now()
+			resources_changed.emit()
+		if r["ok"] or r["reason"] == "already_paid":
+			provider.finish(product, token))
 
 
 func can_take_gift() -> bool:

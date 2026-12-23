@@ -14,11 +14,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_to_group(TouchScroll.MODAL_GROUP)
 	add_child(WorldWindow.full_screen("menu", true))
-	var veil := ColorRect.new()
-	veil.color = Color(UITheme.BG, 0.72)
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(veil)
+	add_child(SkyShade.new(0.6))
 	var pad := MarginContainer.new()
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
@@ -27,16 +23,18 @@ func _init() -> void:
 	pad.add_theme_constant_override("margin_bottom", 22)
 	add_child(pad)
 	var col := UIKit.vbox(pad, 12)
-	var hello := UIKit.text(col, "WELCOME_TO", "SectionLabel")
+	col.add_child(GameLogo.new(150))
+	var hello := UIKit.text(col, "WELCOME_TYCOON", "TitleLabel")
 	hello.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(GameLogo.new(116))
+	hello.add_theme_font_size_override("font_size", 31)
+	hello.add_theme_color_override("font_color", UITheme.GOLD)
 	var scroll := TouchScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(scroll)
 	editor = ProfileEditor.new()
 	scroll.add_child(editor)
-	start_button = UIKit.button(col, "WELCOME_START", _on_start, "AccentButton", 92)
-	start_button.add_theme_font_size_override("font_size", UITheme.FS_VALUE)
+	start_button = UIKit.button(col, "WELCOME_START", _on_start, "GoldButton", 112)
+	start_button.add_theme_font_size_override("font_size", 36)
 	editor.changed.connect(func() -> void: start_button.disabled = not editor.is_good())
 	UIKit.text(col, "WELCOME_NOTE", "CaptionLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 

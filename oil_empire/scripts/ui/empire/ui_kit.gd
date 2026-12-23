@@ -3,17 +3,60 @@ extends RefCounted
 ## Small layout builders shared by the 1.0 screens, so every page has the
 ## same cards, rows, chips and buttons.
 
-## A card with a column inside; returns the column (its parent is the card).
+## A card with a column inside (`variation`: "", "CardAlt", "glass", "tint"); returns the column (its parent is the card).
 static func card(parent: Node, variation: String = "", separation: int = 10) -> VBoxContainer:
-	var c := PanelContainer.new()
+	var c := GameCard.new()
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if not variation.is_empty():
+	if variation == "CardAlt":
+		c.remove_theme_stylebox_override("panel")
 		c.theme_type_variation = variation
+	elif not variation.is_empty():
+		c.style(variation)
 	parent.add_child(c)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", separation)
 	c.add_child(col)
 	return col
+
+
+## A window in the middle of the dimmed screen with a coloured title plate on
+## its upper edge. Returns {col, title, card, plate}.
+static func modal(owner: Control, title: String, icon: String = "", color: Color = Color.TRANSPARENT, width: float = 620.0) -> Dictionary:
+	owner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	owner.mouse_filter = Control.MOUSE_FILTER_STOP
+	owner.add_to_group(TouchScroll.MODAL_GROUP)
+	var c := color if color.a > 0.0 else Color("#2F6FD1")
+	var dim := PanelContainer.new()
+	dim.theme_type_variation = "Overlay"
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	owner.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	owner.add_child(center)
+	var stack := vbox(center, -26)
+	stack.custom_minimum_size.x = width
+	var plate := GameCard.new("tint", c, 10.0)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	plate.custom_minimum_size.x = width - 70.0
+	plate.z_index = 1
+	stack.add_child(plate)
+	var h := hbox(plate, 10)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	if not icon.is_empty():
+		var pic := UIFx.icon_rect(icon, 66)
+		h.add_child(pic)
+	var t := text(h, title, "TitleLabel")
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 32)
+	t.add_theme_color_override("font_outline_color", c.darkened(0.55))
+	t.add_theme_constant_override("outline_size", 10)
+	var body := GameCard.new("paper", c, 24.0)
+	var sb := UISkin.own(body.get_theme_stylebox("panel"))
+	sb.content_margin_top = 50
+	body.add_theme_stylebox_override("panel", sb)
+	stack.add_child(body)
+	return {"col": vbox(body, 16), "title": t, "card": stack, "plate": plate}
 
 
 static func hbox(parent: Node, separation: int = 12) -> HBoxContainer:
@@ -70,7 +113,7 @@ static func stat_row(parent: Node, name_text: String, value: String = "") -> Lab
 	return v
 
 
-static func bar(parent: Node, height: float = 10.0) -> ProgressBar:
+static func bar(parent: Node, height: float = 14.0) -> ProgressBar:
 	var p := ProgressBar.new()
 	p.custom_minimum_size = Vector2(0, height)
 	p.show_percentage = false
@@ -92,6 +135,82 @@ static func head(parent: Node, icon: String, title: String, caption: String = ""
 	var c := text(texts, caption, "CaptionLabel")
 	c.visible = not caption.is_empty()
 	return {"row": h, "title": t, "caption": c, "texts": texts, "icon": pic}
+
+
+## Like head(), with a picture of the thing itself instead of an icon;
+## returns {row, title, caption, texts, art}.
+static func art_head(parent: Node, art: String, color: Color, title: String, caption: String = "", px: float = 124.0, icon: String = "") -> Dictionary:
+	var h := hbox(parent, 14)
+	var pic := ArtPanel.new(art, px, color, icon)
+	h.add_child(pic)
+	var texts := vbox(h, 3)
+	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var t := text(texts, title, "SectionLabel")
+	var c := text(texts, caption, "CaptionLabel")
+	c.visible = not caption.is_empty()
+	return {"row": h, "title": t, "caption": c, "texts": texts, "art": pic}
+
+
+## A ribbon above a group of cards: icon, name, and a line to the edge.
+static func section(parent: Node, title: String, icon: String = "", color: Color = Color.TRANSPARENT) -> Label:
+	var c := color if color.a > 0.0 else UITheme.accent()
+	var ribbon := GameCard.new("tint", c, 5.0)
+	ribbon.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	parent.add_child(ribbon)
+	var h := hbox(ribbon, 8)
+	if not icon.is_empty():
+		h.add_child(UIFx.icon_rect(icon, 44))
+	var l := UIFx.label(title, "SectionLabel")
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.add_theme_color_override("font_outline_color", c.darkened(0.55))
+	l.add_theme_constant_override("outline_size", 8)
+	h.add_child(l)
+	var tail := Control.new()
+	tail.custom_minimum_size.x = 8
+	h.add_child(tail)
+	return l
+
+
+static func grid(parent: Node, columns: int = 2, gap: int = 10) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = columns
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_theme_constant_override("h_separation", gap)
+	g.add_theme_constant_override("v_separation", gap)
+	parent.add_child(g)
+	return g
+
+
+## A plaque: big icon, a number and what it is; returns the number's label.
+static func plaque(parent: Node, icon: String, name_text: String, value: String, color: Color, px: float = 52.0) -> Label:
+	var p := GameCard.new("glass", color, 9.0)
+	parent.add_child(p)
+	var h := hbox(p, 8)
+	h.add_child(UIFx.icon_rect(icon, int(px)))
+	var t := vbox(h, -3)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var v := text(t, value, "SectionLabel", false)
+	v.clip_text = true
+	v.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var n := text(t, name_text, "CaptionLabel")
+	n.add_theme_font_size_override("font_size", 17)
+	n.add_theme_constant_override("line_spacing", -3)
+	return v
+
+
+## A row of round picture tabs. options: [[id, icon, text, color], ...].
+static func tabs(parent: Node, options: Array, current: Variant, on_pick: Callable) -> Dictionary:
+	var plate := GameCard.new("glass", UITheme.NAVY, 4.0)
+	parent.add_child(plate)
+	var h := hbox(plate, 0)
+	var out := {}
+	for o in options:
+		var b := NavTab.new(o[2], o[1], o[3])
+		b.active = o[0] == current
+		b.pressed.connect(func() -> void: on_pick.call(o[0]))
+		h.add_child(b)
+		out[o[0]] = b
+	return out
 
 
 ## Wrapping row of choice chips. options: [[id, text], ...]; on_pick(id).

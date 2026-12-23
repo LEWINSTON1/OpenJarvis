@@ -187,15 +187,15 @@ func test_locked_tabs_explain_themselves() -> void:
 	veteran(main, 1)
 	for tab in ["stations", "map", "industry", "company"]:
 		assert_true(main.nav_buttons[tab].visible)
-		assert_true(main.nav_locks[tab].visible, tab)
+		assert_true(main.nav_buttons[tab].locked, tab)
 		main.nav_buttons[tab].pressed.emit()
 		var d := main.top_dialog() as InfoDialog
 		assert_true(d != null, "a tap on %s explains" % tab)
 		assert_eq(main.current, "home", "the tab stays closed")
 		d.free()
 	await _rich()
-	for tab in main.nav_locks:
-		assert_false(main.nav_locks[tab].visible, tab + " opened")
+	for tab in ["stations", "map", "industry", "company"]:
+		assert_false(main.nav_buttons[tab].locked, tab + " opened")
 
 
 func test_menu_fits_the_width() -> void:
@@ -428,7 +428,7 @@ func test_settings_speed_and_about() -> void:
 	main.settings_screen.about_button.pressed.emit()
 	await wait_frames(1)
 	var d := main.top_dialog() as InfoDialog
-	assert_true(d != null and d.title_label.text == "PETROLEUM EMPIRE" and d.body_label.text.contains("Version 1.1.0"), "about")
+	assert_true(d != null and d.title_label.text == "PETROLEUM EMPIRE" and d.body_label.text.contains("Version 1.2.0"), "about")
 
 
 func test_offline_window_lists_the_business() -> void:

@@ -11,9 +11,13 @@ var prestige_button: Button
 var research_box: VBoxContainer
 ## research id -> {card, name, desc, status, bar, button}
 var research_rows: Dictionary = {}
+## Shown only when a rewarded video is really available.
+var video_button: Button
 var confirm_dialog: ConfirmDialog
-const PAGES: Array = [["enterprises", "COMPANY_TAB_ALL"], ["staff", "COMPANY_TAB_STAFF"], ["skills", "COMPANY_TAB_SKILLS"],
-	["market", "COMPANY_TAB_DEALS"], ["brand", "COMPANY_TAB_BRAND"], ["lab", "COMPANY_TAB_LAB"]]
+## Each page has its own colour: [id, icon, name, colour].
+const PAGES: Array = [["enterprises", "company", "COMPANY_TAB_ALL", Color("#FFA51F")], ["staff", "staff", "COMPANY_TAB_STAFF", Color("#19BDB9")],
+	["skills", "perk", "COMPANY_TAB_SKILLS", Color("#8B5CF6")], ["market", "handshake", "COMPANY_TAB_DEALS", Color("#EE5440")],
+	["brand", "star", "COMPANY_TAB_BRAND", Color("#F2517E")], ["lab", "research", "COMPANY_TAB_LAB", Color("#2F8DFF")]]
 var page := "enterprises"
 var pages: Dictionary = {}
 var page_buttons: Dictionary = {}
@@ -52,7 +56,7 @@ func _init() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 14)
 	pad.add_child(col)
-	page_buttons = UIKit.chips(col, PAGES, page, show_page, 3)
+	page_buttons = UIKit.tabs(col, PAGES, page, show_page)
 	pages = {"enterprises": EnterprisesPage.new(), "staff": StaffPage.new(), "skills": SkillsPage.new(),
 		"market": MarketPage.new(), "brand": BrandPage.new(), "lab": VBoxContainer.new()}
 	for id in pages:
@@ -61,9 +65,11 @@ func _init() -> void:
 	var lab: VBoxContainer = pages["lab"]
 	lab.add_theme_constant_override("separation", 14)
 	lab.add_child(_build_prestige())
-	lab.add_child(UIFx.label("RESEARCH_TITLE", "SectionLabel"))
+	UIKit.section(lab, "RESEARCH_TITLE", "research", UITheme.SKY)
 	lab.add_child(UIFx.label("RESEARCH_HINT", "CaptionLabel", true))
-	rush_button = UIKit.button(lab, "RESEARCH_RUSH", func() -> void: GameManager.rush_research(), "GhostButton", 64)
+	rush_button = UIKit.button(lab, "RESEARCH_RUSH", func() -> void: GameManager.rush_research(), "VioletButton", 72)
+	video_button = UIKit.button(lab, "AD_RESEARCH", func() -> void: GameManager.watch_ad("research_skip"), "GoldButton", 72)
+	video_button.icon = UIFx.icon("video")
 	research_lock = UIKit.vbox(lab, 0)
 	research_box = VBoxContainer.new()
 	research_box.add_theme_constant_override("separation", 10)
@@ -71,30 +77,17 @@ func _init() -> void:
 
 
 func _build_prestige() -> PanelContainer:
-	var card := PanelContainer.new()
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	card.add_child(col)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	col.add_child(head)
-	head.add_child(UIFx.icon_tile("star", 72))
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
-	reputation_label = UIFx.label("", "SectionLabel")
-	titles.add_child(reputation_label)
-	reputation_info = UIFx.label("", "CaptionLabel", true)
-	titles.add_child(reputation_info)
-	col.add_child(HSeparator.new())
-	col.add_child(UIFx.label("PRESTIGE_TITLE", "SectionLabel"))
-	prestige_info = UIFx.label("", "CaptionLabel", true)
-	col.add_child(prestige_info)
-	prestige_button = UIFx.button("", "DangerButton")
-	prestige_button.custom_minimum_size = Vector2(0, 76)
-	prestige_button.pressed.connect(_ask_prestige)
-	col.add_child(prestige_button)
+	var card := GameCard.new("glass", Color("#7A4BD0"))
+	var col := UIKit.vbox(card, 10)
+	var h := UIKit.art_head(col, "", UITheme.GOLD, "", " ", 120, "star")
+	reputation_label = h["title"]
+	reputation_info = h["caption"]
+	var sep := HSeparator.new()
+	sep.modulate = Color(1, 1, 1, 0.35)
+	col.add_child(sep)
+	UIKit.text(col, "PRESTIGE_TITLE", "SectionLabel")
+	prestige_info = UIKit.text(col, "", "CaptionLabel")
+	prestige_button = UIKit.button(col, "", _ask_prestige, "GoldButton", 84)
 	return card
 
 
@@ -107,7 +100,7 @@ func _show_pages() -> void:
 	var locked := page == "staff" and not LockInfo.is_open("staff")
 	for id in pages:
 		pages[id].visible = id == page and not locked
-		page_buttons[id].theme_type_variation = "ChipActive" if id == page else "Chip"
+		page_buttons[id].active = id == page
 	UIKit.clear(lock_box)
 	if locked:
 		LockInfo.card(lock_box, "staff")
@@ -115,6 +108,7 @@ func _show_pages() -> void:
 	if not LockInfo.is_open("research"):
 		LockInfo.card(research_lock, "research")
 	rush_button.visible = not Research.current(GameManager.state).is_empty()
+	video_button.visible = GameManager.can_watch("research_skip")
 	rush_button.disabled = int(GameManager.state.player["tokens"]) < 1
 
 
@@ -141,35 +135,21 @@ func _rebuild() -> void:
 		c.queue_free()
 	research_rows.clear()
 	for def in GameManager.config.research:
-		var card := PanelContainer.new()
-		research_box.add_child(card)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		card.add_child(row)
-		row.add_child(UIFx.icon_tile("research", 56))
-		var texts := VBoxContainer.new()
-		texts.add_theme_constant_override("separation", 2)
-		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(texts)
-		var n := UIFx.label(def["name_key"], "SectionLabel", true)
-		texts.add_child(n)
-		var d := UIFx.label(def["desc_key"], "CaptionLabel", true)
-		texts.add_child(d)
-		var status := UIFx.label("", "CaptionLabel", true)
-		texts.add_child(status)
-		var bar := ProgressBar.new()
-		bar.custom_minimum_size = Vector2(0, 8)
-		bar.show_percentage = false
-		bar.max_value = 1.0
-		bar.step = 0.0
-		texts.add_child(bar)
-		var b := UIFx.button("", "AccentButton")
-		b.custom_minimum_size = Vector2(160, 72)
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var id: String = def["id"]
-		b.pressed.connect(func() -> void: GameManager.start_research(id))
-		row.add_child(b)
-		research_rows[id] = {"card": card, "status": status, "bar": bar, "button": b}
+		var card := GameCard.new("glass", UITheme.SKY.darkened(0.25), 14.0)
+		research_box.add_child(card)
+		var col := UIKit.vbox(card, 10)
+		var h := UIKit.art_head(col, "", UITheme.SKY, def["name_key"], def["desc_key"], 96, "research")
+		var foot := UIKit.hbox(col, 12)
+		var texts := UIKit.vbox(foot, 6)
+		texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var status := UIKit.text(texts, "", "CaptionLabel")
+		var bar := UIKit.bar(texts, 18)
+		bar.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.TURQUOISE))
+		var b := UIKit.side_button(foot, "", func() -> void: GameManager.start_research(id), "BuyButton", 170)
+		b.custom_minimum_size.y = 70
+		h["art"].set_state("", false)
+		research_rows[id] = {"card": card, "art": h["art"], "status": status, "bar": bar, "button": b}
 	refresh()
 
 
@@ -203,9 +183,10 @@ func refresh() -> void:
 			continue
 		var running := Research.current(st) == id
 		r["bar"].visible = running
+		r["art"].set_state("", Research.check_start(st, cfg, id) in [Research.R_STAGE, Research.R_REQUIRES])
 		if Research.is_done(st, id):
 			r["status"].text = tr("RESEARCH_DONE")
-			r["status"].add_theme_color_override("font_color", UITheme.SUCCESS)
+			r["status"].add_theme_color_override("font_color", Color("#6BF0A5"))
 			r["button"].text = tr("RESEARCH_DONE")
 			r["button"].disabled = true
 			continue
@@ -222,7 +203,7 @@ func refresh() -> void:
 				if not Research.is_done(st, str(q)):
 					names.append(tr(cfg.get_research(str(q)).get("name_key", "")))
 			r["status"].text = tr("RESEARCH_REQUIRES").format({"names": ", ".join(names)})
-			r["status"].add_theme_color_override("font_color", UITheme.DANGER)
+			r["status"].add_theme_color_override("font_color", Color("#FFB0A3"))
 		else:
 			r["status"].text = tr("RESEARCH_TIME").format({"time": NumberFormat.duration(float(def["time_s"]))})
 		r["button"].text = NumberFormat.money_short(float(def["cost"]))

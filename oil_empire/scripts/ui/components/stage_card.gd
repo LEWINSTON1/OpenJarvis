@@ -1,8 +1,11 @@
 class_name StageCard
-extends PanelContainer
+extends GameCard
 ## Shows the next business stage: what it unlocks, its requirements with
 ## progress, and the button that opens it. Hidden at the last stage.
 
+const ART := {2: "station_2", 3: "pumpjack", 4: "refinery", 5: "truck", 6: "office"}
+
+var _art: ArtPanel
 var caption_label: Label
 var name_label: Label
 var desc_label: Label
@@ -12,29 +15,23 @@ var _cond_rows: Array = []  # [[label, value_label, check], ...]
 
 
 func _init() -> void:
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	add_child(col)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	col.add_child(head)
-	head.add_child(UIFx.icon_tile("level", 68))
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
-	caption_label = UIFx.label("", "CaptionLabel")
-	titles.add_child(caption_label)
-	name_label = UIFx.label("", "SectionLabel", true)
-	titles.add_child(name_label)
-	desc_label = UIFx.label("", "CaptionLabel", true)
-	col.add_child(desc_label)
+	super("glass", Color("#B26A00"), 14.0)
+	var col := UIKit.vbox(self, 10)
+	var h := UIKit.art_head(col, "station_4", UITheme.GOLD, "", " ", 148, "level")
+	_art = h["art"]
+	name_label = h["title"]
+	name_label.theme_type_variation = "TitleLabel"
+	name_label.add_theme_font_size_override("font_size", 31)
+	caption_label = UIKit.text(h["texts"], "", "CaptionLabel")
+	caption_label.add_theme_color_override("font_color", UITheme.GOLD)
+	h["texts"].move_child(caption_label, 0)
+	desc_label = h["caption"]
+	desc_label.add_theme_color_override("font_color", Color.WHITE)
 	conditions_box = VBoxContainer.new()
 	conditions_box.add_theme_constant_override("separation", 6)
 	col.add_child(conditions_box)
-	unlock_button = UIFx.button("", "AccentButton")
-	unlock_button.custom_minimum_size = Vector2(0, 80)
+	unlock_button = UIFx.button("", "GoldButton")
+	unlock_button.custom_minimum_size = Vector2(0, 88)
 	unlock_button.pressed.connect(func() -> void: GameManager.unlock_next_stage())
 	col.add_child(unlock_button)
 
@@ -60,6 +57,7 @@ func refresh() -> void:
 		return
 	caption_label.text = tr("STAGE_NEXT").format({"n": int(next["n"])})
 	name_label.text = tr(next["name_key"])
+	_art.show_art(ART.get(int(next["n"]), ""), "level")
 	desc_label.text = tr(str(next.get("desc_key", "")))
 	desc_label.visible = next.has("desc_key")
 	var conds: Array = next.get("conditions", [])
@@ -70,7 +68,7 @@ func refresh() -> void:
 		for i in conds.size():
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 10)
-			var check := UIFx.icon_rect("pending", 28)
+			var check := UIFx.icon_rect("pending", 36)
 			check.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(check)
 			var l := UIFx.label("", "", true)

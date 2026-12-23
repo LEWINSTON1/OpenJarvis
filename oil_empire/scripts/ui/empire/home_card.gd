@@ -17,9 +17,11 @@ func build() -> void:
 	var cfg: GameConfig = GameManager.config
 	var st: GameState = GameManager.state
 	# Mark
-	var col := UIKit.card(self, "", 10)
+	var talk := GameCard.new("glass", UITheme.NAVY_SOFT, 14.0)
+	add_child(talk)
+	var col := UIKit.vbox(talk, 10)
 	var h := UIKit.hbox(col, 14)
-	h.add_child(Avatar.new(0, "manager", 92))
+	h.add_child(Avatar.new(0, "manager", 116))
 	var texts := UIKit.vbox(h, 2)
 	var mark := Personnel.find(st, Personnel.MARK)
 	var name_text := tr("STAFF_NAME_0")
@@ -27,7 +29,7 @@ func build() -> void:
 		name_text += " · " + tr("ROLE_" + str(mark["role"]).to_upper())
 	UIKit.text(texts, name_text, "CaptionLabel")
 	tip_label = UIKit.text(texts, "", "")
-	var go := UIKit.button(col, "MARK_GO", func() -> void: UINav.go(_tip_target), "GhostButton", 60)
+	var go := UIKit.button(col, "MARK_GO", func() -> void: UINav.go(_tip_target), "AccentButton", 68)
 	live(func() -> void:
 		var t := Advisor.tip(GameManager.state, GameManager.config)
 		tip_label.text = tr(t["key"]).format(_translated(t["params"]))
@@ -35,26 +37,26 @@ func build() -> void:
 		go.visible = not _tip_target.is_empty())
 
 	# The company at a glance
-	col = UIKit.card(self, "", 8)
-	era_label = UIKit.text(col, "", "SectionLabel")
-	profit_label = UIKit.stat_row(col, "HOME_PROFIT")
-	var count := UIKit.stat_row(col, "HOME_ENTERPRISES")
-	var rep := UIKit.stat_row(col, "HOME_REPUTATION")
-	var tasks := UIKit.stat_row(col, "HOME_TASKS")
+	era_label = UIKit.section(self, "", "company", UITheme.VIOLET)
+	var g := UIKit.grid(self, 2, 10)
+	profit_label = UIKit.plaque(g, "income", tr("HOME_PROFIT"), "", Color("#1F7A54"))
+	var count := UIKit.plaque(g, "company", tr("HOME_ENTERPRISES"), "", Color("#2E5FA8"))
+	var rep := UIKit.plaque(g, "star", tr("HOME_REPUTATION"), "", Color("#A8328A"))
+	var tasks := UIKit.plaque(g, "missions", tr("HOME_TASKS"), "", Color("#6A3FA0"))
 	live(func() -> void:
 		var s: GameState = GameManager.state
 		var n := Player.era(s, GameManager.config)
 		era_label.text = tr("HOME_ERA").format({"n": n, "name": tr(Player.era_def(GameManager.config, n).get("name_key", ""))})
-		UIKit.money_label(profit_label, Business.total_profit(s, GameManager.config), "UNIT_PER_MIN_CASH")
+		profit_label.text = tr("UNIT_PER_MIN_CASH").format({"value": NumberFormat.money_short(Business.total_profit(s, GameManager.config))})
 		count.text = str(Business.enterprise_count(s, GameManager.config))
 		rep.text = "%d / 100" % roundi(Brand.reputation(s))
 		tasks.text = _tasks_text())
-	UIKit.button(col, "LVLS_TITLE", func() -> void: UINav.open(LevelSheet.new()), "", 72)
+	UIKit.button(self, "LVLS_TITLE", func() -> void: UINav.open(LevelSheet.new()), "VioletButton", 76)
 
 	# What opens next
 	var next: Array = cfg.features().filter(func(f: Dictionary) -> bool: return not LockInfo.is_open(f["id"]))
 	if not next.is_empty():
-		UIKit.text(self, "HOME_NEXT", "SectionLabel")
+		UIKit.section(self, "HOME_NEXT", "lock", UITheme.SLATE)
 		LockInfo.card(self, next[0]["id"])
 
 

@@ -1,5 +1,5 @@
 class_name ExchangeCard
-extends PanelContainer
+extends GameCard
 ## Stage 3+: the crude oil exchange. A chart of the crude price, and oil
 ## companies that buy your crude or sell you theirs at their own quotes, a
 ## limited amount each period (Market).
@@ -12,6 +12,7 @@ var rows: Array[Dictionary] = []
 
 
 func _init() -> void:
+	super("paper", UITheme.SKY)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	add_child(col)

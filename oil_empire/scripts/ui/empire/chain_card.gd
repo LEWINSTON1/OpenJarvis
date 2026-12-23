@@ -1,6 +1,46 @@
 class_name ChainCard
 extends LiveBox
-## Industry: the way of the fuel from the well to the customer.
+## Industry: the way of the fuel from the well to the customer, drawn as a
+## pipeline that snakes through pictures of each stop. Oil runs in the parts
+## that work; the closed ones are grey.
+
+const ART := {"buy": "for_sale", "wells": "pumpjack", "crude": "crude_tanks", "refine": "refinery", "products": "barrels", "trucks": "truck", "own": "station_2", "sales": "canopy"}
+const COLUMNS := 4
+
+var board: ChainBoard
+
+
+class ChainBoard:
+	extends Control
+	var stops: Array[Control] = []
+	var open: Array = []
+	var _time := 0.0
+
+	func _process(delta: float) -> void:
+		if is_visible_in_tree():
+			_time += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		for i in stops.size() - 1:
+			var a := stops[i].position + Vector2(stops[i].size.x * 0.5, 56)
+			var b := stops[i + 1].position + Vector2(stops[i + 1].size.x * 0.5, 56)
+			var on: bool = open.size() > i + 1 and open[i] and open[i + 1]
+			draw_line(a, b, Color("#0C1430"), 24.0, true)
+			var way := PackedVector2Array([a, b])
+			if absf(a.x - b.x) < 4.0:
+				# Around the texts, along the edge of the board.
+				var x := size.x - 7.0
+				way = PackedVector2Array([a, Vector2(x, a.y), Vector2(x, b.y), b])
+			draw_polyline(way, Color("#8A5BE8") if on else Color("#4A5478"), 14.0, true)
+			for p in way:
+				draw_circle(p, 7.0, Color("#8A5BE8") if on else Color("#4A5478"), true, -1.0, true)
+			if on:
+				for s in way.size() - 1:
+					var n := maxi(1, int(way[s].distance_to(way[s + 1]) / 34.0))
+					for k in n:
+						draw_circle(way[s].lerp(way[s + 1], fposmod((k + _time * 1.3) / n, 1.0)), 5.0, UITheme.GOLD, true, -1.0, true)
+
 
 func _init() -> void:
 	super(0)
@@ -8,32 +48,45 @@ func _init() -> void:
 
 
 func build() -> void:
-	var col := UIKit.card(self, "", 4)
+	var card := GameCard.new("glass", Color("#3A2C78"), 14.0)
+	add_child(card)
+	var col := UIKit.vbox(card, 8)
 	UIKit.text(col, "CHAIN_TITLE", "SectionLabel")
 	UIKit.text(col, "CHAIN_HINT", "CaptionLabel")
 	var steps := Business.chain(GameManager.state, GameManager.config)
-	var rows: Array = []
+	board = ChainBoard.new()
+	var rows := ceili(float(steps.size()) / COLUMNS)
+	board.custom_minimum_size = Vector2(0, rows * 206.0)
+	col.add_child(board)
+	var cells: Array = []
 	for i in steps.size():
-		if i > 0:
-			var arrow := Control.new()
-			arrow.custom_minimum_size = Vector2(44, 20)
-			arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			arrow.draw.connect(func() -> void:
-				arrow.draw_line(Vector2(22, 0), Vector2(22, 10), UITheme.ACCENT, 5.0)
-				arrow.draw_colored_polygon(PackedVector2Array([Vector2(12, 8), Vector2(32, 8), Vector2(22, 20)]), UITheme.ACCENT))
-			col.add_child(arrow)
-		var h := UIKit.hbox(col, 14)
-		var pic := UIFx.icon_rect(steps[i]["icon"], 44)
-		h.add_child(pic)
-		var l := UIKit.text(h, steps[i]["name_key"], "")
-		var v := UIFx.label("", "SectionLabel")
-		h.add_child(v)
-		rows.append([h, l, v])
+		var cell := UIKit.vbox(board, 1)
+		var art := ArtPanel.new(ART.get(steps[i]["id"], ""), 112, Color("#8A5BE8"), steps[i]["icon"])
+		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cell.add_child(art)
+		var v := UIKit.text(cell, "", "SectionLabel")
+		var l := UIKit.text(cell, steps[i]["name_key"], "CaptionLabel")
+		for t in [v, l]:
+			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			t.add_theme_constant_override("line_spacing", -4)
+		v.add_theme_font_size_override("font_size", 20)
+		l.add_theme_font_size_override("font_size", 16)
+		board.stops.append(cell)
+		cells.append([art, v])
+	var place := func() -> void:
+		var w := (board.size.x - 16.0) / COLUMNS
+		for i in board.stops.size():
+			var r := i / COLUMNS
+			var c := i % COLUMNS if r % 2 == 0 else COLUMNS - 1 - i % COLUMNS
+			board.stops[i].position = Vector2(c * w, r * 206.0)
+			board.stops[i].size = Vector2(w, 0)
+	board.resized.connect(place)
 	live(func() -> void:
 		var now := Business.chain(GameManager.state, GameManager.config)
+		board.open = now.map(func(s: Dictionary) -> bool: return s["open"])
 		for i in now.size():
 			var open: bool = now[i]["open"]
-			rows[i][0].modulate.a = 1.0 if open else 0.45
+			cells[i][0].set_state("", not open and not now[i].get("off", false))
 			var unit := "UNIT_BBL" if str(now[i]["unit"]).begins_with("bbl") else "UNIT_LITERS"
-			rows[i][2].text = tr(unit).format({"value": NumberFormat.compact(float(now[i]["value"]))}) if open else tr("CHAIN_OFF" if now[i].get("off", false) else "CHAIN_CLOSED")
-			rows[i][2].theme_type_variation = "SectionLabel" if open else "CaptionLabel")
+			cells[i][1].text = tr(unit).format({"value": NumberFormat.compact(float(now[i]["value"]))}) if open else tr("CHAIN_OFF" if now[i].get("off", false) else "CHAIN_CLOSED")
+			cells[i][1].add_theme_color_override("font_color", UITheme.GOLD if open else UITheme.ON_DARK_SOFT))

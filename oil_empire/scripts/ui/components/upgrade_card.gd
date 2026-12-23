@@ -1,5 +1,5 @@
 class_name UpgradeCard
-extends PanelContainer
+extends GameCard
 ## Reusable card for one upgrade definition. Reads everything from
 ## GameManager and performs the real purchase on press.
 
@@ -16,7 +16,13 @@ const ICONS := {
 	"queue_bonus": "truckpark", "overhead_cut_s": "cash",
 }
 
+const COLORS := {"dispenser": Color("#FF8A2B"), "tank": Color("#2F8DFF"), "car": Color("#19B8B4"), "worker": Color("#8B5CF6"),
+	"truckpark": Color("#F2517E"), "cash": Color("#22B463")}
+const ART := {"dispenser_speed": "dispenser", "tank_capacity": "tank", "customer_traffic": "billboard", "fuel_attendant": "attendant",
+	"parking": "parking", "modern_equipment": "modern", "auto_checkout": "checkout"}
+
 var upgrade_id: String
+var art: ArtPanel
 var name_label: Label
 var level_label: Label
 var desc_label: Label
@@ -38,38 +44,33 @@ static func icon_for(def: Dictionary) -> String:
 func _init(id: String, icon_name: String) -> void:
 	upgrade_id = id
 	_icon_name = icon_name
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	add_child(row)
-	row.add_child(UIFx.icon_tile(icon_name, 78))
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 4)
-	row.add_child(col)
-	var title_row := HBoxContainer.new()
-	col.add_child(title_row)
-	name_label = UIFx.label("", "SectionLabel", true)
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_row.add_child(name_label)
-	level_label = UIFx.label("", "CaptionLabel")
-	title_row.add_child(level_label)
-	desc_label = UIFx.label("", "CaptionLabel", true)
-	col.add_child(desc_label)
-	effect_label = UIFx.label("", "", true)
+	super("paper", COLORS.get(icon_name, UITheme.SKY), 14.0)
+	var col := UIKit.vbox(self, 10)
+	var row := UIKit.hbox(col, 14)
+	art = ArtPanel.new(ART.get(id, ""), 156, COLORS.get(icon_name, UITheme.SKY), icon_name)
+	art.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(art)
+	var texts := UIKit.vbox(row, 3)
+	name_label = UIKit.text(texts, "", "SectionLabel")
+	desc_label = UIKit.text(texts, "", "CaptionLabel")
+	effect_label = UIKit.text(texts, "", "")
+	effect_label.add_theme_font_override("font", UITheme.font(900))
 	effect_label.add_theme_color_override("font_color", UITheme.PRIMARY)
-	col.add_child(effect_label)
-	profit_label = UIFx.label("", "CaptionLabel", true)
-	profit_label.add_theme_color_override("font_color", UITheme.SUCCESS)
-	col.add_child(profit_label)
-	level_bar = UIKit.bar(col, 8)
-	req_label = UIFx.label("", "WarningLabel", true)
-	col.add_child(req_label)
-	buy_button = UIFx.button("", "AccentButton")
-	buy_button.custom_minimum_size = Vector2(170, 88)
-	buy_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	profit_label = UIKit.text(texts, "", "CaptionLabel")
+	profit_label.add_theme_font_override("font", UITheme.font(900))
+	profit_label.add_theme_color_override("font_color", Color("#178A4B"))
+	req_label = UIKit.text(col, "", "WarningLabel")
+	var foot := UIKit.hbox(col, 14)
+	var progress := UIKit.vbox(foot, 5)
+	progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	level_label = UIKit.text(progress, "", "CaptionLabel", false)
+	level_bar = UIKit.bar(progress, 18)
+	level_bar.add_theme_stylebox_override("fill", UITheme.bar_fill(accent))
+	buy_button = UIFx.button("", "BuyButton")
+	buy_button.custom_minimum_size = Vector2(286, 90)
+	buy_button.add_theme_constant_override("icon_max_width", 44)
 	buy_button.pressed.connect(_on_buy_pressed)
-	row.add_child(buy_button)
+	foot.add_child(buy_button)
 
 
 func _ready() -> void:
@@ -118,7 +119,6 @@ func refresh() -> void:
 	if Player.level(st) < need:
 		req_label.visible = true
 		req_label.text = "%s · %s" % [tr("LOCK_NEED").format({"n": need}), tr("LOCK_NOW").format({"n": Player.level(st)})]
-	level_label.visible = int(def["max_level"]) > 1
 	_refresh_profit(cfg, st, maxed)
 	if maxed:
 		status = "bought" if int(def["max_level"]) == 1 else "max"
@@ -132,9 +132,10 @@ func refresh() -> void:
 		req_label.visible = true
 		req_label.text = tr("UPG_NO_CASH").format({"left": NumberFormat.money_short(Upgrades.next_cost(st, cfg, upgrade_id) - st.cash)})
 	buy_button.icon = UIFx.icon("lock") if status.begins_with("locked") else null
-	self_modulate = Color(1, 1, 1, 0.75) if status.begins_with("locked") else Color.WHITE
+	art.set_state(tr("LVL_SHORT").format({"n": lvl}) if lvl > 0 else "", status.begins_with("locked"))
 	if maxed:
 		buy_button.text = tr(str(def.get("maxed_key", "UPG_MAX")))
+		buy_button.icon = UIFx.icon("check")
 	else:
 		var action := tr(str(def.get("action_key", "UPG_UPGRADE")))
 		buy_button.text = "%s\n%s" % [action, NumberFormat.money(Upgrades.next_cost(st, cfg, upgrade_id))]
@@ -188,3 +189,4 @@ func _on_buy_pressed() -> void:
 func _on_upgrade_purchased(id: String, _level: int) -> void:
 	if id == upgrade_id:
 		UIFx.pop(self, 0.04)
+		UIFx.pop(art, 0.12)

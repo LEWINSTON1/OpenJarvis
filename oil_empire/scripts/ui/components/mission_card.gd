@@ -1,9 +1,11 @@
 class_name MissionCard
-extends PanelContainer
+extends GameCard
 ## One mission: title, progress bar, reward and a Claim button. Works for
 ## tutorial missions and achievements (Missions) and daily missions (Daily).
 ## `follow_current` makes the card always show the first unclaimed tutorial
-## mission (the "Current goal" card on the home screen).
+## mission (the "Current goal" card on the home screen). It has three looks:
+## a ticket with a tear-off reward (daily and weekly tasks), a paper order
+## (tutorial, current goal) and a medal (achievements, long-term goals).
 
 const KIND_MISSION := "mission"  # tutorial missions and achievements
 const KIND_DAILY := "daily"
@@ -19,52 +21,61 @@ var progress_bar: ProgressBar
 var progress_label: Label
 var reward_label: Label
 var claim_button: Button
+var medal_art: Medal
+var _calling := false
 
 
 func _init(id: String = "", follow: bool = false, card_kind: String = KIND_MISSION, icon_name: String = "") -> void:
 	mission_id = id
 	follow_current = follow
 	kind = card_kind
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	add_child(row)
-	if icon_name.is_empty():
-		icon_name = "calendar" if card_kind == KIND_DAILY else "missions"
-	row.add_child(UIFx.icon_tile(icon_name, 64))
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 4)
-	row.add_child(col)
-	caption_label = UIFx.label("MIS_CURRENT_GOAL", "CaptionLabel")
+	var medal := icon_name in ["trophy", "globe"]
+	var color := UITheme.accent("missions")
+	if medal:
+		color = Color("#3D3F86") if icon_name == "trophy" else Color("#1F6E86")
+	elif card_kind == KIND_MISSION:
+		color = UITheme.ACCENT
+	super("glass" if medal else "paper", color, 14.0)
+	var row := UIKit.hbox(self, 14)
+	if medal:
+		medal_art = Medal.new(icon_name, 104)
+		row.add_child(medal_art)
+	else:
+		row.add_child(UIFx.icon_tile("calendar" if card_kind == KIND_DAILY else "missions", 76))
+	var col := UIKit.vbox(row, 5)
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	caption_label = UIKit.text(col, "MIS_CURRENT_GOAL", "CaptionLabel")
 	caption_label.visible = follow
-	col.add_child(caption_label)
-	title_label = UIFx.label("", "SectionLabel", true)
-	col.add_child(title_label)
-	progress_bar = ProgressBar.new()
-	progress_bar.custom_minimum_size = Vector2(0, 10)
-	progress_bar.show_percentage = false
-	progress_bar.max_value = 1.0
-	progress_bar.step = 0.0
-	col.add_child(progress_bar)
-	var info := HBoxContainer.new()
-	col.add_child(info)
-	progress_label = UIFx.label("", "CaptionLabel")
-	progress_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(progress_label)
-	reward_label = UIFx.label("", "CaptionLabel")
-	reward_label.add_theme_color_override("font_color", UITheme.SUCCESS)
-	reward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(reward_label)
-	claim_button = UIFx.button("MIS_CLAIM", "AccentButton")
-	claim_button.custom_minimum_size = Vector2(150, 76)
-	claim_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	claim_button.pressed.connect(func() -> void:
+	title_label = UIKit.text(col, "", "SectionLabel")
+	title_label.add_theme_font_size_override("font_size", 23)
+	progress_bar = UIKit.bar(col, 18)
+	progress_bar.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.GOLD if medal else (color if card_kind == KIND_DAILY else Color("#35D07A"))))
+	progress_label = UIKit.text(col, "", "CaptionLabel")
+	# The reward: on a ticket it is the stub behind the perforation.
+	var stub := UIKit.vbox(row, 6)
+	stub.size_flags_horizontal = Control.SIZE_SHRINK_END
+	stub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stub.custom_minimum_size.x = 176
+	reward_label = UIKit.text(stub, "", "CaptionLabel")
+	reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reward_label.add_theme_color_override("font_color", UITheme.GOLD if medal else UITheme.SUCCESS)
+	claim_button = UIKit.button(stub, "MIS_CLAIM", func() -> void:
 		if kind == KIND_DAILY:
 			GameManager.claim_daily(mission_id)
 		else:
-			GameManager.claim_mission(mission_id))
-	row.add_child(claim_button)
+			GameManager.claim_mission(mission_id), "GoldButton", 66)
+	claim_button.add_theme_font_size_override("font_size", 21)
+	if card_kind == KIND_DAILY:
+		draw.connect(_draw_ticket.bind(stub))
+
+
+## Perforation and the two half-round cuts of a ticket.
+func _draw_ticket(stub: Control) -> void:
+	var x := stub.position.x + 6.0
+	var ground := UITheme.SECTION["missions"][1] as Color
+	draw_dashed_line(Vector2(x, 20), Vector2(x, size.y - 24), UITheme.LINE.darkened(0.15), 3.0, 9.0)
+	for y in [0.0, size.y - 6.0]:
+		draw_circle(Vector2(x, y), 13.0, ground, true, -1.0, true)
 
 
 func _ready() -> void:
@@ -123,7 +134,16 @@ func _show(title: String, value: float, target: float, reward: Dictionary, claim
 	reward_label.text = _reward_text(reward)
 	claim_button.disabled = claimed or not done
 	claim_button.text = tr("MIS_CLAIMED") if claimed else tr("MIS_CLAIM")
-	modulate.a = 0.6 if claimed else 1.0
+	claim_button.visible = done or not claimed
+	if medal_art:
+		medal_art.earned = claimed or done
+	modulate.a = 1.0 if medal_art or not claimed else 0.62
+	# Something is waiting to be taken: the card invites.
+	if done and not claimed and is_visible_in_tree() and not _calling:
+		_calling = true
+		var tw := claim_button.create_tween().set_loops(3)
+		tw.tween_property(claim_button, "modulate", Color(1.25, 1.2, 1.05), 0.35)
+		tw.tween_property(claim_button, "modulate", Color.WHITE, 0.35)
 
 
 func _daily_reward(st: GameState, t: Dictionary) -> Dictionary:

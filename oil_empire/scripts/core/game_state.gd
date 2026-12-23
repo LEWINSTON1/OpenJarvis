@@ -73,6 +73,7 @@ var finance: Dictionary = {}     # Finance: loans
 var brand: Dictionary = {}       # Brand: look and reputation 0..100
 var profile: Dictionary = {}     # Profile: nickname, avatar, journal
 var boosts: Dictionary = {}      # Boosts: running bonuses, daily gift
+var shop: Dictionary = {}        # ShopState: videos watched, purchases paid
 ## Weekly tasks, same format as `daily`.
 var weekly: Dictionary = {}
 
@@ -129,6 +130,7 @@ func to_dict() -> Dictionary:
 		"weekly": weekly.duplicate(true),
 		"profile": profile.duplicate(true),
 		"boosts": boosts.duplicate(true),
+		"shop": shop.duplicate(true),
 	}
 
 
@@ -186,6 +188,7 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 	s.brand = Brand.parse(d.get("brand"))
 	s.profile = Profile.parse(d.get("profile"))
 	s.boosts = Boosts.parse(d.get("boosts"))
+	s.shop = ShopState.parse(d.get("shop"))
 	# Saves from before 1.0 belong to someone who knows the garage already.
 	if not d.has("player"):
 		s.player["intro_done"] = true
@@ -250,6 +253,8 @@ func _ensure_defaults() -> void:
 		brand = Brand.empty()
 	if profile.is_empty():
 		profile = Profile.empty()
+	if shop.is_empty():
+		shop = ShopState.empty()
 	if boosts.is_empty():
 		boosts = Boosts.empty()
 

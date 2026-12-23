@@ -1,11 +1,14 @@
 class_name StationCard
-extends PanelContainer
+extends GameCard
 ## One owned station: status, throughput, profit, fuel and its upgrades.
 ## Each upgrade row shows what it changes in the station's net profit, so
 ## the player can see when an upgrade would not help (e.g. more pumps when
 ## customers, not pumps, are the limit).
 
+const UPGRADE_ICON := {"pumps": "dispenser", "pump_speed": "boost", "traffic": "car", "storage": "tank"}
+
 var index := -1
+var art: ArtPanel
 var name_label: Label
 var status_label: Label
 var stats_label: Label
@@ -18,37 +21,22 @@ var rows: Dictionary = {}
 
 
 func _init(station_index: int) -> void:
+	super("paper", UITheme.SKY)
 	index = station_index
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	add_child(col)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	col.add_child(head)
-	head.add_child(UIFx.icon_tile("station", 72))
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
-	name_label = UIFx.label("", "SectionLabel", true)
-	titles.add_child(name_label)
-	stats_label = UIFx.label("", "CaptionLabel", true)
-	titles.add_child(stats_label)
-	status_label = UIFx.label("", "CaptionLabel")
-	status_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	head.add_child(status_label)
-	var fuel_row := HBoxContainer.new()
-	fuel_row.add_theme_constant_override("separation", 10)
-	col.add_child(fuel_row)
-	fuel_bar = ProgressBar.new()
-	fuel_bar.custom_minimum_size = Vector2(0, 10)
+	var col := UIKit.vbox(self, 10)
+	var h := UIKit.art_head(col, "station_1", UITheme.SKY, "", " ", 156, "station")
+	art = h["art"]
+	name_label = h["title"]
+	stats_label = h["caption"]
+	status_label = UIKit.text(h["texts"], "", "SectionLabel")
+	status_label.add_theme_font_size_override("font_size", 21)
+	var fuel_row := UIKit.hbox(col, 10)
+	fuel_row.add_child(UIFx.icon_rect("tank", 40))
+	fuel_bar = UIKit.bar(fuel_row, 24)
+	fuel_bar.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.ACCENT))
 	fuel_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fuel_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fuel_bar.show_percentage = false
-	fuel_bar.max_value = 1.0
-	fuel_bar.step = 0.0
-	fuel_row.add_child(fuel_bar)
 	fuel_label = UIFx.label("", "CaptionLabel")
 	fuel_row.add_child(fuel_label)
 	supply_toggle = CheckButton.new()
@@ -59,22 +47,14 @@ func _init(station_index: int) -> void:
 	col.add_child(HSeparator.new())
 	for u in GameManager.config.station_upgrades():
 		var id: String = u["id"]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		col.add_child(row)
-		var texts := VBoxContainer.new()
-		texts.add_theme_constant_override("separation", 0)
-		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(texts)
-		var n := UIFx.label("", "", true)
-		texts.add_child(n)
-		var e := UIFx.label("", "CaptionLabel", true)
-		texts.add_child(e)
-		var b := UIFx.button("", "AccentButton")
-		b.custom_minimum_size = Vector2(150, 68)
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.pressed.connect(func() -> void: GameManager.upgrade_station(index, id))
-		row.add_child(b)
+		var row := UIKit.hbox(col, 12)
+		row.add_child(UIFx.icon_tile(UPGRADE_ICON.get(id, "upgrade"), 60))
+		var texts := UIKit.vbox(row, 0)
+		texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var n := UIKit.text(texts, "", "")
+		var e := UIKit.text(texts, "", "CaptionLabel")
+		var b := UIKit.side_button(row, "", func() -> void: GameManager.upgrade_station(index, id), "BuyButton", 150)
+		b.custom_minimum_size.y = 70
 		rows[id] = {"name": n, "effect": e, "button": b}
 
 
@@ -96,6 +76,8 @@ func refresh() -> void:
 	var st: Dictionary = stt.stations[index]
 	var td := Stations.type_def(cfg, st)
 	name_label.text = tr(td.get("name_key", ""))
+	var pumps := Stations.pumps(cfg, st)
+	art.show_art("station_1" if pumps < 2 else ("station_2" if pumps < 4 else "station_4"), "station")
 	stats_label.text = tr("STATION_STATS").format({
 		"pumps": Stations.pumps(cfg, st),
 		"cust": "%.1f" % (Stations.customers_per_second(cfg, st) * 60.0),

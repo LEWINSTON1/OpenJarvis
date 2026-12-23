@@ -3,9 +3,11 @@ extends Sheet
 ## The journal: levels, rewards, purchases and events, newest first.
 
 func _init() -> void:
-	super("LOG_TITLE", "history")
-	var h := UIKit.hbox(UIKit.card(body), 16)
-	h.add_child(Portrait.of_player(84))
+	super("LOG_TITLE", "history", Color("#C8692E"))
+	var hero := GameCard.new("glass", Color("#9A4F22"), 14.0)
+	body.add_child(hero)
+	var h := UIKit.hbox(hero, 16)
+	h.add_child(Portrait.of_player(104))
 	UIKit.text(h, UIKit.tr_key("LOG_HEAD").format({"name": Profile.name_of(GameManager.state)}), "SectionLabel").size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var list: Array = GameManager.state.profile["journal"].duplicate()
 	list.reverse()
@@ -17,10 +19,12 @@ func _init() -> void:
 		var d := ProfileSheet.date_text(int(e["t"]))
 		if d != day:
 			day = d
-			UIKit.text(body, d, "CaptionLabel")
-			col = UIKit.card(body, "", 10)
-		var row := UIKit.hbox(col, 12)
-		row.add_child(UIFx.icon_tile(e["icon"], 50))
+			UIKit.section(body, d, "calendar", Color("#C8692E"))
+			col = UIKit.vbox(body, 8)
+		var note := GameCard.new("paper", Color(IconTile.TINTS.get(e["icon"], IconTile.DEFAULT)), 10.0)
+		col.add_child(note)
+		var row := UIKit.hbox(note, 12)
+		row.add_child(UIFx.icon_tile(e["icon"], 62))
 		var texts := UIKit.vbox(row, 0)
 		texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		UIKit.text(texts, Profile.entry_text(e), "")

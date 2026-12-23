@@ -80,7 +80,7 @@ func _init() -> void:
 	var progress_card := _card(col, "SETTINGS_PROGRESS")
 	last_saved_label = UIFx.label("", "CaptionLabel", true)
 	progress_card.add_child(last_saved_label)
-	save_button = UIFx.button("SETTINGS_SAVE_NOW")
+	save_button = UIFx.button("SETTINGS_SAVE_NOW", "BuyButton")
 	save_button.custom_minimum_size = Vector2(0, 76)
 	save_button.pressed.connect(_on_save_pressed)
 	progress_card.add_child(save_button)
@@ -89,11 +89,11 @@ func _init() -> void:
 	reset_button.pressed.connect(func() -> void: reset_requested.emit())
 	progress_card.add_child(reset_button)
 
-	menu_button = UIFx.button("SETTINGS_MAIN_MENU", "GhostButton")
+	menu_button = UIFx.button("SETTINGS_MAIN_MENU", "AccentButton")
 	menu_button.custom_minimum_size = Vector2(0, 76)
 	menu_button.pressed.connect(func() -> void: main_menu_requested.emit())
 	col.add_child(menu_button)
-	UIKit.button(col, "SETTINGS_GUIDE", func() -> void: GameManager.restart_guide(), "GhostButton")
+	UIKit.button(col, "SETTINGS_GUIDE", func() -> void: GameManager.restart_guide(), "")
 	UIKit.button(col, "SETTINGS_PRIVACY_POLICY", func() -> void: UINav.open(PrivacySheet.new()), "GhostButton")
 	about_button = UIKit.button(col, "SETTINGS_ABOUT", func() -> void: UINav.open(about_dialog()), "GhostButton")
 	version_label = UIFx.label("", "CaptionLabel")
@@ -134,13 +134,15 @@ func _toggle(parent: Control, key: String, setting: String) -> CheckButton:
 	return check
 
 
+const LOOK := {"SETTINGS_LANGUAGE": ["globe", Color("#19BDB9")], "SETTINGS_SOUND": ["speaker", Color("#8B5CF6")], "SETTINGS_GRAPHICS": ["w_sunny", Color("#FFB321")],
+	"SETTINGS_TIME": ["w_evening", Color("#EE7A3C")], "SETTINGS_PRIVACY": ["lock", Color("#2F8DFF")], "SETTINGS_PROGRESS": ["history", Color("#22B463")]}
+
+
 func _card(parent: Control, title_key: String) -> VBoxContainer:
-	var card := PanelContainer.new()
+	var card := GameCard.new("paper", LOOK[title_key][1], 16.0)
 	parent.add_child(card)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	card.add_child(col)
-	col.add_child(UIFx.label(title_key, "SectionLabel"))
+	var col := UIKit.vbox(card, 12)
+	UIKit.head(col, LOOK[title_key][0], title_key, "", 48)
 	return col
 
 
@@ -175,7 +177,7 @@ func refresh() -> void:
 	analytics_check.set_pressed_no_signal(bool(Settings.get_value("analytics_consent")))
 	graphics_check.set_pressed_no_signal(bool(Settings.get_value("graphics_high")))
 	for code in lang_buttons:
-		lang_buttons[code].theme_type_variation = "AccentButton" if code == LocalizationManager.current() else "GhostButton"
+		lang_buttons[code].theme_type_variation = "TealButton" if code == LocalizationManager.current() else "GhostButton"
 	if SaveManager.last_save_unix > 0:
 		var local := SaveManager.last_save_unix + int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 		var time_text := Time.get_datetime_string_from_unix_time(local, true)

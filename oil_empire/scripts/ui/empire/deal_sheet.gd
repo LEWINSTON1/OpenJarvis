@@ -29,7 +29,7 @@ class _Body:
 func _init(company: String) -> void:
 	id = company
 	var d := Companies.get_def(GameManager.config, id)
-	super(d["name_key"], "handshake")
+	super(d["name_key"], "handshake", UITheme.GOLD.darkened(0.15))
 	_page = _Body.new(self)
 	body.add_child(_page)
 
@@ -43,20 +43,32 @@ func _build(box: LiveBox) -> void:
 		UIKit.head(UIKit.card(box), "check", "DEAL_SAY_ACCEPT", tr("DEAL_DONE").format({"name": tr(d["name_key"])}))
 		return
 	var i := Deals.info(st, cfg, id)
-	var col := UIKit.card(box, "", 6)
-	for r in [["DEAL_VALUE", NumberFormat.money_short(i["value"])], ["DEAL_ASK", NumberFormat.money_short(i["ask"])], ["DEAL_PROFIT", NumberFormat.money_short(i["profit"])],
-			["DEAL_COSTS", NumberFormat.money_short(i["costs"])], ["DEAL_DEBT", NumberFormat.money_short(i["debt"])], ["DEAL_DEBT_PAY", NumberFormat.money_short(i["debt_pay"])], ["DEAL_STAFF", str(i["staff"])],
-			["DEAL_OBJECTS", str(i["objects"])], ["DEAL_REPUTATION", str(roundi(i["reputation"]))], ["DEAL_CONDITION", UIKit.pct(i["condition"])], ["DEAL_STAKE", UIKit.pct(i["stake"])]]:
-		UIKit.stat_row(col, r[0], r[1])
+	# The company's file: its picture, then every figure on its own plaque.
+	var file := GameCard.new("glass", Color.html(d["color"]).darkened(0.25) if d.has("color") else Color("#2E5FA8"), 14.0)
+	box.add_child(file)
+	var col := UIKit.vbox(file, 10)
+	var kind: String = str(d.get("kind", "chain"))
+	var h0 := UIKit.art_head(col, {"station": "station_2", "cafe": "cafe_3", "warehouse": "depot", "field": "pumpjack", "fleet": "truck", "refinery": "refinery"}.get(kind, "station_4"), UITheme.GOLD,
+		d["name_key"], tr("DEAL_ASK") + ": " + NumberFormat.money_short(i["ask"]), 132, "company")
+	h0["caption"].theme_type_variation = "SectionLabel"
+	h0["caption"].add_theme_color_override("font_color", UITheme.GOLD)
+	UIKit.text(h0["texts"], tr("DEAL_VALUE") + ": " + NumberFormat.money_short(i["value"]), "CaptionLabel")
+	var g := UIKit.grid(col, 2, 8)
+	for r in [["income", "DEAL_PROFIT", NumberFormat.money_short(i["profit"]), "#1F7A54"], ["price", "DEAL_COSTS", NumberFormat.money_short(i["costs"]), "#8E3B2C"],
+			["bank", "DEAL_DEBT", NumberFormat.money_short(i["debt"]), "#8E3B2C"], ["contract", "DEAL_DEBT_PAY", NumberFormat.money_short(i["debt_pay"]), "#8E3B2C"], ["staff", "DEAL_STAFF", str(i["staff"]), "#2E5FA8"],
+			["company", "DEAL_OBJECTS", str(i["objects"]), "#2E5FA8"], ["star", "DEAL_REPUTATION", str(roundi(i["reputation"])), "#6A3FA0"], ["service", "DEAL_CONDITION", UIKit.pct(i["condition"]), "#6A3FA0"]]:
+		UIKit.plaque(g, r[0], tr(r[1]), r[2], Color(r[3]), 44)
+	if float(i["stake"]) > 0.0:
+		UIKit.stat_row(col, "DEAL_STAKE", UIKit.pct(i["stake"]))
 	if Player.level(st) < Deals.required_level(cfg, id):
 		UIKit.text(col, tr("LOCK_NEED").format({"n": Deals.required_level(cfg, id)}), "WarningLabel")
 	# Buying outright
 	col = UIKit.card(box)
 	var row := UIKit.hbox(col, 10)
 	var terms := Deals.loan_terms(st, cfg, id)
-	buttons["full"] = UIKit.button(row, tr("DEAL_BUY").format({"cost": NumberFormat.money_short(i["price"])}), func() -> void: GameManager.buy_company(id, "full"))
-	buttons["loan"] = UIKit.button(row, tr("DEAL_LOAN").format({"down": NumberFormat.money_short(terms["down"])}), func() -> void: GameManager.buy_company(id, "loan"), "")
-	buttons["stake"] = UIKit.button(row, tr("DEAL_STAKE_BUY").format({"cost": NumberFormat.money_short(Deals.stake_price(st, cfg, id))}), func() -> void: GameManager.buy_company(id, "stake"), "GhostButton")
+	buttons["full"] = UIKit.button(row, tr("DEAL_BUY").format({"cost": NumberFormat.money_short(i["price"])}), func() -> void: GameManager.buy_company(id, "full"), "BuyButton", 92)
+	buttons["loan"] = UIKit.button(row, tr("DEAL_LOAN").format({"down": NumberFormat.money_short(terms["down"])}), func() -> void: GameManager.buy_company(id, "loan"), "", 92)
+	buttons["stake"] = UIKit.button(row, tr("DEAL_STAKE_BUY").format({"cost": NumberFormat.money_short(Deals.stake_price(st, cfg, id))}), func() -> void: GameManager.buy_company(id, "stake"), "VioletButton", 92)
 	for k in buttons:
 		buttons[k].add_theme_font_size_override("font_size", UITheme.FS_CAPTION)
 	UIKit.text(col, tr("DEAL_LOAN_HINT").format({"per": NumberFormat.money_short(terms["per_min"]), "loan": NumberFormat.money_short(terms["loan"])}), "CaptionLabel")
@@ -65,9 +77,9 @@ func _build(box: LiveBox) -> void:
 	if offer <= 0.0:
 		offer = roundf(i["price"] * 0.8)
 	col = UIKit.card(box)
-	UIKit.text(col, "DEAL_TALK", "SectionLabel")
+	UIKit.section(col, "DEAL_TALK", "handshake", UITheme.ACCENT)
 	var h := UIKit.hbox(col, 14)
-	h.add_child(Avatar.new(8 + absi(hash(id)) % 12, "accountant", 80))
+	h.add_child(Avatar.new(8 + absi(hash(id)) % 12, "accountant", 108))
 	var texts := UIKit.vbox(h, 2)
 	UIKit.text(texts, "OWNER_" + str(d["owner"]).to_upper(), "CaptionLabel")
 	var talks := Deals.talks(st, cfg, id)

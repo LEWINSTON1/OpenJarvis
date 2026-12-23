@@ -1,0 +1,4 @@
+{
+  "_comment": "Seasonal events: from/to are month-day, both included, may cross New Year. mods uses the same stats as boosts. An event runs only with enabled = true.",
+  "events": []
+}

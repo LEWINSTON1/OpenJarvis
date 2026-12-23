@@ -184,6 +184,8 @@ func remove_actor(actor: Actors.Actor) -> void:
 
 func pop_in(node: Node3D, confetti: bool = true) -> void:
 	add_actor(Actors.Pop.new(node))
+	if confetti:
+		add_actor(Actors.Builders.new(world_root, node.global_position))
 	AudioManager.play_sfx("pop")
 	if confetti:
 		add_actor(Actors.Burst.new(world_root, node.global_position + Vector3(0, 3, 0), 26))

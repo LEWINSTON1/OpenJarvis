@@ -8,11 +8,9 @@ var stat_values: Dictionary = {}
 
 
 func _init() -> void:
-	super("PROFILE_TITLE", "profile")
-	var hero := PanelContainer.new()
-	var sb := UITheme._card(UITheme.ACCENT, 20)
-	sb.border_color = Color("#C96A00")
-	hero.add_theme_stylebox_override("panel", sb)
+	super("PROFILE_TITLE", "profile", Color("#4B5FE0"))
+	var hero := GameCard.new("glass", Color("#3B5FC9"), 20.0)
+	hero.add_theme_stylebox_override("panel", UISkin.box(Color("#4F7FE8"), Color("#1B3272"), {"radius": 30, "lip": 9, "rim": UITheme.GOLD, "rim_w": 5.0, "margin": 20, "shadow": 1.0, "lip_color": Color("#A86A00")}))
 	body.add_child(hero)
 	hero.draw.connect(func() -> void:  # quiet drops of oil in the background
 		for i in 7:
@@ -29,12 +27,13 @@ func _init() -> void:
 	var level := UIKit.text(texts, "", "")
 	for l in [name_label, title, level]:
 		l.add_theme_color_override("font_color", Color.WHITE)
-	edit_button = UIKit.button(texts, "PROFILE_EDIT", func() -> void: UINav.open(ProfileEditSheet.new()), "RoundButton", 64)
+	edit_button = UIKit.button(texts, "PROFILE_EDIT", func() -> void: UINav.open(ProfileEditSheet.new()), "AccentButton", 64)
 	edit_button.icon = UIFx.icon("edit")
 	edit_button.expand_icon = true
 	edit_button.add_theme_constant_override("icon_max_width", 34)
 	edit_button.add_theme_font_size_override("font_size", UITheme.FS_BODY)
-	var xp_bar := UIKit.bar(hc, 18)
+	var xp_bar := UIKit.bar(hc, 26)
+	xp_bar.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.VIOLET))
 	var xp := UIKit.text(hc, "", "CaptionLabel")
 	xp.add_theme_color_override("font_color", Color.WHITE)
 	xp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -42,25 +41,34 @@ func _init() -> void:
 	var links := UIKit.hbox(body, 10)
 	for l in [["LVLS_TITLE", "level", func() -> void: UINav.open(LevelSheet.new())], ["FIN_TITLE", "report", func() -> void: UINav.open(FinanceSheet.new())],
 			["LOG_TITLE", "history", func() -> void: UINav.open(HistorySheet.new())]]:
-		var b := UIKit.button(links, l[0], l[2], "DockButton", 128)
+		var b := UIKit.button(links, l[0], l[2], {"level": "VioletButton", "report": "BuyButton"}.get(l[1], "GhostButton"), 132)
 		b.icon = UIFx.icon(l[1])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		b.add_theme_constant_override("icon_max_width", 54)
+		b.add_theme_constant_override("icon_max_width", 66)
 
 	for group in [["PROFILE_MONEY", [["balance", "cash"], ["earned", "income"], ["worth", "bank"], ["tokens", "token"]]],
 			["PROFILE_BUSINESS", [["enterprises", "company"], ["stations", "station"], ["cities", "map"], ["companies", "handshake"], ["upgrades", "upgrade"]]],
 			["PROFILE_CAREER", [["achievements", "trophy"], ["tasks", "calendar"], ["served", "car"], ["sold", "fuel"], ["reputation", "star"], ["played", "history"], ["since", "calendar"]]]]:
 		UIKit.text(body, group[0], "SectionLabel")
-		var col := UIKit.card(body, "", 8)
+		# Statistics are plaques: a big icon, the number and its name.
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		body.add_child(grid)
 		for s in group[1]:
-			var h := UIKit.hbox(col, 12)
-			h.add_child(UIFx.icon_tile(s[1], 46))
-			UIKit.text(h, "PSTAT_" + str(s[0]).to_upper(), "").size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var v := UIFx.label("", "SectionLabel")
-			v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(v)
+			var plaque := GameCard.new("glass", {"PROFILE_MONEY": Color("#1F7A54"), "PROFILE_BUSINESS": Color("#2E5FA8")}.get(group[0], Color("#6A3FA0")), 10.0)
+			grid.add_child(plaque)
+			var h := UIKit.hbox(plaque, 10)
+			h.add_child(UIFx.icon_rect(s[1], 60))
+			var t := UIKit.vbox(h, -2)
+			t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var v := UIKit.text(t, "", "SectionLabel", false)
+			v.clip_text = true
+			v.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			UIKit.text(t, "PSTAT_" + str(s[0]).to_upper(), "CaptionLabel").add_theme_font_size_override("font_size", 18)
 			stat_values[s[0]] = v
 	var fill := func() -> void:
 		var st: GameState = GameManager.state

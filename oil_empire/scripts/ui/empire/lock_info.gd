@@ -32,12 +32,15 @@ static func progress(id: String) -> float:
 ## A card for a locked feature with icon, description and progress.
 static func card(parent: Node, id: String) -> VBoxContainer:
 	var f: Dictionary = GameManager.config.get_feature(id)
-	var col := UIKit.card(parent, "CardAlt", 8)
-	var h := UIKit.head(col, f["icon"], f["name_key"], UIKit.tr_key(f["desc_key"]))
-	h["icon"].modulate = Color(1, 1, 1, 0.45)
-	h["row"].add_child(UIFx.icon_rect("lock", 36))
-	UIKit.text(col, " · ".join(lines(id)), "CaptionLabel").add_theme_color_override("font_color", UITheme.ACCENT_DARK)
-	UIKit.bar(col).value = progress(id)
+	var card_ := GameCard.new("glass", Color("#46597C"), 13.0)
+	parent.add_child(card_)
+	var col := UIKit.vbox(card_, 8)
+	var h := UIKit.art_head(col, UIFx.art_for(f["icon"]), UITheme.SKY, f["name_key"], UIKit.tr_key(f["desc_key"]), 124, f["icon"])
+	h["art"].set_state("", true)
+	UIKit.text(col, " · ".join(lines(id)), "CaptionLabel").add_theme_color_override("font_color", UITheme.GOLD)
+	var bar := UIKit.bar(col, 20)
+	bar.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.GOLD))
+	bar.value = progress(id)
 	return col
 
 

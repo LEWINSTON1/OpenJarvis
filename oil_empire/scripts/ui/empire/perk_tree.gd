@@ -1,17 +1,20 @@
 class_name PerkTree
 extends Control
-## One branch of the skill tree: round nodes joined by lines to the skills
-## they need. Tapping a node selects it.
+## One branch of the skill tree on a dark board: glowing round nodes joined
+## by pipes to the skills they need. Oil runs through the pipes that lead
+## on from a learned skill. Tapping a node selects it.
 
 signal picked(id: String)
 
-const ROW_H := 176.0
-const NODE := 92.0
+const ROW_H := 182.0
+const NODE := 100.0
+const COLORS := {"business": Color("#FFB321"), "production": Color("#FF6F3C"), "logistics": Color("#19BDB9")}
 
 var branch := "business"
 var selected := ""
 var buttons: Dictionary = {}
 var _names: Dictionary = {}
+var _time := 0.0
 
 
 func _init(p_branch: String) -> void:
@@ -25,7 +28,7 @@ func _init(p_branch: String) -> void:
 		b.icon = UIFx.icon(p["icon"])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.add_theme_constant_override("icon_max_width", 48)
+		b.add_theme_constant_override("icon_max_width", 66)
 		b.size = Vector2(NODE, NODE)
 		b.pressed.connect(func() -> void: picked.emit(id))
 		add_child(b)
@@ -34,14 +37,17 @@ func _init(p_branch: String) -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 18)
 		l.add_theme_constant_override("line_spacing", -4)
+		l.add_theme_constant_override("outline_size", 8)
+		l.add_theme_color_override("font_outline_color", Color("#101D3C"))
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var plate := UITheme._flat(UITheme.CARD, 8)
-		plate.set_content_margin_all(2)
-		l.add_theme_stylebox_override("normal", plate)
 		add_child(l)
 		_names[id] = l
-	custom_minimum_size = Vector2(0, rows * ROW_H)
+	custom_minimum_size = Vector2(0, rows * ROW_H + 10.0)
 	resized.connect(_layout)
+
+
+func color() -> Color:
+	return COLORS.get(branch, UITheme.VIOLET)
 
 
 func _perks() -> Array:
@@ -49,7 +55,7 @@ func _perks() -> Array:
 
 
 func _center(p: Dictionary) -> Vector2:
-	return Vector2(size.x * (int(p["col"]) + 0.5) / 3.0, NODE * 0.5 + 4.0 + int(p["row"]) * ROW_H)
+	return Vector2(size.x * (int(p["col"]) + 0.5) / 3.0, NODE * 0.5 + 14.0 + int(p["row"]) * ROW_H)
 
 
 func _layout() -> void:
@@ -58,7 +64,7 @@ func _layout() -> void:
 		buttons[p["id"]].position = c - Vector2(NODE, NODE) * 0.5
 		buttons[p["id"]].size = Vector2(NODE, NODE)
 		var l: Label = _names[p["id"]]
-		l.position = c + Vector2(-size.x / 6.0 + 4, NODE * 0.5 + 2)
+		l.position = c + Vector2(-size.x / 6.0 + 4, NODE * 0.5 + 6)
 		l.size = Vector2(size.x / 3.0 - 8, 0)
 	refresh()
 
@@ -69,13 +75,21 @@ func refresh() -> void:
 		var id: String = p["id"]
 		var owned := Perks.owned(st, id)
 		var ready := Perks.check(st, GameManager.config, id) == Perks.R_OK
-		var sb := UITheme._flat(UITheme.SUCCESS.lightened(0.55) if owned else (Color("#FFE9C9") if ready else UITheme.CARD), int(NODE * 0.5))
-		sb.set_border_width_all(6 if id == selected else 4)
-		sb.border_color = UITheme.PRIMARY if id == selected else (UITheme.SUCCESS if owned else (UITheme.ACCENT if ready else UITheme.LINE))
-		for s in ["normal", "hover", "pressed"]:
+		var c := color() if owned else (UITheme.SKY if ready else Color("#46597C"))
+		var sb := UISkin.box(c.lightened(0.25), c.darkened(0.15), {"radius": int(NODE * 0.5), "lip": 6, "lip_color": c.darkened(0.5),
+			"rim": Color.WHITE if id == selected else c.lightened(0.45), "rim_w": 6.0 if id == selected else 3.0})
+		for s in UITheme.STATES:
 			buttons[id].add_theme_stylebox_override(s, sb)
-		buttons[id].modulate.a = 1.0 if owned or ready or id == selected else 0.6
+		buttons[id].self_modulate = Color.WHITE
+		buttons[id].add_theme_color_override("icon_normal_color", Color.WHITE if owned or ready or id == selected else Color(1, 1, 1, 0.45))
+		_names[id].add_theme_color_override("font_color", color().lightened(0.4) if owned else (Color.WHITE if ready or id == selected else UITheme.ON_DARK_SOFT.darkened(0.15)))
 	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if is_visible_in_tree():
+		_time += delta
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -83,12 +97,37 @@ func _draw() -> void:
 	for p in _perks():
 		by_id[p["id"]] = p
 	for p in _perks():
+		var b := _center(p)
 		for q in p["requires"]:
 			if not by_id.has(q):
 				continue
 			var a := _center(by_id[q])
-			var b := _center(p)
 			var on := Perks.owned(GameManager.state, q)
-			var c := UITheme.SUCCESS if on else UITheme.LINE.darkened(0.08)
-			var mid := b.y - NODE * 0.5 - 12.0
-			draw_polyline(PackedVector2Array([a, Vector2(a.x + (b.x - a.x) * 0.0, mid), Vector2(b.x, mid), b]), c, 6.0, true)
+			var mid := b.y - NODE * 0.5 - 16.0
+			var way := PackedVector2Array([a, Vector2(a.x, mid), Vector2(b.x, mid), b])
+			draw_polyline(way, Color("#0A1530"), 18.0, true)
+			draw_polyline(way, color().darkened(0.25) if on else Color("#3A4C6E"), 11.0, true)
+			if on:
+				_flow(way)
+		var id: String = p["id"]
+		if id == selected or Perks.check(GameManager.state, GameManager.config, id) == Perks.R_OK:
+			var glow := color() if Perks.owned(GameManager.state, id) else UITheme.SKY.lightened(0.2)
+			for i in 3:
+				draw_circle(b, NODE * 0.5 + 6.0 + i * 6.0 + sin(_time * 3.0) * 2.5, Color(glow, 0.16), true, -1.0, true)
+
+
+## Bright drops running along a pipe.
+func _flow(way: PackedVector2Array) -> void:
+	var total := 0.0
+	for i in way.size() - 1:
+		total += way[i].distance_to(way[i + 1])
+	var d := fmod(_time * 60.0, 46.0)
+	while d < total:
+		var left := d
+		for i in way.size() - 1:
+			var len := way[i].distance_to(way[i + 1])
+			if left <= len and len > 0.0:
+				draw_circle(way[i].lerp(way[i + 1], left / len), 4.0, color().lightened(0.55), true, -1.0, true)
+				break
+			left -= len
+		d += 46.0

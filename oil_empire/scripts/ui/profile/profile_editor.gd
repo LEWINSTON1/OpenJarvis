@@ -21,9 +21,12 @@ func _init(columns: int = 5) -> void:
 	add_theme_constant_override("separation", 12)
 	var me: Dictionary = GameManager.state.profile
 	avatar = me["avatar"]
-	var card := UIKit.card(self, "", 10)
+	# The new owner's pass.
+	var pass_card := GameCard.new("glass", Color("#2E6FD8"), 18.0)
+	add_child(pass_card)
+	var card := UIKit.vbox(pass_card, 10)
 	var row := UIKit.hbox(card, 20)
-	preview = Portrait.new(Profile.texture(avatar), 176, false)
+	preview = Portrait.new(Profile.texture(avatar), 206, false)
 	row.add_child(preview)
 	var col := UIKit.vbox(row, 6)
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -42,7 +45,7 @@ func _init(columns: int = 5) -> void:
 	name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var line := UIKit.hbox(col, 8)
 	line.add_child(name_field)
-	random_button = UIFx.button("", "RoundButton")
+	random_button = UIFx.button("", "VioletButton")
 	random_button.icon = UIFx.icon("dice")
 	random_button.expand_icon = true
 	random_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -53,7 +56,7 @@ func _init(columns: int = 5) -> void:
 		refresh())
 	line.add_child(random_button)
 	error_label = UIKit.text(card, "", "CaptionLabel")
-	UIKit.text(self, "PROFILE_AVATAR", "SectionLabel")
+	UIKit.section(self, "PROFILE_AVATAR", "profile", UITheme.ACCENT)
 	var grid := GridContainer.new()
 	grid.columns = columns
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -63,11 +66,11 @@ func _init(columns: int = 5) -> void:
 	for id in Profile.AVATARS:
 		var b := Button.new()
 		b.theme_type_variation = "RoundButton"
-		b.custom_minimum_size = Vector2(0, 132)
+		b.custom_minimum_size = Vector2(0, 148)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.tooltip_text = "AVATAR_" + id.to_upper()
 		UIFx.press_feedback(b)
-		var p := Portrait.new(Profile.texture(id), 112, false, UITheme.LINE)
+		var p := Portrait.new(Profile.texture(id), 124, false, UITheme.LINE)
 		p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		p.position = Vector2.ZERO
 		var holder := CenterContainer.new()
@@ -112,7 +115,7 @@ func refresh() -> void:
 	else:
 		error_label.text = tr("PROFILE_NAME_OK")
 	var good: bool = reason == Profile.R_OK and not (renamed and wait > 0)
-	error_label.add_theme_color_override("font_color", UITheme.SUCCESS if good else (UITheme.INK_SOFT if clean.is_empty() else UITheme.DANGER))
+	error_label.add_theme_color_override("font_color", Color("#7CF0AE") if good else (UITheme.ON_DARK_SOFT if clean.is_empty() else Color("#FFB0A3")))
 	for id in avatar_buttons:
 		var on: bool = id == avatar
 		avatar_buttons[id].theme_type_variation = "DockButtonActive" if on else "RoundButton"

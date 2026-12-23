@@ -7,12 +7,12 @@ var save_button: Button
 
 
 func _init() -> void:
-	super("PROFILE_EDIT", "edit")
+	super("PROFILE_EDIT", "edit", UITheme.TURQUOISE)
 	editor = ProfileEditor.new()
 	body.add_child(editor)
 	UIKit.text(body, "PROFILE_RULES", "CaptionLabel")
 	save_button = UIKit.button(footer, "PROFILE_SAVE", func() -> void:
 		if editor.apply():
 			AudioManager.play_sfx("upgrade")
-			close(), "AccentButton", 84)
+			close(), "BuyButton", 92)
 	editor.changed.connect(func() -> void: save_button.disabled = not editor.is_good())

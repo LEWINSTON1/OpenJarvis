@@ -206,6 +206,54 @@ class Pop:
 		return false
 
 
+## Building works: a scaffold with a crane arm rises around the new object,
+## dust rolls out, then the scaffold sinks away.
+class Builders:
+	extends Actor
+	const TIME := 1.5
+	var _t := 0.0
+	var _frame: Node3D
+	var _arm: Node3D
+	var _dust: Array[Node3D] = []
+
+	func _init(parent: Node3D, at: Vector3) -> void:
+		node = Node3D.new()
+		parent.add_child(node)
+		node.global_position = at
+		_frame = Node3D.new()
+		node.add_child(_frame)
+		for x in [-2.4, 2.4]:
+			for z in [-1.8, 1.8]:
+				Kit.box(_frame, Vector3(0.16, 4.6, 0.16), Toon.YELLOW, Vector3(x, 2.3, z))
+			for y in [1.6, 3.2]:
+				Kit.box(_frame, Vector3(0.12, 0.12, 3.6), Toon.YELLOW, Vector3(x, y, 0))
+		for y in [1.6, 3.2]:
+			for z in [-1.8, 1.8]:
+				Kit.box(_frame, Vector3(4.8, 0.12, 0.12), Toon.YELLOW, Vector3(0, y, z))
+		_arm = Node3D.new()
+		_arm.position = Vector3(-2.4, 4.7, -1.8)
+		_frame.add_child(_arm)
+		Kit.box(_arm, Vector3(5.0, 0.2, 0.2), Toon.RED, Vector3(1.9, 0, 0))
+		Kit.box(_arm, Vector3(0.06, 1.2, 0.06), Toon.METAL_DARK, Vector3(4.0, -0.6, 0))
+		for i in 10:
+			var d := Node3D.new()
+			Kit.ball(d, 0.45, Color("#E9DCC0"), Vector3.ZERO)
+			node.add_child(d)
+			_dust.append(d)
+
+	func update(dt: float) -> bool:
+		_t += dt
+		var k := _t / TIME
+		_frame.scale.y = maxf(0.01, minf(1.0, k * 6.0) if k < 0.72 else 1.0 - (k - 0.72) / 0.28)
+		_arm.rotation.y = -_t * 1.6
+		for i in _dust.size():
+			var a := TAU * i / _dust.size()
+			var r := 2.2 + 2.4 * minf(1.0, k * 1.6)
+			_dust[i].position = Vector3(cos(a) * r, 0.3 + 0.5 * k, sin(a) * r)
+			_dust[i].scale = Vector3.ONE * maxf(0.01, sin(minf(1.0, k * 1.3) * PI))
+		return k < 1.0
+
+
 ## Colourful confetti burst (upgrades, unlocks).
 class Burst:
 	extends Actor

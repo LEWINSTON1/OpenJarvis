@@ -16,6 +16,7 @@ func _init() -> void:
 	name = "MainMenu"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(WorldWindow.full_screen("menu", true))
+	add_child(SkyShade.new())
 	var col := VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	col.add_theme_constant_override("separation", 0)
@@ -25,11 +26,11 @@ func _init() -> void:
 	top.custom_minimum_size = Vector2(0, 90)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top)
-	col.add_child(GameLogo.new(186))
+	col.add_child(GameLogo.new(214))
 	var subtitle := UIFx.label("MENU_SUBTITLE", "SectionLabel", true)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_color_override("font_color", Color.WHITE)
-	subtitle.add_theme_color_override("font_outline_color", UITheme.INK)
+	subtitle.add_theme_color_override("font_outline_color", UITheme.NAVY_DEEP)
 	subtitle.add_theme_constant_override("outline_size", 10)
 	col.add_child(subtitle)
 	var gap := Control.new()
@@ -39,15 +40,18 @@ func _init() -> void:
 
 	var margin := MarginContainer.new()
 	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 70)
+		margin.add_theme_constant_override("margin_" + side, 64)
 	margin.add_theme_constant_override("margin_bottom", 60)
 	col.add_child(margin)
 	var buttons := VBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)
 	margin.add_child(buttons)
-	continue_button = UIFx.button("MENU_CONTINUE", "AccentButton")
-	continue_button.custom_minimum_size = Vector2(0, 92)
-	continue_button.add_theme_font_size_override("font_size", UITheme.FS_VALUE)
+	continue_button = UIFx.button("MENU_CONTINUE", "GoldButton")
+	continue_button.custom_minimum_size = Vector2(0, 124)
+	continue_button.icon = UIFx.icon("fuel")
+	continue_button.expand_icon = true
+	continue_button.add_theme_constant_override("icon_max_width", 78)
+	continue_button.add_theme_font_size_override("font_size", 42)
 	continue_button.pressed.connect(func() -> void: continue_requested.emit())
 	buttons.add_child(continue_button)
 	new_game_button = UIFx.button("MENU_NEW_GAME")
@@ -60,6 +64,7 @@ func _init() -> void:
 	settings_button.pressed.connect(func() -> void: settings_requested.emit())
 	buttons.add_child(settings_button)
 
+	continue_button.ready.connect(_breathe)
 	var langs := HBoxContainer.new()
 	langs.alignment = BoxContainer.ALIGNMENT_CENTER
 	langs.add_theme_constant_override("separation", 10)
@@ -70,6 +75,15 @@ func _init() -> void:
 		b.pressed.connect(func() -> void: LocalizationManager.set_language(code))
 		langs.add_child(b)
 		lang_buttons[code] = b
+
+
+## The main button breathes, so the eye finds it at once.
+func _breathe() -> void:
+	var tw := continue_button.create_tween().set_loops()
+	tw.tween_method(func(k: float) -> void:
+		continue_button.pivot_offset = continue_button.size * 0.5
+		continue_button.scale = Vector2.ONE * k, 1.0, 1.035, 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(k: float) -> void: continue_button.scale = Vector2.ONE * k, 1.035, 1.0, 0.9).set_trans(Tween.TRANS_SINE)
 
 
 func _ready() -> void:

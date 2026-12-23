@@ -1,5 +1,5 @@
 class_name PricingCard
-extends PanelContainer
+extends GameCard
 ## Your fuel price against the rival companies (Market). The − / + buttons
 ## change the price level of the garage and every station at once; the card
 ## shows what that does to customers and to the margin per liter.
@@ -17,6 +17,7 @@ var hint_label: Label
 
 
 func _init() -> void:
+	super("paper", UITheme.TURQUOISE)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	add_child(col)

@@ -229,9 +229,9 @@ func _draw_overlay() -> void:
 	if WorldHub.instance and WorldHub.instance.sky:
 		_draw_weather(WorldHub.instance.sky)
 	if not full:
-		var clear := Color(UITheme.BG, 0.0)
+		var clear := Color(UITheme.ground(), 0.0)
 		overlay.draw_polygon(PackedVector2Array([Vector2(0, bottom - FADE_PX), Vector2(size.x, bottom - FADE_PX), Vector2(size.x, bottom), Vector2(0, bottom)]),
-			PackedColorArray([clear, clear, UITheme.BG, UITheme.BG]))
+			PackedColorArray([clear, clear, UITheme.ground(), UITheme.ground()]))
 	var hub := WorldHub.instance
 	if hub == null or camera == null or not camera.is_inside_tree():
 		return

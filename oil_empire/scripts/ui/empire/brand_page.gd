@@ -16,9 +16,16 @@ func _init() -> void:
 
 func build() -> void:
 	var cfg: GameConfig = GameManager.config
-	var col := UIKit.card(self, "", 8)
-	var title := UIKit.text(col, "", "SectionLabel")
-	var bar := UIKit.bar(col, 14)
+	var card := GameCard.new("glass", Color("#B23A66"), 16.0)
+	add_child(card)
+	var col := UIKit.vbox(card, 8)
+	var h := UIKit.hbox(col, 12)
+	h.add_child(UIFx.icon_rect("star", 84))
+	var t := UIKit.vbox(h, 8)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var title := UIKit.text(t, "", "SectionLabel")
+	var bar := UIKit.bar(t, 24)
+	bar.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.GOLD))
 	var hint := UIKit.text(col, "", "CaptionLabel")
 	live(func() -> void:
 		var st: GameState = GameManager.state
@@ -30,7 +37,7 @@ func build() -> void:
 	for k in Brand.parts(GameManager.state, cfg):
 		var row := UIKit.hbox(col)
 		UIKit.text(row, "REP_" + str(k).to_upper(), "CaptionLabel")
-		var b := UIKit.bar(row, 12)
+		var b := UIKit.bar(row, 16)
 		b.custom_minimum_size.x = 240
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		live(func() -> void:
@@ -40,7 +47,7 @@ func build() -> void:
 	if Brand.has_cleaner(GameManager.state):
 		UIKit.text(col, "REP_CLEANER", "CaptionLabel")
 	else:
-		clean_button = UIKit.button(col, "", func() -> void: GameManager.clean_up(), "")
+		clean_button = UIKit.button(col, "", func() -> void: GameManager.clean_up(), "TealButton")
 		live(func() -> void:
 			var cost := Brand.clean_cost(GameManager.state, cfg)
 			clean_button.text = tr("REP_CLEAN_UP").format({"cost": NumberFormat.money(cost)})
@@ -53,12 +60,21 @@ func _look() -> void:
 	var b: Dictionary = GameManager.state.brand
 	logo_buttons.clear()
 	color_buttons.clear()
+	# A signboard in the company's colours, then the choices.
+	var own := Brand.color(GameManager.state)
+	var sign_card := GameCard.new("tint", own, 18.0)
+	add_child(sign_card)
+	var h := UIKit.hbox(sign_card, 16)
+	h.add_child(LogoBadge.new(b["logo"], own.darkened(0.25), 110))
 	var col := UIKit.card(self, "", 12)
-	var h := UIKit.hbox(col, 14)
-	h.add_child(LogoBadge.new(b["logo"], Brand.color(GameManager.state), 84))
 	var texts := UIKit.vbox(h, 2)
 	UIKit.text(texts, "BRAND_TITLE", "CaptionLabel")
 	UIKit.text(texts, b["name"] if b["name"] != "" else tr("GAME_TITLE"), "TitleLabel")
+	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for l in texts.get_children():
+		l.add_theme_color_override("font_color", Color.WHITE)
+		l.add_theme_color_override("font_outline_color", own.darkened(0.6))
+		l.add_theme_constant_override("outline_size", 10)
 	UIKit.text(col, "BRAND_HINT", "CaptionLabel")
 	UIKit.text(col, "BRAND_NAME", "SectionLabel")
 	name_edit = LineEdit.new()

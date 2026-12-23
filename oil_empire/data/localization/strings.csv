@@ -461,7 +461,7 @@ TITLE_20,Corporation Owner,Владелец корпорации
 TITLE_25,Oil Tycoon,Нефтяной магнат
 TITLE_30,Market Ruler,Хозяин рынка
 TITLE_40,Energy Titan,Титан энергетики
-TITLE_50,Petroleum Emperor,Нефтяной император
+TITLE_50,Petroleum Empire Founder,Основатель нефтяной империи
 TITLE_60,Legend of the Industry,Легенда отрасли
 ERA_1,Garage Owner,Владелец гаража
 ERA_2,Gas Station Owner,Хозяин заправки
@@ -1242,3 +1242,16 @@ PRIVACY_4_TITLE,Deleting data,Удаление данных
 PRIVACY_4_BODY,Uninstall the game or clear its data in the Android settings: everything is deleted.,Удалите игру или очистите её данные в настройках Android: всё будет стёрто.
 PROFILE_RANDOM_NAMES,"Oil Baron,Fuel Boss,Captain Gas,Lucky Drop,Pump King,Black Gold,Road Tycoon,Big Barrel","Нефтебарон,Король АЗС,Капитан Бак,Магнат,Чёрное Золото,Босс Трассы,Дядя Бензин,Барон Дизель"
 OFF_GREETING,"Welcome back, {name}! Here is what we did.","С возвращением, {name}! Вот что мы успели."
+LVL_SHORT,Lv. {n},Ур. {n}
+LVL_UP_MARK_0,"{name}, the whole town talks about us. Keep going!","{name}, о нас говорит весь город. Так держать!"
+LVL_UP_MARK_1,"I knew it, {name}! You were made for this business.","Я так и знал, {name}! Вы созданы для этого дела."
+LVL_UP_MARK_2,"Another step up, {name}. Let's put the reward to work!","Ещё одна ступень, {name}. Пустим награду в дело!"
+LVL_UP_MARK_3,"Twenty years in fuel, {name}, and I never grew this fast!","Двадцать лет в топливе, {name}, а так быстро не рос!"
+MAP_YOURS,Your enterprises here,Ваши предприятия здесь
+WELCOME_TYCOON,"Welcome, future oil tycoon!","Добро пожаловать, будущий нефтяной магнат!"
+ROAD_FEATURES,What opens and when,Что и когда откроется
+OFF_EARNED,Earned while you were away,Заработано без вас
+AD_OFFLINE,Watch a video: +{cash},Видео: ещё +{cash}
+AD_BOOST,Watch a video for a sales boost,Бум продаж за видео
+AD_RESEARCH,Watch a video: research 10 min faster,Видео: исследование на 10 мин быстрее
+NOTIFY_AD,Thank you! The reward is yours.,Спасибо! Награда ваша.

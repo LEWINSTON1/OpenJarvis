@@ -13,8 +13,9 @@ func _init() -> void:
 func build() -> void:
 	var cfg: GameConfig = GameManager.config
 	var st: GameState = GameManager.state
-	var hint := UIKit.text(self, "", "CaptionLabel")
-	var tokens := UIKit.text(self, "", "CaptionLabel")
+	var top := UIKit.vbox(_board(), 6)
+	var hint := UIKit.text(top, "", "")
+	var tokens := UIKit.text(top, "", "CaptionLabel")
 	live(func() -> void:
 		hint.text = tr("STAFF_HINT").format({"v": NumberFormat.money(Personnel.salaries_per_minute(GameManager.state, cfg))})
 		tokens.text = tr("TOKENS_LABEL").format({"n": int(GameManager.state.player["tokens"])}) + ". " + tr("TOKENS_HINT"))
@@ -24,12 +25,20 @@ func build() -> void:
 			StaffCards.role_cards(self, r["id"])
 			if r["id"] == "manager" and Personnel.find(st, Personnel.MARK).get("role", "") == "manager":
 				if Personnel.can_promote_mark(st, cfg):
-					promote_button = UIKit.button(self, "STAFF_PROMOTE", func() -> void: GameManager.promote_mark(), "")
+					promote_button = UIKit.button(self, "STAFF_PROMOTE", func() -> void: GameManager.promote_mark(), "GoldButton")
 				else:
 					UIKit.text(self, tr("STAFF_PROMOTE_AT").format({"n": int(cfg.emp("staff")["mark"]["promote_level"])}), "CaptionLabel")
 		else:
-			var col := UIKit.card(self, "CardAlt", 6)
+			var card := GameCard.new("glass", Color("#46597C"), 12.0)
+			add_child(card)
+			var col := UIKit.vbox(card, 6)
 			var f := cfg.get_feature(r["feature"])
 			var h := UIKit.head(col, r["icon"], "ROLE_" + str(r["id"]).to_upper(), tr("LOCK_NEED").format({"n": int(f["level"])}) + " · " + tr(f["name_key"]), 48)
 			h["icon"].modulate.a = 0.45
 			h["row"].add_child(UIFx.icon_rect("lock", 34))
+
+
+func _board() -> GameCard:
+	var c := GameCard.new("glass", UITheme.TURQUOISE.darkened(0.3), 14.0)
+	add_child(c)
+	return c
