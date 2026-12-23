@@ -534,3 +534,28 @@ is not remembered), show the exact package ID, run in the background and
 announce the result after checking winget's list. An installer that needs
 admin rights shows the normal UAC prompt; Jarvis never bypasses it.
 «установи игру …» still goes to Steam.
+
+## Stage 6 of the upgrade — Windows controls
+
+`assistant/system_tools.py` measures, `assistant/system_commands.py` adds the
+voice commands:
+
+- brightness of the built-in laptop screen (WMI): «яркость 60», «ярче»,
+  «темнее», «какая яркость»; an external monitor is reported as not
+  reachable (it needs DDC/CI);
+- «сделай скриншот» (all monitors) and «скриншот окна» → PNG in
+  Изображения\Screenshots; only when asked, never in the background;
+- «перемести файл … в …», «переименуй файл … в …» (asks; the extension is
+  kept) and «отмени» to put it back (the last 20 moves and renames);
+- «очисти корзину» (asks every time, shows the count and size, checks the
+  bin is empty afterwards), «очисти временные файлы» (asks every time; only
+  %TEMP% files older than a day; files in use are skipped);
+- «проверь интернет / wi-fi»: a real connection to 1.1.1.1 / 8.8.8.8 with
+  the round trip, the Wi-Fi network, signal, band and link rate from
+  `netsh`, wired adapters; no speed test is run;
+- «проверь место на диске», «у меня заканчивается место»: free space per
+  drive, the largest user folders, files over 200 MB, %TEMP% and the Recycle
+  Bin, with suggestions; the scan stops after 20 s and says so; nothing is
+  deleted;
+- «открой / включи bluetooth» opens the Bluetooth page (switching the radio
+  itself is left to that page).
