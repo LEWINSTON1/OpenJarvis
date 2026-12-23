@@ -244,16 +244,20 @@ def parse_hotkey(spec: str) -> Optional[tuple[int, int]]:
     return (mods, key) if key else None
 
 
-_hotkey_started = False
+_hotkey_started = False  # the stop hotkey
+_hotkeys: set = set()  # every registered spec
+_hotkey_ids = iter(range(1, 1000))
 
 
 def start_global_hotkey(
     spec: str = "ctrl+alt+s",
     on_press: Optional[Callable[[], None]] = None,
 ) -> bool:
-    """Register a system-wide hotkey that stops speech. Windows only."""
+    """Register a system-wide hotkey (by default: stop speech). Windows only.
+
+    Several hotkeys can be registered (stop, push-to-talk), each once."""
     global _hotkey_started
-    if sys.platform != "win32" or _hotkey_started:
+    if sys.platform != "win32" or spec in _hotkeys:
         return False
     parsed = parse_hotkey(spec)
     if parsed is None:
@@ -263,6 +267,7 @@ def start_global_hotkey(
     callback = on_press or (lambda: SPEECH_STOP.request("hotkey"))
     ready = threading.Event()
     ok: dict[str, bool] = {}
+    hotkey_id = next(_hotkey_ids)
 
     def loop() -> None:
         import ctypes
@@ -270,7 +275,9 @@ def start_global_hotkey(
 
         user32 = ctypes.windll.user32
         MOD_NOREPEAT = 0x4000
-        ok["value"] = bool(user32.RegisterHotKey(None, 1, mods | MOD_NOREPEAT, key))
+        ok["value"] = bool(
+            user32.RegisterHotKey(None, hotkey_id, mods | MOD_NOREPEAT, key)
+        )
         ready.set()
         if not ok["value"]:
             return
@@ -284,8 +291,12 @@ def start_global_hotkey(
 
     threading.Thread(target=loop, name="jarvis-hotkey", daemon=True).start()
     ready.wait(2.0)
-    _hotkey_started = bool(ok.get("value"))
-    return _hotkey_started
+    registered = bool(ok.get("value"))
+    if registered:
+        _hotkeys.add(spec)
+        if on_press is None:
+            _hotkey_started = True
+    return registered
 
 
 __all__ = [

@@ -430,6 +430,7 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
 
     from openjarvis.assistant.notify import toast
 
+    speech = config.speech
     core = JarvisCore(
         router,
         generate=generate,
@@ -438,6 +439,10 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
         system_prompt=ASSISTANT_NOTE,
         tz=tz,
         toast=toast,
+        command_seconds=float(getattr(speech, "command_seconds", 10.0)),
+        conversation_seconds=float(getattr(speech, "conversation_seconds", 8.0)),
+        wake_ack=str(getattr(speech, "wake_ack", "") or "Слушаю, сэр."),
+        listen_mode=str(getattr(speech, "listen_mode", "always") or "always"),
     )
     core.model_name = model
     core.listening_enabled = listen
@@ -663,13 +668,17 @@ def run(
     # ears
     listener = None
     if parts["session"] is not None:
-        listener = _start_listener(core, parts["session"])
+        listener = _start_listener(core, parts["session"], config.speech)
+        core.extra_state["microphone"] = lambda: _mic_state(listener)
 
-    # stop hotkey (Ctrl+Alt+S) from any program
+    # stop hotkey (Ctrl+Alt+S) and push-to-talk (Ctrl+Alt+J) from any program
     try:
         from openjarvis.speech.interrupt import start_global_hotkey
 
         start_global_hotkey(getattr(config.speech, "stop_hotkey", "ctrl+alt+s"))
+        ptt = getattr(config.speech, "push_to_talk_hotkey", "") or ""
+        if ptt:
+            start_global_hotkey(ptt, on_press=lambda: core.wake("hotkey"))
     except Exception:  # noqa: BLE001
         logger.debug("Hotkey unavailable", exc_info=True)
 
@@ -731,8 +740,21 @@ def _refresh_counts(router: Any, counts: dict) -> None:
         logger.debug("Telegram count failed", exc_info=True)
 
 
-def _start_listener(core: Any, session: Any):
-    from openjarvis.assistant.app.wake import WakeListener, stt_transcriber
+def _mic_state(listener: Any) -> dict:
+    return {
+        "ok": listener.error is None,
+        "error": listener.error,
+        "level": round(float(listener.level), 1),
+        "restarts": listener.restarts,
+    }
+
+
+def _start_listener(core: Any, session: Any, speech: Any = None):
+    from openjarvis.assistant.app.wake import (
+        PhraseDetector,
+        WakeListener,
+        stt_transcriber,
+    )
 
     def start() -> None:
         try:
@@ -745,7 +767,11 @@ def _start_listener(core: Any, session: Any):
         listener.transcribe = stt_transcriber(backend, session.get_stt_language())
         listener.start()
 
-    listener = WakeListener(core, transcribe=lambda wav: "")
+    detector = PhraseDetector(
+        command_pause_seconds=float(getattr(speech, "command_pause_seconds", 1.3)),
+        sensitivity=float(getattr(speech, "mic_sensitivity", 1.0)),
+    )
+    listener = WakeListener(core, transcribe=lambda wav: "", detector=detector)
     threading.Thread(target=start, name="jarvis-ears-start", daemon=True).start()
     return listener
 

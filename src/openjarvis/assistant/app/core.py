@@ -40,7 +40,9 @@ _HALLUCINATIONS = re.compile(
     re.IGNORECASE,
 )
 _ECHO_SECONDS = 0.4
-_FOLLOW_UP_SECONDS = 8.0
+_FOLLOW_UP_SECONDS = 8.0  # default "active conversation" window after a reply
+_COMMAND_SECONDS = 10.0  # default wait for the command after «Джарвис»
+_WAKE_ACK = "Слушаю, сэр."
 _ANSWER_SECONDS = 20.0
 _HISTORY = 16
 
@@ -64,6 +66,30 @@ def split_wake(text: str) -> tuple[bool, str]:
     if first and _misheard_wake_word(first):
         return True, rest.strip()
     return False, norm
+
+
+def is_echo(heard: str, spoken: str) -> bool:
+    """Whether *heard* is (a piece of) what Jarvis himself just said.
+
+    Without echo cancellation the microphone picks up the speakers, so a
+    phrase that is mostly made of Jarvis' last words is his own voice."""
+    heard_n, spoken_n = _norm(heard), _norm(spoken)
+    if not heard_n or not spoken_n:
+        return False
+    if heard_n in spoken_n:
+        return True
+    words = heard_n.split()
+    spoken_words = set(spoken_n.split())
+    shared = sum(1 for w in words if w in spoken_words)
+    return len(words) <= 6 and shared / len(words) >= 0.75
+
+
+def strip_echo(heard: str, spoken: str) -> str:
+    """«слушаю сэр открой телеграм» heard during «Слушаю, сэр.» → the command."""
+    heard_n, spoken_n = _norm(heard), _norm(spoken)
+    if spoken_n and heard_n.startswith(spoken_n):
+        return heard_n[len(spoken_n) :].strip()
+    return heard
 
 
 def greeting(now: datetime) -> str:
@@ -114,6 +140,10 @@ class JarvisCore:
         tz: str = "Asia/Yerevan",
         toast: Optional[Callable[[str, str], None]] = None,
         clock: Callable[[], float] = time.time,
+        command_seconds: float = _COMMAND_SECONDS,
+        conversation_seconds: float = _FOLLOW_UP_SECONDS,
+        wake_ack: str = _WAKE_ACK,
+        listen_mode: str = "always",
     ) -> None:
         self.router = router
         self.router.confirm = self._confirm
@@ -139,8 +169,20 @@ class JarvisCore:
         self._lock = threading.RLock()
         self._question: Optional[Question] = None
         self._question_id = 0
-        self._follow_up_until = 0.0
+        # Voice flow (see heard()):
+        # - after «Джарвис» alone: wait *command_seconds* for the command;
+        #   this window opens the moment the name is heard, not after the
+        #   spoken acknowledgement, so a command said over «Слушаю» counts;
+        # - after a reply: *conversation_seconds* of "active conversation",
+        #   where the next command needs no name (0 = off).
+        self.command_seconds = float(command_seconds)
+        self.conversation_seconds = float(conversation_seconds)
+        self.wake_ack = wake_ack
+        self.listen_mode = listen_mode  # always | push_to_talk | off
+        self._awaiting_until = 0.0  # waiting for the command after the name
+        self._follow_up_until = 0.0  # active conversation
         self._spoke_at = 0.0  # when Jarvis last stopped talking
+        self._last_spoken = ""
         self._busy = threading.Event()
         self._stop = threading.Event()
         self._worker: Optional[threading.Thread] = None
@@ -169,6 +211,8 @@ class JarvisCore:
             "status": self.status,
             "voice": self.voice_enabled,
             "listening": self.listening_enabled,
+            "listen_mode": self.listen_mode,
+            "awaiting_command": self.awaiting_command(),
             "model": self.model_name,
             "uptime": int(self._clock() - self.started_at),
             "question": (
@@ -209,18 +253,32 @@ class JarvisCore:
     def heard(self, text: str, started_at: Optional[float] = None) -> None:
         """Everything the microphone transcribed goes here (from wake.py).
 
-        *started_at* is when the phrase began: a phrase that began while
-        Jarvis was still talking is most likely his own voice from the
-        speakers, so it only counts if it is «стоп» or «Джарвис, …»."""
+        *started_at* is when the phrase began. Without echo cancellation the
+        microphone also hears Jarvis himself, so:
+
+        - right after «Джарвис» (the command window) a phrase counts unless
+          it is his own acknowledgement — even if it was said over it;
+        - otherwise a phrase that began while he was talking only counts if
+          it is «стоп» or «Джарвис, …»."""
         text = (text or "").strip()
         if not text or _HALLUCINATIONS.search(text):
+            return
+        now = self._clock()
+        addressed, rest = split_wake(text)
+        if self.awaiting_command():
+            if addressed:
+                if rest:  # «Джарвис, открой стим» again: fine
+                    self._take_command(rest)
+                return  # «Джарвис» once more: still listening
+            command = strip_echo(text, self.wake_ack)
+            if command and not is_echo(command, self.wake_ack):
+                self._take_command(command)
             return
         if SPEECH_STOP.speaking.is_set():
             stop, command = classify(text)
             if stop:
                 SPEECH_STOP.request("voice", command)
             return
-        addressed, rest = split_wake(text)
         echo = started_at is not None and started_at < self._spoke_at + _ECHO_SECONDS
         if echo and not addressed:
             return
@@ -229,22 +287,52 @@ class JarvisCore:
             question.answer = rest if addressed else text
             question.done.set()
             return
+        if (
+            not addressed
+            and is_echo(text, self._last_spoken)
+            and (now < self._spoke_at + 3.0)
+        ):
+            return  # the tail of his own reply, heard a little late
         if addressed:
             if rest:
-                self.submit(rest, "voice")
+                self._take_command(rest)
             else:
-                self._tasks.put(("wake", "", "voice"))
+                self.wake()
             return
-        if self._clock() < self._follow_up_until:
-            self._follow_up_until = 0.0
-            self.submit(text, "voice")
+        if now < self._follow_up_until:
+            self._take_command(text)
+
+    def wake(self, source: str = "voice") -> None:
+        """«Джарвис» alone, or the push-to-talk hotkey: listen for the command.
+
+        The window opens now; the spoken «Слушаю» does not delay it."""
+        self._awaiting_until = self._clock() + self.command_seconds
+        self._tasks.put(("wake", "", source))
+
+    def awaiting_command(self) -> bool:
+        return self._clock() < self._awaiting_until
+
+    def in_conversation(self) -> bool:
+        return self._clock() < self._follow_up_until
+
+    def _take_command(self, text: str) -> None:
+        self._awaiting_until = 0.0
+        self._follow_up_until = 0.0
+        self.submit(text, "voice")
 
     def wants_audio(self) -> bool:
         """Whether the listener should transcribe what it hears now."""
         if SPEECH_STOP.speaking.is_set():
             return True  # for «стоп»
-        if not self.listening_enabled:
-            return False
+        if not self.listening_enabled or self.listen_mode == "off":
+            return self.awaiting_command()  # push-to-talk still works
+        if self.listen_mode == "push_to_talk":
+            question = self._question
+            return (
+                self.awaiting_command()
+                or self.in_conversation()
+                or (question is not None and not question.done.is_set())
+            )
         return True
 
     def answer(self, text: str) -> bool:
@@ -286,16 +374,26 @@ class JarvisCore:
                     self.say(text, who="notice")
                 elif kind == "greet":
                     self.say(text)
-                    self._follow_up_until = self._clock() + _FOLLOW_UP_SECONDS
+                    self._open_conversation()
                 elif kind == "wake":
-                    self.say("Да, сэр?")
-                    self._follow_up_until = self._clock() + _FOLLOW_UP_SECONDS
+                    if self.awaiting_command():
+                        self.say(self.wake_ack)
+                        # The window counts from the end of «Слушаю» too.
+                        if self._awaiting_until:
+                            self._awaiting_until = max(
+                                self._awaiting_until,
+                                self._clock() + self.command_seconds,
+                            )
             except Exception:  # noqa: BLE001 - one bad turn must not kill Jarvis
                 logger.exception("Turn failed")
                 self.log("system", "Что-то пошло не так. Подробности в журнале.")
             finally:
                 self.status = "idle"
                 self._busy.clear()
+
+    def _open_conversation(self) -> None:
+        if self.conversation_seconds > 0:
+            self._follow_up_until = self._clock() + self.conversation_seconds
 
     def run_once(self) -> bool:
         """Process one queued task in the calling thread (tests)."""
@@ -327,6 +425,8 @@ class JarvisCore:
             self._remember(text, reply)
         if reply:
             self.say(reply)
+        if source == "voice":
+            self._open_conversation()
 
     def _ask_model(self, text: str) -> str:
         if self._generate is None:
@@ -360,6 +460,7 @@ class JarvisCore:
         if not self.voice_enabled or self._speaker is None:
             return
         self.status = "speaking"
+        self._last_spoken = text
         try:
             self._speaker(clean_for_speech(text))
         except Exception:  # noqa: BLE001
@@ -367,6 +468,7 @@ class JarvisCore:
         finally:
             self.status = "idle"
             self._spoke_at = self._clock()
+            self._last_spoken = text
         command = SPEECH_STOP.take_command()
         if command:
             self.submit(command, "voice")
@@ -410,4 +512,12 @@ class JarvisCore:
         self._tasks.put(("greet", text, "greeting"))
 
 
-__all__ = ["JarvisCore", "LogEntry", "clean_for_speech", "greeting", "split_wake"]
+__all__ = [
+    "JarvisCore",
+    "LogEntry",
+    "clean_for_speech",
+    "greeting",
+    "is_echo",
+    "split_wake",
+    "strip_echo",
+]
