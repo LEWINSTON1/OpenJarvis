@@ -48,6 +48,7 @@ WINDOWS = [
     Window(4, "J.A.R.V.I.S.", "pythonw.exe", 40),
     Window(5, "Проводник", "explorer.exe", 50),
     Window(6, "Unigram", "Telegram.exe", 60, minimized=True),
+    Window(7, "Ollama", "ollama app.exe", 70),
 ]
 
 
@@ -305,7 +306,7 @@ def test_settings_and_tools(tmp_path: Path) -> None:
 def test_list_windows(tmp_path: Path) -> None:
     e = env(tmp_path)
     reply = e.router.handle("какие окна открыты")
-    assert reply.startswith("Открыто окон: 5.") and "J.A.R.V.I.S." not in reply
+    assert reply.startswith("Открыто окон: 6.") and "J.A.R.V.I.S." not in reply
 
 
 def test_find_windows_by_family_and_exe(tmp_path: Path) -> None:
@@ -328,6 +329,16 @@ def test_parse_winget_table() -> None:
     pkgs = parse_table(SEARCH)
     assert pkgs[0] == Package("7-Zip", "7zip.7zip", "26.06", "")
     assert pkgs[1].name == "7-Zip ZS Non Darkmode"
+
+
+def test_parse_real_windows_output() -> None:
+    real = (
+        "Name                  Id                   Version\r\n"
+        "----------------------------------------------------------\r\n"
+        "7-Zip                 7zip.7zip            26.06\r\n"
+    )
+    assert parse_table(real) == [Package("7-Zip", "7zip.7zip", "26.06", "")]
+    assert parse_table("No package found matching input criteria.\r\n") == []
 
 
 def test_resolve_prefers_known_ids_and_exact_names() -> None:

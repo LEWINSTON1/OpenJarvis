@@ -62,7 +62,8 @@ def _key(text: str) -> str:
 def parse_table(output: str) -> List[Package]:
     """winget prints a fixed-width table; columns start where the header
     words start. Progress spinners before the header are skipped."""
-    lines = [ln.rstrip() for ln in output.replace("\r", "\n").split("\n")]
+    text = output.replace("\r\n", "\n").replace("\r", "\n")
+    lines = [ln.rstrip() for ln in text.split("\n") if ln.strip()]
     for i, line in enumerate(lines):
         if i + 1 < len(lines) and re.fullmatch(r"-{10,}", lines[i + 1].strip()):
             header = line
@@ -70,6 +71,8 @@ def parse_table(output: str) -> List[Package]:
     else:
         return []
     starts = [m.start() for m in re.finditer(r"\S+", header)]
+    if not starts:
+        return []
     names = [header[s:].split()[0].lower() for s in starts]
     out: List[Package] = []
     for row in lines[i + 2 :]:

@@ -32,9 +32,10 @@ DWMWA_CLOAKED = 14
 #: Never offered for «закрой все лишние»: the shell, Jarvis, system tools.
 KEEP_PROCESSES = {
     "explorer.exe", "pythonw.exe", "python.exe", "jarvis.exe", "taskmgr.exe",
-    "systemsettings.exe", "applicationframehost.exe", "textinputhost.exe",
-    "shellexperiencehost.exe", "searchhost.exe", "startmenuexperiencehost.exe",
-    "lockapp.exe", "claude.exe",
+    "textinputhost.exe", "shellexperiencehost.exe", "searchhost.exe",
+    "startmenuexperiencehost.exe", "lockapp.exe", "claude.exe",
+    # Jarvis's own model: closing its window would stop Ollama.
+    "ollama app.exe", "ollama.exe",
 }  # fmt: skip
 KEEP_TITLES = ("J.A.R.V.I.S.",)
 
