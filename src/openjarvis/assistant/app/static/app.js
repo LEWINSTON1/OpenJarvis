@@ -89,9 +89,16 @@ async function poll() {
     const s = await api("/api/state?after=" + lastId);
     online = true;
     s.log.forEach((e) => { addEntry(e); lastId = Math.max(lastId, e.id); });
-    const [title, hint] = STATUS[s.status] || STATUS.idle;
+    let [title, hint] = STATUS[s.status] || STATUS.idle;
+    if (s.status === "idle" && s.listening && s.ears === "command") {
+      title = "Слушаю"; hint = "Говорите команду — «Джарвис» повторять не нужно.";
+    } else if (s.status === "idle" && s.listening && s.ears === "conversation") {
+      title = "Слушаю"; hint = "Можно следующую команду без «Джарвис». «Отбой» — закончить.";
+    }
+    if (s.mic && s.mic.error) hint = s.mic.error + " Переподключаюсь…";
     $("statusText").textContent = title;
     $("statusHint").textContent = s.listening ? hint : "Слушание выключено. Пишите команды ниже.";
+    $("micBtn").classList.toggle("on", s.ears !== "wake");
     $("brandStatus").textContent = title.toLowerCase();
     const r = $("reactor");
     r.className = "reactor " + s.status + (s.listening ? "" : " off");
@@ -126,6 +133,7 @@ $("sayForm").addEventListener("submit", async (ev) => {
   input.value = "";
   try { await post("/api/say", { text }); } catch (e) { toast(e.message); }
 });
+$("micBtn").addEventListener("click", () => post("/api/listen").catch((e) => toast(e.message)));
 $("stopBtn").addEventListener("click", () => post("/api/stop").catch((e) => toast(e.message)));
 document.querySelectorAll("[data-answer]").forEach((b) =>
   b.addEventListener("click", () => post("/api/answer", { text: b.dataset.answer }))
@@ -444,6 +452,9 @@ const LABELS = {
   "reminders.break_minutes": "Перерыв считается от, минут",
   "speech.max_spoken_sentences": "Сколько предложений говорить вслух (0 — всё)",
   "speech.barge_in": "Останавливаться на «стоп» голосом",
+  "speech.wake_command_seconds": "После «Джарвис» ждать команду, секунд",
+  "speech.conversation_seconds": "Слушать без «Джарвис» после ответа, секунд (0 — нет)",
+  "speech.mic_sensitivity": "Чувствительность микрофона (1 — только громко, 10 — тихую речь)",
   "assistant.mail_notify": "Говорить о новых письмах",
   "assistant.telegram_notify": "Говорить о новых сообщениях Telegram",
   "assistant.telegram_include_bots": "Показывать сообщения ботов",

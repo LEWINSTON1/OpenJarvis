@@ -35,6 +35,9 @@ EDITABLE: Dict[str, tuple] = {
     "reminders.break_minutes": (int, 1, 120),
     "speech.max_spoken_sentences": (int, 0, 20),
     "speech.barge_in": (bool, None, None),
+    "speech.wake_command_seconds": (int, 3, 30),
+    "speech.conversation_seconds": (int, 0, 120),
+    "speech.mic_sensitivity": (int, 1, 10),
     "assistant.mail_notify": (bool, None, None),
     "assistant.telegram_notify": (bool, None, None),
     "assistant.telegram_include_bots": (bool, None, None),
@@ -52,6 +55,8 @@ class Services:
     load_config: Optional[Callable[[], Any]] = None
     quit: Optional[Callable[[], None]] = None
     app_home: Optional[Path] = None  # ~/.openjarvis; None: the default
+    # Called with {key: value} after settings are saved, to apply them live.
+    on_settings: Optional[Callable[[Dict[str, Any]], None]] = None
     _cache: Dict[str, tuple] = field(default_factory=dict)
 
     def cached(self, key: str, seconds: float, fn: Callable[[], Any]) -> Any:
@@ -156,6 +161,12 @@ def create_app(services: Services, token: str, port: int = 0):
     @app.post("/api/say")
     def say(payload: dict = Body(...)):
         core.submit(str(payload.get("text", ""))[:2000], "window")
+        return {"ok": True}
+
+    @app.post("/api/listen")
+    def listen_now():
+        """The window's microphone button: like saying «Джарвис»."""
+        core.wake("window")
         return {"ok": True}
 
     @app.post("/api/stop")
@@ -544,6 +555,11 @@ def create_app(services: Services, token: str, port: int = 0):
                 name = key.split(".", 1)[1]
                 if hasattr(services.activity.settings, name):
                     setattr(services.activity.settings, name, typed)
+        if services.on_settings is not None and saved:
+            try:
+                services.on_settings(saved)
+            except Exception:  # noqa: BLE001 - saved anyway; applies on restart
+                logger.debug("Applying settings failed", exc_info=True)
         router.db.log_action(
             source="window", utterance="", action="settings",
             params=saved, level="safe", decision="allowed", success=True,

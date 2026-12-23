@@ -86,6 +86,15 @@ _WEEKDAYS = [
 _BAD_FOLDER_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
+def _installed_as_other(asked: str, name: str) -> bool:
+    """True when the program was found under a different name (a family)."""
+    found = wa.normalize(name)
+    for term in wa.search_terms(asked):
+        if term and (term in found or found in term):
+            return False
+    return bool(wa.family_of(asked))
+
+
 class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
     def __init__(
         self,
@@ -183,11 +192,17 @@ class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
                 return url
         return None
 
-    def _launch(self, text: str, record: AppRecord) -> ActionResult:
+    def _launch(self, text: str, record: AppRecord, asked: str = "") -> ActionResult:
         def go() -> ActionResult:
             self.system.launch(record)
             verb = "Запускаю" if record.kind == "game" else "Открываю"
-            return ActionResult(True, f"{verb} {record.name}.")
+            note = ""
+            if asked and _installed_as_other(asked, record.name):
+                # «открой телеграм» → Unigram: say so, it is not obvious.
+                note = (
+                    f" — у вас {asked.strip().capitalize()} установлен под этим именем"
+                )
+            return ActionResult(True, f"{verb} {record.name}{note}.")
 
         return self._run(
             text,
@@ -215,14 +230,32 @@ class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
             return self._open_url(text, site, name)
         record = self.registry.find(name)
         if record is not None:
-            return self._launch(text, record)
+            return self._launch(text, record, name)
         if strict:
             return None  # not ours: let the model answer
+        # Maybe it was installed a minute ago: look again before giving up.
+        try:
+            self.registry.refresh()
+        except Exception:  # noqa: BLE001
+            logger.debug("Program rescan failed", exc_info=True)
+        record = self.registry.find(name)
+        if record is not None:
+            return self._launch(text, record, name)
         self.last_unresolved = True
+        similar = self.registry.similar(name)
+        if similar:
+            names = ", ".join(r.name for r in similar)
+            return ActionResult(
+                False,
+                f"Я проверил установленные программы: «{name}» среди них нет. "
+                f"Похожие: {names}. Скажите, какую открыть, или «запомни что "
+                f"{name} это …», и я запомню.",
+            )
         return ActionResult(
             False,
-            f"Не нашёл программу «{name}». Скажите «обнови список программ», если "
-            "её недавно установили, или «запомни что … это …», чтобы задать имя.",
+            f"Я проверил установленные программы и игры — «{name}» среди них нет. "
+            "Если она установлена в необычное место, скажите «запомни что "
+            f"{name} это …» с её названием из меню «Пуск».",
         )
 
     def _do_close_app(self, text: str, name: str, force: bool = False) -> ActionResult:

@@ -441,6 +441,7 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
     )
     core.model_name = model
     core.listening_enabled = listen
+    apply_listening_settings(core, None, config)
     router.player.on_finish = lambda name: core.announce(
         f"Плейлист «{name}» закончился, сэр.", toast=False
     )
@@ -461,6 +462,62 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
         "breaks_on": breaks_on,
         "interpreter": interpreter,
     }
+
+
+def apply_listening_settings(core: Any, listener: Any, config: Any) -> None:
+    """Speech settings that the window can change without a restart."""
+    speech = getattr(config, "speech", None)
+    if speech is None:
+        return
+    core.command_seconds = float(getattr(speech, "wake_command_seconds", 8) or 8)
+    core.conversation_seconds = float(getattr(speech, "conversation_seconds", 15) or 0)
+    core.wake_reply = getattr(speech, "wake_reply", "") or "Слушаю"
+    if listener is not None:
+        from openjarvis.assistant.app.wake import threshold_for
+
+        listener.detector.min_threshold = threshold_for(
+            getattr(speech, "mic_sensitivity", 5) or 5
+        )
+
+
+def make_ack_player(session: Any, text: str):
+    """Synthesize the wake reply once; return a player that starts it at once
+    without blocking (or a short tone until the voice is ready)."""
+    import io
+
+    cache: dict = {}
+
+    def prepare() -> None:
+        try:
+            import soundfile as sf
+
+            backend = session.get_tts_backend()
+            if backend is None:
+                return
+            kwargs = session.synth_kwargs_for(backend, _Quiet())
+            result = session._synthesize(backend, text, kwargs)
+            data, rate = sf.read(io.BytesIO(result.audio), dtype="float32")
+            cache["audio"] = (data, rate)
+        except Exception:  # noqa: BLE001 - the tone is used instead
+            logger.debug("Wake reply not cached", exc_info=True)
+
+    threading.Thread(target=prepare, name="jarvis-ack-cache", daemon=True).start()
+
+    def tone():
+        import numpy as np
+
+        rate = 24000
+        t = np.arange(int(rate * 0.14)) / rate
+        wave = 0.25 * np.sin(2 * np.pi * 880 * t) * np.hanning(t.size)
+        return wave.astype("float32"), rate
+
+    def play() -> None:
+        import sounddevice as sd
+
+        data, rate = cache.get("audio") or tone()
+        sd.play(data, rate)  # returns at once
+
+    return play
 
 
 def _connect_services(router: Any, config: Any) -> dict:
@@ -663,13 +720,30 @@ def run(
     # ears
     listener = None
     if parts["session"] is not None:
+        core.ack_player = make_ack_player(parts["session"], core.wake_reply)
         listener = _start_listener(core, parts["session"])
+        apply_listening_settings(core, listener, config)
+        core.extra_state["mic"] = lambda: {
+            "error": listener.error,
+            "level": round(listener.level),
+            "restarts": listener.restarts,
+        }
 
-    # stop hotkey (Ctrl+Alt+S) from any program
+    def on_settings(saved: dict) -> None:
+        if any(k.startswith("speech.") for k in saved):
+            apply_listening_settings(core, listener, load_config())
+
+    srv.on_settings = on_settings
+
+    # hotkeys from any program: stop speech (Ctrl+Alt+S), push-to-talk
+    # (Ctrl+Alt+J: press, then say the command without «Джарвис»)
     try:
         from openjarvis.speech.interrupt import start_global_hotkey
 
         start_global_hotkey(getattr(config.speech, "stop_hotkey", "ctrl+alt+s"))
+        ptt = getattr(config.speech, "push_to_talk_hotkey", "ctrl+alt+j")
+        if ptt and listener is not None:
+            start_global_hotkey(ptt, lambda: core.wake("hotkey"))
     except Exception:  # noqa: BLE001
         logger.debug("Hotkey unavailable", exc_info=True)
 

@@ -195,3 +195,6 @@ h3 { color: var(--dim); font-weight: 500; margin: 22px 0 10px; }
 .check .fix { font-size: 13px; }
 .check .fix code { background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
 .check button { justify-self: start; margin-top: 4px; background: #0d4a63; border: 1px solid var(--cyan); border-radius: 7px; padding: 3px 10px; font-size: 13px; }
+
+.mic { background: #0d4a63; border: 1px solid var(--cyan); border-radius: 8px; padding: 8px 16px; margin-right: 8px; font-weight: 600; }
+.mic.on { box-shadow: 0 0 14px #38d6ffaa; background: #12708f; }

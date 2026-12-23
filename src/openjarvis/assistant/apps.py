@@ -267,6 +267,24 @@ class AppRegistry:
 
     # -- lookup ----------------------------------------------------------------
 
+    def similar(self, query: str, limit: int = 3) -> List[AppRecord]:
+        """Programs whose names look like *query*, best first (suggestions)."""
+        import difflib
+
+        records = self.all()
+        by_norm = {wa.normalize(r.name): r for r in records}
+        found: List[AppRecord] = []
+        for term in wa.search_terms(query):
+            for name in difflib.get_close_matches(
+                term, list(by_norm), n=limit, cutoff=0.5
+            ):
+                if by_norm[name] not in found:
+                    found.append(by_norm[name])
+            for name, record in by_norm.items():
+                if term and len(term) >= 3 and term in name and record not in found:
+                    found.append(record)
+        return found[:limit]
+
     def find(
         self, query: str, *, kind: Optional[str] = None, use_aliases: bool = True
     ) -> Optional[AppRecord]:

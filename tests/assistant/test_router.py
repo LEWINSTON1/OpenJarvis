@@ -155,7 +155,7 @@ def test_open_app_game_store_app_and_site(tmp_path: Path) -> None:
 def test_unknown_program_is_not_guessed(tmp_path: Path) -> None:
     env = make_router(tmp_path)
     reply = env.router.handle("открой кукол")
-    assert "Не нашёл программу" in reply
+    assert "среди них нет" in reply
     assert env.opened == []
 
 

@@ -56,7 +56,9 @@ ALIASES: Dict[str, str] = {
     "epic": "epic games",
     "epic games launcher": "epic games",
     "телеграм": "telegram",
+    "телеграмм": "telegram",
     "телега": "telegram",
+    "тг": "telegram",
     "хром": "chrome",
     "гугл хром": "chrome",
     "браузер": "chrome",
@@ -188,21 +190,63 @@ def search_terms(query: str) -> List[str]:
     return list(seen)
 
 
+# Programs that do the same job under another name: «открой телеграм» must
+# open Unigram when that is the Telegram client installed.
+FAMILIES: Dict[str, List[str]] = {
+    "telegram": [
+        "telegram desktop", "unigram", "ayugram", "ayugram desktop", "64gram",
+        "kotatogram", "materialgram", "nekogram",
+    ],
+    "chrome": ["google chrome"],
+    "edge": ["microsoft edge"],
+    "проводник": ["file explorer", "explorer"],
+    "explorer": ["проводник", "file explorer"],
+    "file explorer": ["проводник"],
+    "whatsapp": ["whatsapp desktop", "whatsapp beta"],
+    "vk": ["vk messenger", "вконтакте"],
+    "yandex music": ["яндекс музыка"],
+    "яндекс музыка": ["yandex music"],
+    "word": ["microsoft word"],
+    "excel": ["microsoft excel"],
+    "powerpoint": ["microsoft powerpoint"],
+    "vs code": ["visual studio code"],
+    "vscode": ["visual studio code"],
+    "obs": ["obs studio"],
+}  # fmt: skip
+
+
+def family_of(query: str) -> List[str]:
+    """Other names under which the program the user means may be installed."""
+    out: List[str] = []
+    for term in search_terms(query):
+        out.extend(normalize(n) for n in FAMILIES.get(term, []))
+    return out
+
+
 def best_match(query: str, names: Iterable[str], cutoff: float = 0.6) -> Optional[str]:
     """Return the name in *names* that best matches a spoken *query*."""
     candidates = {normalize(name): name for name in names}
     if not candidates:
         return None
-    for term in search_terms(query):
-        if term in candidates:
-            return candidates[term]
-    for term in search_terms(query):
-        # Whole-word containment: "gta" style abbreviations are aliased
-        # above; this handles "witcher" -> "The Witcher 3: Wild Hunt".
-        padded = f" {term} "
-        contained = [n for n in candidates if padded in f" {n} "]
-        if contained:
-            return candidates[min(contained, key=len)]
+    terms = search_terms(query)
+    # 1. exact, 2. whole words, 3. the same program under another name
+    #    (Telegram → Unigram), 4. only then similar spelling: otherwise
+    #    «телеграм» would be "close enough" to Steam.
+    for passes in (terms, family_of(query)):
+        for term in passes:
+            if term in candidates:
+                return candidates[term]
+        for term in passes:
+            padded = f" {term} "
+            contained = [n for n in candidates if padded in f" {n} "]
+            if contained:
+                return candidates[min(contained, key=len)]
+    return _fuzzy_match(query, candidates, cutoff)
+
+
+def _fuzzy_match(
+    query: str, candidates: Dict[str, str], cutoff: float
+) -> Optional[str]:
     for term in search_terms(query):
         close = difflib.get_close_matches(term, list(candidates), n=1, cutoff=cutoff)
         if close:

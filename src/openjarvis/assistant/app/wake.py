@@ -7,7 +7,10 @@ transcribed by the local Whisper model on the GPU and handed to
 
 - while Jarvis talks — only «стоп» / «Джарвис, …» count (barge-in);
 - while he waits for "да / нет" — the answer;
-- right after «Джарвис» alone — the next phrase is the command;
+- right after «Джарвис» alone — Jarvis says «Слушаю» from a cache at once
+  and the next phrase is the command, even if it began during «Слушаю»;
+- after a reply — the next phrase is a command too, for a while
+  (conversation mode), until «отбой» / «спасибо»;
 - otherwise only phrases that start with «Джарвис» are commands.
 
 Nothing is recorded to disk; audio lives in memory only for the phrase
@@ -49,15 +52,19 @@ class PhraseDetector:
         min_threshold: float = 450.0,
         ratio: float = 3.0,
         start_seconds: float = 0.15,
-        end_silence_seconds: float = 0.7,
+        end_silence_seconds: float = 0.8,
         min_seconds: float = 0.4,
-        max_seconds: float = 12.0,
+        max_seconds: float = 20.0,
+        pre_roll_seconds: float = 0.5,
     ) -> None:
         self.block_seconds = block_seconds
         self.min_threshold = min_threshold
         self.ratio = ratio
         self.start_blocks = max(1, int(start_seconds / block_seconds))
         self.end_blocks = max(1, int(end_silence_seconds / block_seconds))
+        # Audio kept from before the speech started, so the first syllable
+        # («от-крой») is not cut off.
+        self.pre_blocks = max(1, int(pre_roll_seconds / block_seconds))
         self.min_blocks = int(min_seconds / block_seconds)
         self.max_blocks = int(max_seconds / block_seconds)
         self.floor = min_threshold / ratio
@@ -79,7 +86,7 @@ class PhraseDetector:
             if not loud:
                 # Slowly follow the background noise (fan, music, game).
                 self.floor = 0.98 * self.floor + 0.02 * level
-            self._pre = (self._pre + [block])[-8:]
+            self._pre = (self._pre + [block])[-self.pre_blocks :]
             self._loud = self._loud + 1 if loud else 0
             if self._loud >= self.start_blocks:
                 self._phrase = list(self._pre)
@@ -94,6 +101,32 @@ class PhraseDetector:
             if speech_blocks >= self.min_blocks:
                 return phrase
         return None
+
+    def set_end_silence(self, seconds: float) -> None:
+        self.end_blocks = max(1, int(seconds / self.block_seconds))
+
+    @property
+    def in_phrase(self) -> bool:
+        return bool(self._phrase)
+
+
+def threshold_for(sensitivity: int) -> float:
+    """1 (only loud, close speech) .. 10 (quiet speech) → energy threshold."""
+    level = min(max(int(sensitivity), 1), 10)
+    return 450.0 * 1.25 ** (5 - level)
+
+
+# Pauses inside a phrase: waiting for «Джарвис» a short pause ends the
+# phrase; while a command is being said Jarvis waits longer, so «открой…
+# телеграм» with a breath in the middle is one command.
+WAKE_END_SILENCE = 0.8
+COMMAND_END_SILENCE = 1.2
+# No audio at all for this long while the stream is open: the microphone was
+# unplugged or switched; reopen it.
+STALL_SECONDS = 3.0
+# Transcription fell this far behind: drop the oldest audio, keep the rest.
+MAX_BACKLOG_BLOCKS = int(10 * SAMPLE_RATE / BLOCK)
+KEEP_BLOCKS = int(2 * SAMPLE_RATE / BLOCK)
 
 
 class WakeListener:
@@ -114,6 +147,7 @@ class WakeListener:
         self._thread: Optional[threading.Thread] = None
         self.error: Optional[str] = None
         self.level = 0.0
+        self.restarts = 0  # how many times the microphone was reopened
 
     def start(self) -> None:
         self._thread = threading.Thread(
@@ -152,37 +186,54 @@ class WakeListener:
             except Exception as exc:  # noqa: BLE001 - unplugged headset etc.
                 self.error = f"Микрофон недоступен: {exc}"
                 logger.warning(self.error)
-                self._stop.wait(5.0)  # try again: the device may come back
+                self.restarts += 1
+                self._stop.wait(3.0)  # try again: the device may come back
 
     def _loop(self) -> None:
-        from openjarvis.speech.voice_io import _frames_to_wav
-
+        silent_since = time.monotonic()
         while not self._stop.is_set():
             try:
                 block = self._blocks.get(timeout=0.5)
             except queue.Empty:
+                if time.monotonic() - silent_since > STALL_SECONDS:
+                    raise RuntimeError("микрофон перестал присылать звук")
                 continue
-            if not self.core.wants_audio():
-                self.level = 0.0
-                continue
-            self.level = rms(block)
-            phrase = self.detector.feed(block, self.level)
-            if phrase is None:
-                continue
-            started_at = time.time() - len(phrase) * self.detector.block_seconds
-            try:
-                text = self.transcribe(_frames_to_wav(phrase, SAMPLE_RATE))
-            except Exception:  # noqa: BLE001
-                logger.debug("Transcription failed", exc_info=True)
-                continue
-            # Audio that queued up meanwhile is stale for wake detection.
-            if self._blocks.qsize() > 200:
-                with self._blocks.mutex:
-                    self._blocks.queue.clear()
-            if text and text.strip():
-                # What was said is not written to the log (privacy).
-                logger.debug("Heard a phrase (%d characters)", len(text))
-                self.core.heard(text, started_at)
+            silent_since = time.monotonic()
+            self.process(block)
+
+    def process(self, block: bytes) -> None:
+        """One 32 ms block: detect phrases, transcribe, hand them to the core."""
+        from openjarvis.speech.voice_io import _frames_to_wav
+
+        if not self.core.wants_audio():
+            self.level = 0.0
+            return
+        if not self.detector.in_phrase:
+            # Decide the pause length when a phrase starts, not in the middle.
+            waiting_command = getattr(self.core, "ears_state", lambda: "wake")()
+            self.detector.set_end_silence(
+                WAKE_END_SILENCE if waiting_command == "wake" else COMMAND_END_SILENCE
+            )
+        self.level = rms(block)
+        phrase = self.detector.feed(block, self.level)
+        if phrase is None:
+            return
+        started_at = time.time() - len(phrase) * self.detector.block_seconds
+        try:
+            text = self.transcribe(_frames_to_wav(phrase, SAMPLE_RATE))
+        except Exception:  # noqa: BLE001 - one bad phrase, keep listening
+            logger.debug("Transcription failed", exc_info=True)
+            return
+        # Audio that queued up meanwhile is kept (it may be the command said
+        # right after «Джарвис»); only a long backlog is trimmed.
+        if self._blocks.qsize() > MAX_BACKLOG_BLOCKS:
+            with self._blocks.mutex:
+                while len(self._blocks.queue) > KEEP_BLOCKS:
+                    self._blocks.queue.popleft()
+        if text and text.strip():
+            # What was said is not written to the log (privacy).
+            logger.debug("Heard a phrase (%d characters)", len(text))
+            self.core.heard(text, started_at)
 
 
 def stt_transcriber(backend: Any, language: Optional[str]) -> Transcribe:

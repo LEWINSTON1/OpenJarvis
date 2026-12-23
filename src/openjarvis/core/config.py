@@ -1673,6 +1673,18 @@ class SpeechConfig:
     barge_in: bool = True
     # System-wide hotkey that stops speech, e.g. from inside a game.
     stop_hotkey: str = "ctrl+alt+s"
+    # The J.A.R.V.I.S. app's listening (``jarvis app``):
+    # after «Джарвис» alone, how long to wait for the command (seconds);
+    wake_command_seconds: int = 8
+    # after a spoken reply, keep listening without «Джарвис» this long
+    # (0 = always say «Джарвис» first);
+    conversation_seconds: int = 15
+    # 1 (only loud, close speech) .. 10 (very quiet speech counts);
+    mic_sensitivity: int = 5
+    # hold-free push-to-talk: press, then speak the command;
+    push_to_talk_hotkey: str = "ctrl+alt+j"
+    # what Jarvis answers to «Джарвис» alone (said instantly from a cache).
+    wake_reply: str = "Слушаю"
 
 
 @dataclass(slots=True)

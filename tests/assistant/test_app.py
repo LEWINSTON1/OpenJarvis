@@ -116,7 +116,7 @@ def test_wake_word_alone_then_command_without_name(tmp_path: Path) -> None:
     core, env, spoken = make_core(tmp_path, clock=clock)
     core.heard("Джарвис")
     drain(core)
-    assert spoken == ["Да, сэр?"]
+    assert spoken == ["Слушаю"]
     clock.t += 3
     core.heard("громкость 55", started_at=clock.t - 1)
     drain(core)

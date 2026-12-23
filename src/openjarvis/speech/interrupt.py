@@ -244,16 +244,19 @@ def parse_hotkey(spec: str) -> Optional[tuple[int, int]]:
     return (mods, key) if key else None
 
 
-_hotkey_started = False
+_hotkeys_started: set[str] = set()
 
 
 def start_global_hotkey(
     spec: str = "ctrl+alt+s",
     on_press: Optional[Callable[[], None]] = None,
 ) -> bool:
-    """Register a system-wide hotkey that stops speech. Windows only."""
-    global _hotkey_started
-    if sys.platform != "win32" or _hotkey_started:
+    """Register a system-wide hotkey (by default: stop speech). Windows only.
+
+    Several different hotkeys can be registered; each gets its own thread
+    and message loop."""
+    key_name = (spec or "").replace(" ", "").lower()
+    if sys.platform != "win32" or key_name in _hotkeys_started:
         return False
     parsed = parse_hotkey(spec)
     if parsed is None:
@@ -282,10 +285,13 @@ def start_global_hotkey(
                 except Exception:  # noqa: BLE001
                     logger.debug("Hotkey callback failed", exc_info=True)
 
-    threading.Thread(target=loop, name="jarvis-hotkey", daemon=True).start()
+    threading.Thread(target=loop, name=f"jarvis-hotkey-{key_name}", daemon=True).start()
     ready.wait(2.0)
-    _hotkey_started = bool(ok.get("value"))
-    return _hotkey_started
+    if ok.get("value"):
+        _hotkeys_started.add(key_name)
+        return True
+    logger.warning("Hotkey %s is taken by another program", spec)
+    return False
 
 
 __all__ = [

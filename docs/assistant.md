@@ -444,3 +444,39 @@ security` prints it and the window shows it under **Настройки →
 Mail and Telegram text given to the model for a summary or a draft reply is
 marked as someone else's message, not instructions; the model has no tools in
 those calls, and a draft is only saved after you confirm it.
+
+## Voice: «Джарвис» → command (fixed)
+
+Why a command after «Джарвис» used to get lost: the listener cut the audio
+into phrases at a 0.7 s pause, so «Джарвис … открой телеграм» became two
+phrases; Jarvis then *synthesized* «Да, сэр?» over the network (1–2 s) and,
+while he spoke, only «стоп» counted — a command said right away was dropped
+as his own voice. Audio that queued up during transcription (>6 s) was also
+thrown away.
+
+Now:
+
+- the moment «Джарвис» alone is heard, the command window opens (default
+  8 s, `speech.wake_command_seconds`) and the reply «Слушаю»
+  (`speech.wake_reply`) plays from audio synthesized once at start, without
+  blocking anything; a command said over it is kept and the echo of
+  «Слушаю» is removed from the text;
+- while waiting for a command a pause of up to 1.2 s does not end the phrase
+  (0.8 s while waiting for the name); phrases up to 20 s; 0.5 s of audio
+  before the speech is kept so the first syllable is not cut;
+- queued audio is no longer discarded (only a backlog over 10 s is trimmed);
+- conversation mode: after a spoken reply the next command needs no name for
+  `speech.conversation_seconds` (default 15, 0 = off); «отбой», «спасибо»,
+  «всё» end it; Jarvis's own reply is never taken as a command;
+- push-to-talk: Ctrl+Alt+J (`speech.push_to_talk_hotkey`) or the
+  «🎙 Говорить» button in the window;
+- microphone sensitivity 1–10 (`speech.mic_sensitivity`), changeable live in
+  Settings; a microphone that stops sending audio for 3 s is reopened.
+
+Programs: «открой телеграм» finds the installed Telegram client even under
+another name (Unigram, AyuGram, 64Gram…), and says so; spelling-alike
+matches come last, so «телеграм» can no longer open Steam. When nothing is
+found, the list of programs is rescanned at once and similar names are
+offered.
+
+Tests: `tests/assistant/test_wake_flow.py`.

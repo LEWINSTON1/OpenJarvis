@@ -40,7 +40,17 @@ _HALLUCINATIONS = re.compile(
     re.IGNORECASE,
 )
 _ECHO_SECONDS = 0.4
-_FOLLOW_UP_SECONDS = 8.0
+_FOLLOW_UP_SECONDS = 8.0  # after the greeting
+# Spoken lead-ins that are not part of the command: «а теперь громкость 60».
+_FILLER = re.compile(
+    r"^(?:(?:а|и|ну|так|теперь|давай|пожалуйста|слушай|ещё|еще)[\s,]+)+",
+    re.IGNORECASE,
+)
+# Words that end a conversation without a command.
+_GOODBYE = re.compile(
+    r"^(?:отбой|спасибо(?: всё| все)?|всё|все|это всё|это все|пока|ничего|"
+    r"не надо|отмена)$"
+)
 _ANSWER_SECONDS = 20.0
 _HISTORY = 16
 
@@ -141,6 +151,17 @@ class JarvisCore:
         self._question_id = 0
         self._follow_up_until = 0.0
         self._spoke_at = 0.0  # when Jarvis last stopped talking
+        # Listening without «Джарвис»: set the moment the wake word is heard
+        # (not after Jarvis has answered it), so a command said right away is
+        # never lost.
+        self.command_seconds = 8.0
+        self.conversation_seconds = 15.0
+        self.wake_reply = "Слушаю"
+        # Plays the wake reply at once (cached audio, does not block the
+        # worker); None: the reply is spoken like any other.
+        self.ack_player: Optional[Callable[[], None]] = None
+        self._ack_until = 0.0
+        self._conversation = False
         self._busy = threading.Event()
         self._stop = threading.Event()
         self._worker: Optional[threading.Thread] = None
@@ -167,6 +188,7 @@ class JarvisCore:
         question = self._question
         data: Dict[str, Any] = {
             "status": self.status,
+            "ears": self.ears_state(),
             "voice": self.voice_enabled,
             "listening": self.listening_enabled,
             "model": self.model_name,
@@ -221,23 +243,75 @@ class JarvisCore:
                 SPEECH_STOP.request("voice", command)
             return
         addressed, rest = split_wake(text)
-        echo = started_at is not None and started_at < self._spoke_at + _ECHO_SECONDS
-        if echo and not addressed:
-            return
+        if not addressed:
+            rest = self._strip_ack_echo(_norm(text))
+            if not rest:
+                return  # only our own «Слушаю» came back through the mic
         question = self._question
         if question is not None and not question.done.is_set():
             question.answer = rest if addressed else text
             question.done.set()
             return
+        capturing = self._clock() < self._follow_up_until
+        # A phrase that began while Jarvis was speaking a reply is his own
+        # voice. (The cached «Слушаю» is not a reply: a command said over it
+        # counts, and its echo was stripped above.)
+        echo = started_at is not None and started_at < self._spoke_at + _ECHO_SECONDS
+        if echo and not addressed:
+            return
         if addressed:
             if rest:
-                self.submit(rest, "voice")
+                self._start_command(rest)
             else:
-                self._tasks.put(("wake", "", "voice"))
+                self.wake()
             return
+        if capturing:
+            if _GOODBYE.match(rest):
+                self._follow_up_until = 0.0
+                self._conversation = False
+                self.log("user", text, "voice")
+                self.log("jarvis", "Хорошо, сэр.")
+                return
+            self._start_command(rest)
+
+    def wake(self, source: str = "voice") -> None:
+        """«Джарвис» alone, the push-to-talk hotkey or the window's mic
+        button: answer at once and listen for the command."""
+        self._follow_up_until = self._clock() + self.command_seconds
+        self._conversation = False
+        if self.ack_player is not None and self.voice_enabled:
+            self._ack_until = self._clock() + 1.5
+            self.log("jarvis", self.wake_reply, source)
+            try:
+                self.ack_player()
+                return
+            except Exception:  # noqa: BLE001 - fall back to a spoken reply
+                logger.debug("Wake reply failed", exc_info=True)
+        self._tasks.put(("wake", "", source))
+
+    def _start_command(self, text: str) -> None:
+        # Keep the window closed while the command runs; it reopens after the
+        # reply (conversation mode), so Jarvis's own reply is never a command.
+        self._follow_up_until = 0.0
+        self._conversation = self.conversation_seconds > 0
+        self.submit(_FILLER.sub("", text) or text, "voice")
+
+    def _strip_ack_echo(self, norm: str) -> str:
+        """Remove our own wake reply heard back from the speakers."""
+        reply = _norm(self.wake_reply)
+        if reply and self._clock() < self._ack_until + 3.0:
+            for echo in (reply, "да сэр", "слушаю вас"):
+                if norm == echo:
+                    return ""
+                if norm.startswith(echo + " "):
+                    return norm[len(echo) + 1 :]
+        return norm
+
+    def ears_state(self) -> str:
+        """What the microphone is waiting for: wake | command | conversation."""
         if self._clock() < self._follow_up_until:
-            self._follow_up_until = 0.0
-            self.submit(text, "voice")
+            return "conversation" if self._conversation else "command"
+        return "wake"
 
     def wants_audio(self) -> bool:
         """Whether the listener should transcribe what it hears now."""
@@ -288,8 +362,8 @@ class JarvisCore:
                     self.say(text)
                     self._follow_up_until = self._clock() + _FOLLOW_UP_SECONDS
                 elif kind == "wake":
-                    self.say("Да, сэр?")
-                    self._follow_up_until = self._clock() + _FOLLOW_UP_SECONDS
+                    self.say(self.wake_reply)
+                    self._follow_up_until = self._clock() + self.command_seconds
             except Exception:  # noqa: BLE001 - one bad turn must not kill Jarvis
                 logger.exception("Turn failed")
                 self.log("system", "Что-то пошло не так. Подробности в журнале.")
@@ -327,6 +401,9 @@ class JarvisCore:
             self._remember(text, reply)
         if reply:
             self.say(reply)
+        if source == "voice" and self._conversation and self.conversation_seconds > 0:
+            # Active conversation: the next command needs no «Джарвис».
+            self._follow_up_until = self._clock() + self.conversation_seconds
 
     def _ask_model(self, text: str) -> str:
         if self._generate is None:
