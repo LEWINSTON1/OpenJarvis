@@ -480,3 +480,19 @@ found, the list of programs is rescanned at once and similar names are
 offered.
 
 Tests: `tests/assistant/test_wake_flow.py`.
+
+## Stage 3 of the upgrade — a window of its own
+
+`assistant/app/window.py`: the interface now opens in a window of the
+Jarvis process itself (pywebview over the WebView2 component that ships with
+Windows 11) instead of an Edge window in app mode. It does not depend on the
+Edge browser being open or used.
+
+- The window lives for the whole run. The cross hides it and Jarvis keeps
+  working in the tray (`assistant.close_to_tray`, Settings → «Крестик
+  сворачивает Jarvis в трей»); with that off the cross quits.
+- Tray «Открыть J.A.R.V.I.S.», the Start-menu/desktop shortcut or a second
+  `jarvis app` show the existing window (`POST /api/show`); «Выход» quits.
+- At Windows logon Jarvis starts hidden and shows a «Готов к работе»
+  notification.
+- If pywebview or WebView2 is missing, the old browser window is used.

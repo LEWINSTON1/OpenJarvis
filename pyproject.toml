@@ -135,6 +135,7 @@ assistant = [
     "fastapi>=0.110",
     "uvicorn>=0.30",
     "pystray>=0.19; sys_platform == 'win32'",
+    "pywebview>=6.2; sys_platform == 'win32'",
     "pillow>=10",
 ]
 desktop = [

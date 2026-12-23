@@ -459,6 +459,7 @@ const LABELS = {
   "assistant.telegram_notify": "Говорить о новых сообщениях Telegram",
   "assistant.telegram_include_bots": "Показывать сообщения ботов",
   "assistant.comms_check_minutes": "Проверять почту и Telegram каждые, минут",
+  "assistant.close_to_tray": "Крестик сворачивает Jarvis в трей (фоновый режим)",
 };
 loaders.settings = async () => {
   const form = $("settingsForm");

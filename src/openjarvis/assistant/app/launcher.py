@@ -66,6 +66,21 @@ def running_instance() -> Optional[dict]:
     return None
 
 
+def show_running(info: dict) -> bool:
+    """Ask the running Jarvis to show its native window."""
+    try:
+        import httpx
+
+        response = httpx.post(
+            f"http://127.0.0.1:{info['port']}/api/show",
+            headers={"X-Jarvis-Token": info["token"]},
+            timeout=3,
+        )
+        return response.status_code == 200 and bool(response.json().get("ok"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def stop_instance(timeout: float = 10.0) -> bool:
     """Ask the running Jarvis to quit; True once it is gone."""
     info = running_instance()
@@ -308,6 +323,8 @@ def run_tray(
     open_win: Callable[[], None],
     quit_app: Callable[[], None],
     holder: Optional[List[Any]] = None,
+    *,
+    background: bool = False,
 ):
     """Tray icon with a menu; blocks until Выход. ``None`` if unavailable."""
     try:
@@ -344,7 +361,11 @@ def run_tray(
     icon = pystray.Icon("jarvis", make_icon_image(64), "J.A.R.V.I.S.", menu)
     if holder is not None:
         holder[0] = icon
-    icon.run()
+    if background:
+        # The native window owns the main thread; the tray has its own.
+        threading.Thread(target=icon.run, name="jarvis-tray", daemon=True).start()
+    else:
+        icon.run()
     return icon
 
 
@@ -602,7 +623,7 @@ def run(
 
     existing = running_instance()
     if existing is not None:
-        if window:
+        if window and not show_running(existing):
             open_window(existing["port"], existing["token"])
         return 0
 
@@ -756,39 +777,93 @@ def run(
         json.dumps({"port": port, "token": token, "pid": os.getpid()}), encoding="utf-8"
     )
 
-    def open_win() -> None:
-        open_window(port, token)
-
     done = threading.Event()
     icon_ref: List[Any] = [None]
+    native = None
+    from openjarvis.assistant.app import window as native_window
+
+    if native_window.available():
+        native = native_window.NativeWindow(
+            f"http://127.0.0.1:{port}/#t={token}",
+            storage=app_dir() / "window",
+            close_to_tray=lambda: bool(
+                getattr(load_config().assistant, "close_to_tray", True)
+            ),
+        )
+
+    def open_win() -> None:
+        if native is not None:
+            native.show()
+        else:
+            open_window(port, token)
 
     def quit_app() -> None:
+        if done.is_set():
+            return
         stop.set()
         core.shutdown()
         if listener is not None:
             listener.stop()
         server.should_exit = True
+        if icon_ref[0] is not None:
+            try:
+                icon_ref[0].stop()
+            except Exception:  # noqa: BLE001
+                pass
         done.set()
+        if native is not None:
+            native.destroy()
 
-    srv.quit = lambda: (icon_ref[0].stop() if icon_ref[0] else None, quit_app())
-    if window and not autostart:
-        open_win()
-    elif window and autostart:
-        # At logon the desktop is still loading: open a bit later.
-        threading.Timer(8.0, open_win).start()
-
-    icon = run_tray(core, open_win, quit_app, icon_ref)
-    if icon is None:
+    srv.quit = quit_app
+    srv.show_window = open_win
+    if native is not None:
+        native.on_quit = quit_app
+        run_tray(core, open_win, quit_app, icon_ref, background=True)
+        if autostart:
+            _toast_ready()
         try:
+            # Blocks on the main thread until Выход (tray, window or API).
+            native.run(hidden=not window or autostart)
+        except Exception:  # noqa: BLE001 - no WebView2: fall back to Edge
+            logger.exception("Native window failed; using the browser window")
+            native = None
+            if window:
+                open_window(port, token)
             while not done.wait(1.0):
                 pass
-        except KeyboardInterrupt:
-            quit_app()
+        quit_app()
+    else:
+        if window and not autostart:
+            open_win()
+        elif window and autostart:
+            # At logon the desktop is still loading: open a bit later.
+            threading.Timer(8.0, open_win).start()
+        icon = run_tray(core, open_win, quit_app, icon_ref)
+        if icon is None:
+            try:
+                while not done.wait(1.0):
+                    pass
+            except KeyboardInterrupt:
+                quit_app()
     try:
         instance_file().unlink()
     except OSError:
         pass
     return 0
+
+
+def _toast_ready() -> None:
+    """At logon Jarvis starts hidden: say in a notification that he is up."""
+    try:
+        from openjarvis.assistant.notify import toast
+
+        toast(
+            "J.A.R.V.I.S.",
+            "Готов к работе. Скажите «Джарвис» или нажмите Ctrl+Alt+J. "
+            "Окно — значок у часов.",
+        )
+    except Exception:  # noqa: BLE001
+        logger.debug("Ready notification failed", exc_info=True)
 
 
 def _refresh_counts(router: Any, counts: dict) -> None:

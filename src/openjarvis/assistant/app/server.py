@@ -42,6 +42,7 @@ EDITABLE: Dict[str, tuple] = {
     "assistant.telegram_notify": (bool, None, None),
     "assistant.telegram_include_bots": (bool, None, None),
     "assistant.comms_check_minutes": (int, 1, 120),
+    "assistant.close_to_tray": (bool, None, None),
 }
 
 
@@ -55,6 +56,8 @@ class Services:
     load_config: Optional[Callable[[], Any]] = None
     quit: Optional[Callable[[], None]] = None
     app_home: Optional[Path] = None  # ~/.openjarvis; None: the default
+    # Shows the native window (a second start asks the running Jarvis).
+    show_window: Optional[Callable[[], None]] = None
     # Called with {key: value} after settings are saved, to apply them live.
     on_settings: Optional[Callable[[Dict[str, Any]], None]] = None
     _cache: Dict[str, tuple] = field(default_factory=dict)
@@ -177,6 +180,13 @@ def create_app(services: Services, token: str, port: int = 0):
     @app.post("/api/answer")
     def answer(payload: dict = Body(...)):
         return {"ok": core.answer(str(payload.get("text", ""))[:200])}
+
+    @app.post("/api/show")
+    def show_window():
+        if services.show_window is None:
+            return {"ok": False}
+        services.show_window()
+        return {"ok": True}
 
     @app.post("/api/quit")
     def quit_app():
