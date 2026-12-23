@@ -43,7 +43,7 @@ Android 14, x86_64, software rendering, no hardware acceleration; the x86_64 bui
 * With the ANGLE video driver (OpenGL ES 3.1): the game installs and starts, the 3D world is drawn, no shader errors. By touch: settings, language, profile, story. Going to the background writes the save and its backup; after a forced stop "Continue" is offered, the profile and money are back, and the time-away window appears on Home.
 * With the emulator's old driver (SwiftShader 4.0, OpenGL ES 3.0) the engine's 3D shader does not link: "active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)". A real phone with such a low limit could show the interface without the 3D world. None was tested, so check an old phone in the closed test.
 * The start took 1.5 to 3 minutes there. This says nothing about a real phone.
-* After this run one rule changed (business waits for the end of the story); the final build was checked by tests and in the browser, not in the emulator again.
+* 1.2.0 was run again on 2026-12-23 with the ANGLE driver: menu, profile, story and Home by touch; save and backup written in the background; after a forced stop "Continue" restored the profile and money and showed the time-away window. No script or shader errors in the log. Later stages were not played there. The emulator reported its own system as not responding several times: it is that slow.
 
 ## Before pressing "Publish"
 
