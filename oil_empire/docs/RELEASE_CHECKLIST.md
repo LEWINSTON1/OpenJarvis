@@ -1,6 +1,6 @@
-# Release checklist: 1.1.0
+# Release checklist: 1.2.0
 
-Checked on 2026-12-22. "Test" means an automated test on the real screens or rules (346 of 346 pass, 34 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
+Checked on 2026-12-23. "Test" means an automated test on the real screens or rules (356 of 356 pass, 35 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
 
 | Item | Result | How it was checked |
 |---|---|---|
@@ -15,7 +15,7 @@ Checked on 2026-12-22. "Test" means an automated test on the real screens or rul
 | Buttons | pass, not exhaustive | Tests press the buttons of the main flows, not every button in every state |
 | Upgrade cards and statuses | pass | Test |
 | Levels and XP | pass | Test: every level pays once |
-| Economy | pass | Test: shown profit equals earned profit; bot: 8.5 h, no dead end, no negative cash |
+| Economy | pass | Test: shown profit equals earned profit; bot: 8.5 h, stage 3 at 1:22, stage 6 at 6:16, longest wait between purchases 23 min |
 | Unlocks and announcements | pass | Test |
 | Rewards, daily gift, boosts | pass | Test: paid once |
 | Story and stage journeys | pass | Test; screens |
@@ -23,6 +23,10 @@ Checked on 2026-12-22. "Test" means an automated test on the real screens or rul
 | Late game: foreign countries, big rivals | partly | Rules tested; no full playthrough |
 | Time away | pass | Test: limits, clock changes, no double credit |
 | Saves: backup, damage, migration from old versions | pass | Test |
+| New design on every main screen and window | pass | Screens in Russian, store pictures in English; browser |
+| Each upgrade level of the garage and own stations shows in the world | pass | Test |
+| Every icon named in the code exists | pass | Test |
+| Rewarded ads, purchases | **not in the game** | Foundation only: reward once per confirmed video, tested with a stand-in provider |
 | Sounds load and are used | pass | Test |
 | Sounds heard by a person | **not checked** | no audio device here |
 | Layout 720×1280, 720×1600, 960×1280 | pass | Test, both languages |
