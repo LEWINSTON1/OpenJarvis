@@ -191,6 +191,25 @@ NETSH_RU = """
 """
 
 
+NETSH_RU_REAL = """
+    Имя:                                Wi-Fi
+    Состояние:                     Подключено
+    SSID                   : Дом
+    Диапазон               : 5 ГГц
+    Скорость приема (Мбит/с):    1081
+    Сигнал:                                     88% 
+    AP BSSID               : aa:bb:cc:dd:ee:ff
+"""
+
+
+def test_parse_wlan_real_russian_windows() -> None:
+    w = st.parse_wlan(NETSH_RU_REAL)
+    assert w["state"] == "Подключено" and w["signal"] == "88%"
+    assert w["rate"] == "1081" and w["ssid"] == "Дом"
+    text = st.describe_network(st.NetworkReport(True, 16, w, []))
+    assert "Wi-Fi «Дом», сигнал 88%, 5 ГГц, связь с роутером 1081 Мбит/с" in text
+
+
 def test_parse_wlan_both_languages() -> None:
     assert st.parse_wlan(NETSH_RU)["signal"] == "74%"
     assert st.parse_wlan("    State : connected\n    SSID : X\n")["ssid"] == "X"

@@ -199,7 +199,8 @@ def parse_wlan(output: str) -> Dict[str, str]:
     }
     out: Dict[str, str] = {}
     for line in output.splitlines():
-        m = re.match(r"^\s*([^:]+?)\s+:\s+(.*)$", line)
+        # English: «State   : connected»; Russian: «Состояние:   Подключено».
+        m = re.match(r"^\s*([^:]+?)\s*:\s+(.*)$", line)
         if not m:
             continue
         name, value = m.group(1).strip().lower(), m.group(2).strip()
