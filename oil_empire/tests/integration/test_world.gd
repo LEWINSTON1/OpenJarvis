@@ -111,11 +111,11 @@ func test_station_plot_follows_ownership_and_pumps() -> void:
 	await wait_frames(1)
 	var cfg: GameConfig = GameManager.config
 	var pumps := Stations.pumps(cfg, GameManager.state.stations[0])
-	assert_eq(hub.stations._keys.get(0), "station|0|%d" % pumps, "the plot shows the station with its pumps")
+	assert_eq(hub.stations._keys.get(0), "station|0|%d|0|0|0" % pumps, "the plot shows the station with its pumps")
 	assert_true(hub.actors.any(func(a: Actors.Actor) -> bool: return a is Actors.Pop), "the new station pops in")
 	GameManager.upgrade_station(0, "pumps")
 	await wait_frames(1)
-	assert_eq(hub.stations._keys.get(0), "station|0|%d" % (pumps + 1), "an extra pump shows up")
+	assert_eq(hub.stations._keys.get(0), "station|0|%d|0|0|0" % (pumps + 1), "an extra pump shows up")
 
 
 func test_wells_and_refinery_follow_industry() -> void:

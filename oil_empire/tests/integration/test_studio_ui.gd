@@ -274,3 +274,17 @@ func test_garage_and_station_change_with_every_level() -> void:
 		st.stations[0]["levels"][id] = 1
 		hub.stations.sync(false)
 		assert_false(before == hub.stations._keys[0], id + " shows on the station")
+
+
+func test_every_icon_named_in_the_code_exists() -> void:
+	var find := RegEx.create_from_string("(?:UIFx\\.icon|icon_rect|UIKit\\.section)\\([^\"\\n]*?(?:\"[A-Z_0-9]*\", )?\"([a-z][a-z_0-9]*)\"")
+	var seen := 0
+	for dir in ["res://scripts/ui/", "res://scripts/ui/components/", "res://scripts/ui/empire/", "res://scripts/ui/profile/", "res://scripts/ui/screens/"]:
+		for file in DirAccess.get_files_at(dir):
+			if file.ends_with(".gd"):
+				for m in find.search_all(FileAccess.get_file_as_string(dir + file)):
+					if m.get_string(1) in ["logo_", "business"]:
+						continue  # a prefix and a page name, not icons
+					seen += 1
+					assert_true(ResourceLoader.exists("res://assets/icons/%s.svg" % m.get_string(1)) or ResourceLoader.exists("res://assets/icons/3d/%s.png" % m.get_string(1)), file + ": " + m.get_string(1))
+	assert_true(seen > 30, "the search works")

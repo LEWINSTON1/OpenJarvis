@@ -2,6 +2,27 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [1.2.0] — 2026-12-23 — New look
+
+Candidate for the first public release.
+
+### Added
+- **New visual identity:** navy glass, cream paper and coloured plates instead of white cards; every section has its own colour and its own kind of card (tickets, medals, staff passes, enterprise files, a road of levels, a pipeline, a skill board). Glossy raised buttons with a meaning per colour: green buys, orange acts, gold rewards, violet spends rare things, red dismisses.
+- 39 illustrations rendered from the game's own 3D models and 76 icons with volume, all original.
+- New bottom bar with large icons, a raised medallion for the open section and locks on closed ones.
+- World map drawn anew: islands, city models, roads with trucks, clouds.
+- Every upgrade level now shows in the world: more dispensers, lamps, flags, tanks on your stations; a scaffold with a crane at every purchase.
+- Offline report with the sum counting up.
+- Foundation for rewarded ads, store purchases and seasonal events (`docs/MONETIZATION.md`). Nothing of it is visible: no provider is connected.
+
+### Changed
+- All windows, cards, menu, welcome screen and settings redesigned. Rules, prices and saves are unchanged.
+- Level 50 title is now Petroleum Empire Founder.
+
+### Fixed
+- Industry screen was wider than the display.
+- The announcement of a new enterprise covered open windows; notices covered window titles.
+
 ## [1.1.0] — 2026-12-22 — Studio update
 
 ### Added

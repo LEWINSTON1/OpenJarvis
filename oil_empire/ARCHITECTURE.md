@@ -95,6 +95,22 @@ Rules:
 
 New managers will follow the same split: pure rules class + (only if global) a thin autoload facade.
 
+## Design system (`scripts/ui/`)
+
+| Part | Where |
+|---|---|
+| Colours, fonts, text sizes, button variations | `ui_theme.gd` (`SECTION` = colour of each tab) |
+| Volumetric boxes: gradient, lip, rim, gloss, shadow | `ui_skin.gd` |
+| Cards | `components/game_card.gd`: `paper` (cream), `glass` (dark, coloured), `tint` |
+| Illustrations and state badges | `components/art_panel.gd`, pictures in `assets/art/` |
+| Building blocks | `components/ui_kit.gd`: `art_head`, `section`, `plaque`, `grid`, `tabs` |
+
+Button colours have meanings: Buy green, Accent orange, Gold reward, Violet rare resource, Danger red, Ghost slate. Illustrations are rendered from the game's own models by `tools/art/render_models.tscn`; icons by `tools/art/gen_icons_3d.py`.
+
+## Monetization (`scripts/monetization/`)
+
+Interfaces and rules without any SDK, see `docs/MONETIZATION.md`.
+
 ## 3D world (`scripts/ui/world/`)
 
 Presentation only: it reads `GameManager.state` and listens to its signals, never changes game state.

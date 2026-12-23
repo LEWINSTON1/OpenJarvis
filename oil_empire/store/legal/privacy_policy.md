@@ -1,6 +1,6 @@
 # Petroleum Empire: Privacy Policy
 
-Version 1.1.0. Effective date: [set when you publish]. Developer: [your developer name]. Contact: [your support e-mail].
+Version 1.2.0. Effective date: [set when you publish]. Developer: [your developer name]. Contact: [your support e-mail].
 
 **The game does not collect or share any data.**
 
@@ -17,7 +17,7 @@ Version 1.1.0. Effective date: [set when you publish]. Developer: [your develope
 
 # Petroleum Empire: политика конфиденциальности
 
-Версия 1.1.0. Дата вступления в силу: [укажите при публикации]. Разработчик: [имя разработчика]. Связь: [почта поддержки].
+Версия 1.2.0. Дата вступления в силу: [укажите при публикации]. Разработчик: [имя разработчика]. Связь: [почта поддержки].
 
 **Игра не собирает и не передаёт никаких данных.**
 

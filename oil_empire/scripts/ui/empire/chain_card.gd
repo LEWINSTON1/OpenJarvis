@@ -26,12 +26,12 @@ class ChainBoard:
 			var a := stops[i].position + Vector2(stops[i].size.x * 0.5, 56)
 			var b := stops[i + 1].position + Vector2(stops[i + 1].size.x * 0.5, 56)
 			var on: bool = open.size() > i + 1 and open[i] and open[i + 1]
-			draw_line(a, b, Color("#0C1430"), 24.0, true)
 			var way := PackedVector2Array([a, b])
 			if absf(a.x - b.x) < 4.0:
 				# Around the texts, along the edge of the board.
 				var x := size.x - 7.0
 				way = PackedVector2Array([a, Vector2(x, a.y), Vector2(x, b.y), b])
+			draw_polyline(way, Color("#0C1430"), 22.0, true)
 			draw_polyline(way, Color("#8A5BE8") if on else Color("#4A5478"), 14.0, true)
 			for p in way:
 				draw_circle(p, 7.0, Color("#8A5BE8") if on else Color("#4A5478"), true, -1.0, true)

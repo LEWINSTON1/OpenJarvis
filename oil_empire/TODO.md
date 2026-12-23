@@ -55,6 +55,8 @@
 
 ## Version 1.1.0 ✅ (2026-12-22): see `CHANGELOG.md`
 
+## Version 1.2.0 ✅ (2026-12-23): see `CHANGELOG.md`
+
 ## Known limitations (1.0.0)
 - City enterprises, rivals and purchased companies are shown on the map and in lists, not as 3D scenes.
 - "Production objects" bought with a company become objects in cities (rig, refinery, depot); they work on their own and do not feed the Industry tab's tanks.

@@ -21,7 +21,7 @@ tools/build_android.sh aab build/petroleum-empire.aab
 jarsigner -verify build/petroleum-empire.aab
 ```
 
-Or sign the unsigned bundle: `jarsigner -keystore ~/petroleum-upload.jks petroleum-empire-1.1.0-unsigned.aab upload`
+Or sign the unsigned bundle: `jarsigner -keystore ~/petroleum-upload.jks petroleum-empire-1.2.0-unsigned.aab upload`
 
 ## 3. Play Console
 
@@ -47,6 +47,7 @@ No internet permission.
 | Version | Code | Contents |
 |---|---|---|
 | 1.1.0 | 10100 | first release candidate |
+| 1.2.0 | 10200 | new look; candidate for the first public release |
 
 Raise `version/code` and `version/name` in both Android presets and `config/version` in `project.godot` for each upload.
 

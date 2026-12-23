@@ -8,9 +8,9 @@ Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: 
 |---|---|---|---|---|
 | ![](store/graphics/en/1_home.png) | ![](store/graphics/en/2_upgrades.png) | ![](store/graphics/en/6_profile.png) | ![](store/graphics/en/3_refinery.png) | ![](store/graphics/en/8_finance.png) |
 
-## Current status: v1.1.0
+## Current status: v1.2.0
 
-Release candidate; not on Google Play. State, open work and next step: `PROJECT_STATUS.md`. Checked items with results: `docs/RELEASE_CHECKLIST.md`. How to publish: `store/PUBLISHING.md`. New in 1.1: `CHANGELOG.md`.
+Release candidate; not on Google Play. State, open work and next step: `PROJECT_STATUS.md`. Checked items with results: `docs/RELEASE_CHECKLIST.md`. How to publish: `store/PUBLISHING.md`. New in 1.2: `CHANGELOG.md`.
 
 New in 1.0 (rules in `scripts/empire/`, numbers in `data/empire/`): the story with Mark, player levels with locks and rewards, a skill tree, staff, the cafe and six more objects by the garage, a world map with ten cities, day and night and weather with real effects, events with decisions, rival companies that grow by themselves, buying companies (cash, loan, shares, talks), reputation and brand, weekly tasks and long-term goals. Details: `CHANGELOG.md`, `docs/PLAN_1.0.md`.
 
@@ -36,7 +36,7 @@ Working and covered by automated tests:
 
 * Phase 5: stage 5 "Logistics" (fuel trucks, depot, delivery queue, own supply of your stations, delivery contracts in 3 regions), research tree (12 projects), stage 6 and prestige with permanent Legacy (called Reputation before 1.0), Company tab.
 
-Not yet implemented (see `TODO.md`): monetization and its consent flow. Known limitations are listed in `TODO.md`.
+Not yet implemented: real ads and purchases with their consent flow (only the foundation exists, `docs/MONETIZATION.md`). Known limitations are listed in `TODO.md`.
 
 ### Look
 

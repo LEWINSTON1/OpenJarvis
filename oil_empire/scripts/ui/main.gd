@@ -238,7 +238,7 @@ func show_screen(screen_id: String) -> void:
 	map_screen.visible = screen_id == SCREEN_MAP
 	nav_bar.visible = screen_id != SCREEN_MENU and GameManager.booted
 	screen_bar.show_for(screen_id)
-	toast.position.y = safe_top + 236 if screen_id == SCREEN_HOME else safe_top + (110 if screen_id != SCREEN_MENU else 40)
+	_place_toast()
 	_known = _enterprise_keys()
 	for key in nav_buttons:
 		nav_buttons[key].active = key == screen_id
@@ -259,6 +259,16 @@ func show_screen(screen_id: String) -> void:
 
 
 ## A notice; `icon` as for Toast.show_message.
+## Under the top bar; above a window when one is open.
+func _place_toast() -> void:
+	if top_dialog() != null:
+		toast.position.y = safe_top + 6
+	elif current == SCREEN_HOME:
+		toast.position.y = safe_top + 236
+	else:
+		toast.position.y = safe_top + (40 if current == SCREEN_MENU else 110)
+
+
 func notify(key: String, params: Dictionary = {}, icon: String = "") -> void:
 	toast.show_message(tr(key).format(params), icon)
 
@@ -477,6 +487,8 @@ func _next_dialog() -> void:
 
 
 func _process(_delta: float) -> void:
+	if toast.visible:
+		_place_toast()
 	if not _waiting.is_empty():
 		_next_dialog()
 	elif GameManager.booted:
