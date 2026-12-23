@@ -27,7 +27,10 @@ from openjarvis.assistant.intents import (
             "закрой принудительно гта 5",
             Intent("close_app", {"name": "гта 5", "force": True}),
         ),
-        ("установи игру Rust", Intent("install_game", {"name": "rust"})),
+        (
+            "установи игру Rust",
+            Intent("install_game", {"name": "rust", "kind": "game"}),
+        ),
         ("громкость 30", Intent("volume_set", {"percent": 30})),
         ("Лярвись громкость на максимум 100%", Intent("volume_set", {"percent": 100})),
         ("Джервис, громкость 20", Intent("volume_set", {"percent": 20})),

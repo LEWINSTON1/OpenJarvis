@@ -837,12 +837,140 @@ def _open_folder(m):
     return Intent("open_folder", {"folder": folder})
 
 
+# -- windows, programs, Windows settings (stage 5) -----------------------------------
+
+_WIN = r"(?:окно|окна|окошко)"
+
+
+@rule(r"^(?:сверни|свернуть|minimize)\s+(?:все\s+окна|всё|все)$|^minimize all$")
+def _minimize_all(m):
+    return Intent("minimize_all", {})
+
+
+@rule(rf"^(?:сверни|свернуть|minimize)(?:\s+{_WIN})?(?:\s+(?P<name>.+))?$")
+def _minimize_window(m):
+    return Intent("minimize_window", {"name": m.group("name")})
+
+
+@rule(
+    rf"^(?:разверни|развернуть|maximize)(?:\s+{_WIN})?(?:\s+(?P<name>.+?))?"
+    r"(?:\s+на\s+весь\s+экран)?$"
+)
+@rule(r"^(?:на\s+весь\s+экран|во\s+весь\s+экран)$")
+def _maximize_window(m):
+    name = m.groupdict().get("name")
+    if name and name.strip() in ("на весь экран", "во весь экран"):
+        name = None
+    return Intent("maximize_window", {"name": name})
+
+
+@rule(
+    rf"^(?:переключись|переключиться|switch)\s+(?:на|в|к|to)\s+"
+    rf"(?:{_WIN}\s+)?(?P<name>.+)$"
+)
+@rule(rf"^(?:покажи|выведи|перейди\s+в|переключи\s+на)\s+{_WIN}\s+(?P<name>.+)$")
+def _switch_window(m):
+    name = m.group("name")
+    if re.search(r"трек|песн|композици|канал|плейлист|станци", name):
+        return None  # «переключись на следующий трек» is music
+    return Intent("switch_window", {"name": name})
+
+
+@rule(
+    r"^(?:закрой|закрыть|убери)\s+(?:все\s+)?(?:лишние|ненужные|остальные)"
+    rf"(?:\s+{_WIN}|\s+программы|\s+приложения)?$"
+)
+@rule(r"^(?:закрой|убери)\s+(?:всё|все)\s+лишнее$")
+def _close_extra(m):
+    return Intent("close_extra", {})
+
+
+@rule(
+    rf"^(?:какие|что\s+за)\s+(?:{_WIN}|программы|приложения)\s+"
+    r"(?:открыты|запущены|сейчас\s+открыты|сейчас\s+запущены|открыто)$"
+)
+@rule(r"^что\s+(?:сейчас\s+)?(?:у\s+меня\s+)?открыто$|^list windows$")
+def _list_windows(m):
+    return Intent("list_windows", {})
+
+
+@rule(r"^(?:запущен|запущена|работает|открыт|открыта)\s+ли\s+(?:у\s+меня\s+)?(?P<name>.+)$")
+def _is_running(m):
+    return Intent("is_running", {"name": m.group("name")})
+
+
+@rule(
+    r"^(?:перезапусти|перезапустить|перезагрузи|restart)\s+"
+    r"(?:программу\s+|приложение\s+)?(?P<name>.+)$"
+)
+def _restart_app(m):
+    return Intent("restart_app", {"name": m.group("name")})
+
+
+@rule(
+    r"^(?:найди|покажи|где)\s+(?:установлен\w*\s+)?(?:программу\s+)?(?P<name>.+?)"
+    r"(?:\s+установлен\w*)?$"
+)
+def _find_app_guard(m):
+    # Only «найди установленный X» / «где установлен X»: plain «найди …» is a
+    # file or web search, handled further down.
+    text = m.group(0)
+    if "установлен" not in text:
+        return None
+    return Intent("find_app", {"name": m.group("name")})
+
+
+@rule(r"^установлен\w*\s+ли\s+(?:у\s+меня\s+)?(?P<name>.+)$")
+@rule(r"^(?:есть\s+ли\s+у\s+меня)\s+(?P<name>.+)$")
+def _find_app(m):
+    return Intent("find_app", {"name": m.group("name")})
+
+
+@rule(
+    r"^(?:удали|удалить|деинсталлируй|снеси|uninstall)\s+(?:программу|приложение|игру)"
+    r"\s+(?P<name>.+)$"
+)
+@rule(r"^(?:деинсталлируй|uninstall)\s+(?P<name>.+)$")
+def _uninstall_app(m):
+    return Intent("uninstall_app", {"name": m.group("name")})
+
+
+@rule(
+    r"^(?:открой|покажи|зайди\s+в|перейди\s+в)\s+(?:настройки|параметры)"
+    r"(?:\s+windows|\s+виндовс|\s+системы)?(?:\s+(?P<page>.+))?$"
+)
+def _open_settings(m):
+    return Intent("open_settings", {"page": m.group("page") or ""})
+
+
+@rule(r"^(?:открой|запусти|покажи|вызови)\s+диспетчер\s+задач$|^task manager$")
+def _task_manager(m):
+    return Intent("open_tool", {"tool": "task_manager"})
+
+
+@rule(r"^(?:открой|запусти|покажи)\s+панель\s+управления$")
+def _control_panel(m):
+    return Intent("open_tool", {"tool": "control_panel"})
+
+
+@rule(r"^(?:открой|запусти|покажи)\s+диспетчер\s+устройств$")
+def _device_manager(m):
+    return Intent("open_tool", {"tool": "device_manager"})
+
+
 # -- apps, games, sites -----------------------------------------------------------
 
 
-@rule(r"^(?:установи|скачай|загрузи|install)\s+(?:игру\s+)?(?P<name>.+)$")
+@rule(
+    r"^(?:установи|скачай|загрузи|install)\s+(?:мне\s+)?"
+    r"(?P<game>игру\s+|программу\s+|приложение\s+)?(?P<name>.+)$"
+)
 def _install(m):
-    return Intent("install_game", {"name": m.group("name")})
+    kind = (m.group("game") or "").strip()
+    return Intent(
+        "install_game",
+        {"name": m.group("name"), "kind": {"игру": "game"}.get(kind, kind and "app")},
+    )
 
 
 @rule(

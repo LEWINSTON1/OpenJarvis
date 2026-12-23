@@ -466,6 +466,8 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
     router.player.on_finish = lambda name: core.announce(
         f"Плейлист «{name}» закончился, сэр.", toast=False
     )
+    # A finished install or uninstall (they run in the background).
+    router.announce = lambda text: core.announce(text, title="J.A.R.V.I.S.")
 
     reminders = getattr(config, "reminders", None)
     settings = ActivitySettings()

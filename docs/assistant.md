@@ -513,3 +513,24 @@ The home screen shows a status chip per check (green / amber / pulsing while
 starting); `jarvis app status` prints the same. Autostart can be switched in
 Settings («Запускать J.A.R.V.I.S. при входе в Windows»), or with
 `jarvis app autostart on|off`.
+
+## Stage 5 of the upgrade — windows and programs
+
+`assistant/windows.py` (Win32 through ctypes) lists the Alt+Tab windows and
+switches to, minimizes, maximizes and politely closes them (WM_CLOSE: a
+program with unsaved work still asks). `assistant/window_commands.py` adds
+the voice commands: «переключись на хром» (starts the program when it is not
+open), «сверни дискорд», «сверни окно», «сверни все окна», «разверни хром»,
+«закрой все лишние окна» (asks first, keeps the window in front, Jarvis and
+Проводник, then reports which windows really closed), «какие окна открыты»,
+«запущен ли дискорд», «перезапусти дискорд», «где установлен фотошоп»,
+«открой настройки звука|bluetooth|wi-fi|экрана|…», «открой диспетчер задач»,
+«открой панель управления». «закрой его» means the program last opened,
+closed or switched to.
+
+`assistant/winget.py`: «установи 7-zip» installs through winget (built into
+Windows 11), «удали программу …» uninstalls. Both ask every time («всегда»
+is not remembered), show the exact package ID, run in the background and
+announce the result after checking winget's list. An installer that needs
+admin rights shows the normal UAC prompt; Jarvis never bypasses it.
+«установи игру …» still goes to Steam.

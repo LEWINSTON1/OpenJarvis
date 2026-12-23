@@ -31,6 +31,8 @@ from openjarvis.assistant.system import (
     normalize_url,
     search_url,
 )
+from openjarvis.assistant.window_commands import PRONOUNS as _PRONOUN_WORDS
+from openjarvis.assistant.window_commands import WindowCommands
 from openjarvis.assistant.yandex_music import YandexMusicSearch, YandexTrack
 from openjarvis.assistant.youtube import first_video_url
 from openjarvis.tools import _windows_apps as wa
@@ -95,7 +97,7 @@ def _installed_as_other(asked: str, name: str) -> bool:
     return bool(wa.family_of(asked))
 
 
-class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
+class CommandRouter(PersonalCommands, CommsCommands, MusicCommands, WindowCommands):
     def __init__(
         self,
         db: Optional[AssistantDB] = None,
@@ -117,6 +119,8 @@ class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
         complete: Optional[Callable[[str, str], str]] = None,
         mail_allow_send: bool = False,
         telegram_allow_send: bool = False,
+        windows: Optional[object] = None,
+        winget: Optional[object] = None,
     ) -> None:
         self.db = db or AssistantDB()
         self.registry = registry or AppRegistry(self.db)
@@ -136,6 +140,7 @@ class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
         self.telegram_allow_send = telegram_allow_send
         self._comms_init()
         self._music_init()
+        self._win_init(windows, winget)  # type: ignore[arg-type]
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,
@@ -195,6 +200,7 @@ class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
     def _launch(self, text: str, record: AppRecord, asked: str = "") -> ActionResult:
         def go() -> ActionResult:
             self.system.launch(record)
+            self._last_app = record.name
             verb = "Запускаю" if record.kind == "game" else "Открываю"
             note = ""
             if asked and _installed_as_other(asked, record.name):
@@ -259,9 +265,14 @@ class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
         )
 
     def _do_close_app(self, text: str, name: str, force: bool = False) -> ActionResult:
+        asked = name
+        name = self._resolve_pronoun(name) or name
+        if name == asked and wa.normalize(name) in _PRONOUN_WORDS:
+            return ActionResult(False, "Не понял, что закрыть: назовите программу.")
         record = self.registry.find(name)
         if record is None:
             return ActionResult(False, f"Не нашёл программу «{name}».")
+        self._last_app = record.name
         if not self.system.processes.find(record):
             return ActionResult(True, f"{record.name} сейчас не запущен.")
 
@@ -294,8 +305,31 @@ class CommandRouter(PersonalCommands, CommsCommands, MusicCommands):
             target=record.key,
         )
 
-    def _do_install_game(self, text: str, name: str) -> ActionResult:
+    def _do_install_game(self, text: str, name: str, kind: str = "") -> ActionResult:
         from openjarvis.tools.app_launcher import AppLauncherTool
+
+        if kind != "game":
+            # A program (7-Zip, Chrome…) through winget; a game through Steam.
+            try:
+                pkg = self.winget.resolve(name)
+            except Exception:  # noqa: BLE001 - no winget: try Steam
+                logger.debug("winget lookup failed", exc_info=True)
+                pkg = None
+            if pkg is not None:
+                try:
+                    if self.winget.is_installed(pkg.id):
+                        return ActionResult(
+                            True, f"{pkg.name} уже установлен. Скажите «открой {name}»."
+                        )
+                except Exception:  # noqa: BLE001
+                    pass
+                return self._install_app(text, pkg)
+            if kind == "app":
+                return ActionResult(
+                    False,
+                    f"В каталоге winget не нашёл программу «{name}». Назовите точнее "
+                    "или скачайте с официального сайта.",
+                )
 
         def go() -> ActionResult:
             tool = AppLauncherTool(opener=self.system.open)
