@@ -496,3 +496,20 @@ Edge browser being open or used.
 - At Windows logon Jarvis starts hidden and shows a «Готов к работе»
   notification.
 - If pywebview or WebView2 is missing, the old browser window is used.
+
+## Stage 4 of the upgrade — start-up checks and repairs
+
+`assistant/app/health.py` checks, at start and then every minute, what Jarvis
+needs, from what it actually sees: the microphone stream, the Whisper model,
+Ollama and the configured model, the voice (the wake reply synthesized at
+start proves it), and the autostart entry. Repairs: Ollama not answering →
+its own «ollama app.exe» is started (at most every 2 minutes, never with
+admin rights); a lost microphone is reopened by the listener; a failed voice
+is synthesized again a minute later. When the essentials work (microphone,
+recognition, model) the window log says «Все системы в норме. Готов к
+работе.»; at logon the same goes into a Windows notification.
+
+The home screen shows a status chip per check (green / amber / pulsing while
+starting); `jarvis app status` prints the same. Autostart can be switched in
+Settings («Запускать J.A.R.V.I.S. при входе в Windows»), or with
+`jarvis app autostart on|off`.

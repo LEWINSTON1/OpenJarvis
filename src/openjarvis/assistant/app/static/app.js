@@ -84,6 +84,17 @@ function addEntry(e) {
   box.scrollTop = box.scrollHeight;
 }
 
+function renderHealth(items) {
+  const box = $("health");
+  box.replaceChildren();
+  items.forEach((h) => {
+    const chip = el("span", "hchip " + (h.ok === true ? "ok" : h.ok === false ? "bad" : "wait"));
+    chip.title = h.detail || "";
+    chip.append(el("i"), document.createTextNode(h.title));
+    box.append(chip);
+  });
+}
+
 async function poll() {
   try {
     const s = await api("/api/state?after=" + lastId);
@@ -113,6 +124,7 @@ async function poll() {
       $("tileNow").textContent = s.activity.away ? "вас нет за ПК" : (s.activity.foreground || "—");
     }
     if (s.next !== undefined) $("tileNext").textContent = s.next || "ничего";
+    if (s.health) renderHealth(s.health);
     if (s.counts) {
       $("mailBadge").textContent = s.counts.mail || "";
       $("tgBadge").textContent = s.counts.telegram || "";
@@ -489,7 +501,19 @@ loaders.settings = async () => {
     form.replaceChildren(el("p", "err", "Не удалось загрузить: " + e.message));
   }
   loadSecurity();
+  try {
+    const a = await api("/api/autostart");
+    $("autostartToggle").checked = a.enabled;
+    $("autostartToggle").disabled = !a.available;
+  } catch (e) { /* not on Windows */ }
 };
+$("autostartToggle").addEventListener("change", async (e) => {
+  try {
+    const r = await post("/api/autostart", { enabled: e.target.checked });
+    e.target.checked = r.enabled;
+    toast(r.enabled ? "Автозапуск включён" : "Автозапуск выключен");
+  } catch (err) { toast(err.message); }
+});
 
 const MARKS = { ok: "✓", warn: "!", info: "i" };
 async function loadSecurity() {

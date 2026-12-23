@@ -148,6 +148,7 @@ class WakeListener:
         self.error: Optional[str] = None
         self.level = 0.0
         self.restarts = 0  # how many times the microphone was reopened
+        self.stt_error: Optional[str] = None  # the speech model did not load
 
     def start(self) -> None:
         self._thread = threading.Thread(

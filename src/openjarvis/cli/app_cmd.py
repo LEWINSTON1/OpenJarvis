@@ -121,9 +121,30 @@ def status() -> None:
         click.echo("Не запущен.")
     else:
         click.echo(f"Запущен (процесс {info.get('pid')}, порт {info['port']}).")
+        for line in _health_lines(info):
+            click.echo(line)
     click.echo(
         "Автозапуск: " + ("включён" if launcher.autostart_enabled() else "выключен")
     )
+
+
+def _health_lines(info: dict) -> list:
+    """What the running Jarvis says about its microphone, model and voice."""
+    try:
+        import httpx
+
+        state = httpx.get(
+            f"http://127.0.0.1:{info['port']}/api/state?after=999999999",
+            headers={"X-Jarvis-Token": info["token"]},
+            timeout=5,
+        ).json()
+    except Exception:  # noqa: BLE001
+        return []
+    marks = {True: "✓", False: "!", None: "…"}
+    return [
+        f"  {marks.get(h.get('ok'), '?')} {h['title']}: {h.get('detail', '')}"
+        for h in state.get("health") or []
+    ]
 
 
 __all__ = ["app"]

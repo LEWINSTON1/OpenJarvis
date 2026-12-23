@@ -198,3 +198,14 @@ h3 { color: var(--dim); font-weight: 500; margin: 22px 0 10px; }
 
 .mic { background: #0d4a63; border: 1px solid var(--cyan); border-radius: 8px; padding: 8px 16px; margin-right: 8px; font-weight: 600; }
 .mic.on { box-shadow: 0 0 14px #38d6ffaa; background: #12708f; }
+
+/* system status */
+.health { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hchip { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px 11px; font-size: 13px; }
+.hchip i { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); display: inline-block; }
+.hchip.ok i { background: #4fd18b; box-shadow: 0 0 6px #4fd18b; }
+.hchip.bad { border-color: #b9892f; }
+.hchip.bad i { background: #f0b54a; }
+.hchip.wait i { background: var(--cyan); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.autostart { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }

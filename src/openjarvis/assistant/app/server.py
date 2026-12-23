@@ -181,6 +181,31 @@ def create_app(services: Services, token: str, port: int = 0):
     def answer(payload: dict = Body(...)):
         return {"ok": core.answer(str(payload.get("text", ""))[:200])}
 
+    @app.get("/api/autostart")
+    def autostart_state():
+        from openjarvis.assistant.app.launcher import autostart_enabled
+
+        try:
+            return {"enabled": autostart_enabled(), "available": True}
+        except Exception:  # noqa: BLE001
+            return {"enabled": False, "available": False}
+
+    @app.post("/api/autostart")
+    def autostart_set(payload: dict = Body(...)):
+        from openjarvis.assistant.app.launcher import autostart_enabled, set_autostart
+
+        enabled = bool(payload.get("enabled"))
+        try:
+            set_autostart(enabled)
+        except Exception as exc:  # noqa: BLE001 - not Windows, registry denied
+            raise HTTPException(400, str(exc)) from exc
+        router.db.log_action(
+            source="window", utterance="", action="autostart",
+            params={"enabled": enabled}, level="safe", decision="allowed",
+            success=autostart_enabled() == enabled, result="",
+        )  # fmt: skip
+        return {"ok": True, "enabled": autostart_enabled()}
+
     @app.post("/api/show")
     def show_window():
         if services.show_window is None:

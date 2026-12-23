@@ -509,6 +509,7 @@ def make_ack_player(session: Any, text: str):
     cache: dict = {}
 
     def prepare() -> None:
+        cache["ok"] = None
         try:
             import soundfile as sf
 
@@ -519,10 +520,15 @@ def make_ack_player(session: Any, text: str):
             result = session._synthesize(backend, text, kwargs)
             data, rate = sf.read(io.BytesIO(result.audio), dtype="float32")
             cache["audio"] = (data, rate)
+            cache["ok"] = True
         except Exception:  # noqa: BLE001 - the tone is used instead
+            cache["ok"] = False
             logger.debug("Wake reply not cached", exc_info=True)
 
-    threading.Thread(target=prepare, name="jarvis-ack-cache", daemon=True).start()
+    def retry() -> None:
+        threading.Thread(target=prepare, name="jarvis-ack-cache", daemon=True).start()
+
+    retry()
 
     def tone():
         import numpy as np
@@ -538,6 +544,9 @@ def make_ack_player(session: Any, text: str):
         data, rate = cache.get("audio") or tone()
         sd.play(data, rate)  # returns at once
 
+    # For the health check: did the voice really synthesize? (None: not yet)
+    play.voice_ok = lambda: cache.get("ok")  # type: ignore[attr-defined]
+    play.retry = retry  # type: ignore[attr-defined]
     return play
 
 
@@ -768,6 +777,38 @@ def run(
     except Exception:  # noqa: BLE001
         logger.debug("Hotkey unavailable", exc_info=True)
 
+    # stage 4: health checks, repairs, «ready» notice
+    from openjarvis.assistant.app.health import HealthMonitor, wait_until_ready
+
+    ack = core.ack_player
+    health = HealthMonitor(
+        listener=listener,
+        model=core.model_name,
+        voice=(getattr(ack, "voice_ok", None) or (lambda: None)),
+        voice_enabled=lambda: core.voice_enabled,
+        autostart=autostart_enabled,
+    )
+    core.extra_state["health"] = health.statuses
+
+    def watch_health() -> None:
+        ready = wait_until_ready(health, timeout=120)
+        summary = health.summary()
+        if ready:
+            text = "Все системы в норме. Готов к работе."
+            if summary != "Все системы в норме.":
+                text = f"Готов к работе. {summary}"
+        else:
+            text = f"Запуск не завершён. {summary}"
+        core.log("system", text)
+        if autostart:
+            _toast_ready(text)
+        while not stop.wait(60):
+            health.check()
+            if getattr(ack, "voice_ok", lambda: None)() is False and core.voice_enabled:
+                ack.retry()  # type: ignore[union-attr] - the voice may be back
+
+    threading.Thread(target=watch_health, name="jarvis-health", daemon=True).start()
+
     # web server
     port = free_port()
     token = secrets.token_urlsafe(24)
@@ -819,8 +860,6 @@ def run(
     if native is not None:
         native.on_quit = quit_app
         run_tray(core, open_win, quit_app, icon_ref, background=True)
-        if autostart:
-            _toast_ready()
         try:
             # Blocks on the main thread until Выход (tray, window or API).
             native.run(hidden=not window or autostart)
@@ -852,14 +891,14 @@ def run(
     return 0
 
 
-def _toast_ready() -> None:
+def _toast_ready(status: str) -> None:
     """At logon Jarvis starts hidden: say in a notification that he is up."""
     try:
         from openjarvis.assistant.notify import toast
 
         toast(
             "J.A.R.V.I.S.",
-            "Готов к работе. Скажите «Джарвис» или нажмите Ctrl+Alt+J. "
+            f"{status} Скажите «Джарвис» или нажмите Ctrl+Alt+J. "
             "Окно — значок у часов.",
         )
     except Exception:  # noqa: BLE001
@@ -889,6 +928,7 @@ def _start_listener(core: Any, session: Any):
         except Exception:  # noqa: BLE001
             backend = None
         if backend is None:
+            listener.stt_error = "модель распознавания не загрузилась"
             core.log("system", "Распознавание речи недоступно: команды только текстом.")
             return
         listener.transcribe = stt_transcriber(backend, session.get_stt_language())
