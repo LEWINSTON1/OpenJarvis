@@ -31,6 +31,7 @@ from openjarvis.assistant.system import (
     normalize_url,
     search_url,
 )
+from openjarvis.assistant.system_commands import SystemCommands
 from openjarvis.assistant.window_commands import PRONOUNS as _PRONOUN_WORDS
 from openjarvis.assistant.window_commands import WindowCommands
 from openjarvis.assistant.yandex_music import YandexMusicSearch, YandexTrack
@@ -97,7 +98,9 @@ def _installed_as_other(asked: str, name: str) -> bool:
     return bool(wa.family_of(asked))
 
 
-class CommandRouter(PersonalCommands, CommsCommands, MusicCommands, WindowCommands):
+class CommandRouter(
+    PersonalCommands, CommsCommands, MusicCommands, WindowCommands, SystemCommands
+):
     def __init__(
         self,
         db: Optional[AssistantDB] = None,
@@ -141,6 +144,7 @@ class CommandRouter(PersonalCommands, CommsCommands, MusicCommands, WindowComman
         self._comms_init()
         self._music_init()
         self._win_init(windows, winget)  # type: ignore[arg-type]
+        self._sys_init()
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,

@@ -202,6 +202,92 @@ def _volume_get(m):
     return Intent("volume_get")
 
 
+# -- Windows controls (stage 6) ----------------------------------------------------
+
+_BRIGHT = r"(?:яркость|яркости|brightness)"
+
+
+@rule(rf"^(?:какая|сколько)\s+{_BRIGHT}$|^{_BRIGHT}$")
+def _brightness_get(m):
+    return Intent("brightness_get", {})
+
+
+@rule(
+    rf"^(?:сделай\s+|поставь\s+|установи\s+)?{_BRIGHT}\s+(?:на\s+)?(?P<n>\S+(?:\s+\S+)?)"
+    r"(?:\s*(?:%|процент\w*))?$"
+)
+def _brightness_set(m):
+    n = parse_number(m.group("n"))
+    if n is None:
+        word = m.group("n").strip()
+        n = {"максимум": 100, "максимальная": 100, "минимум": 0}.get(word)
+    if n is None:
+        return None
+    return Intent("brightness_set", {"percent": max(0, min(100, n))})
+
+
+@rule(r"^(?:сделай\s+)?(?:экран\s+)?(?:ярче|посветлее|светлее)(?:\s+экран)?$")
+@rule(rf"^(?:прибавь|увеличь|подними)\s+{_BRIGHT}$")
+def _brighter(m):
+    return Intent("brightness_change", {"delta": 20})
+
+
+@rule(r"^(?:сделай\s+)?(?:экран\s+)?(?:темнее|потемнее|тусклее)(?:\s+экран)?$")
+@rule(rf"^(?:убавь|уменьши|понизь|снизь)\s+{_BRIGHT}$")
+def _darker(m):
+    return Intent("brightness_change", {"delta": -20})
+
+
+@rule(
+    r"^(?:сделай|сними|заскринь|скринни)\s+(?:мне\s+)?(?:скриншот|скрин|снимок\s+экрана)?"
+    r"\s*(?P<win>окна|этого\s+окна|активного\s+окна)?$"
+)
+@rule(r"^(?:скриншот|скрин|screenshot)(?:\s+(?P<win>окна))?$")
+def _screenshot(m):
+    text = m.group(0)
+    if not re.search(r"скрин|снимок|screenshot", text):
+        return None
+    return Intent("screenshot", {"window": bool(m.group("win"))})
+
+
+@rule(r"^(?:открой|включи|выключи|покажи|настрой)\s+(?:блютуз|bluetooth)$")
+def _bluetooth(m):
+    return Intent("open_settings", {"page": "bluetooth"})
+
+
+@rule(
+    r"^(?:проверь|покажи|какой|какая)\s+(?:мой\s+|у\s+меня\s+)?(?:интернет|инет|сеть|"
+    r"wi\s?fi|вай\s?фай|вайфай|подключение|скорость\s+интернета)$"
+)
+@rule(r"^(?:есть\s+ли|работает\s+ли)\s+(?:у\s+меня\s+)?(?:интернет|инет|wi\s?fi|вай\s?фай)$")
+@rule(r"^(?:интернет|инет)\s+(?:работает|есть|пропал|не\s+работает|тупит)$")
+def _network_check(m):
+    return Intent("network_check", {})
+
+
+@rule(
+    r"^(?:проверь|покажи|сколько)\s+(?:свободного\s+)?(?:место|места|диск|диски|память)"
+    r"(?:\s+на\s+(?:диске|дисках|компьютере|компе))?(?:\s+\w)?$"
+)
+@rule(
+    r"^(?:у\s+меня\s+)?(?:заканчивается|кончается|мало|не\s+хватает)\s+(?:свободного\s+)?"
+    r"мест[ао](?:\s+на\s+(?:диске|компьютере|компе))?(?:\s+\w)?$"
+)
+@rule(r"^(?:освободи|почисти)\s+(?:место|диск)(?:\s+на\s+(?:диске|компьютере))?$")
+def _disk_check(m):
+    return Intent("disk_check", {})
+
+
+@rule(r"^(?:очисти|почисти|удали)\s+(?:временные\s+файлы|темп|temp|папку\s+temp)$")
+def _clean_temp(m):
+    return Intent("clean_temp", {})
+
+
+@rule(r"^(?:очисти|почисти|опустоши|освободи)\s+корзину$|^empty recycle bin$")
+def _empty_recycle_bin(m):
+    return Intent("empty_recycle_bin", {})
+
+
 # -- media ----------------------------------------------------------------------
 
 _MEDIA_OBJ = r"(?:\s+(?:музыку|музыка|трек|песню|видео|воспроизведение))?"
@@ -835,6 +921,30 @@ def _open_folder(m):
     if folder == "music" and not explicit:
         return None
     return Intent("open_folder", {"folder": folder})
+
+
+@rule(
+    r"^(?:перемести|переместить|перенеси|перекинь|move)\s+(?:файл\s+|документ\s+)?"
+    r"(?P<q>.+?)\s+(?:в|на)\s+(?:папку\s+)?(?P<where>.+)$"
+)
+def _move_file(m):
+    return Intent("move_file", {"query": m.group("q"), "where": m.group("where")})
+
+
+@rule(
+    r"^(?:переименуй|переименовать|rename)\s+(?:файл\s+|документ\s+)?(?P<q>.+?)\s+"
+    r"(?:в|на|to)\s+(?P<new>.+)$"
+)
+def _rename_file(m):
+    return Intent("rename_file", {"query": m.group("q"), "new_name": m.group("new")})
+
+
+@rule(
+    r"^(?:отмени|отмени\s+это|отмени\s+последнее(?:\s+действие)?|верни\s+как\s+было|"
+    r"верни\s+обратно|undo)$"
+)
+def _undo(m):
+    return Intent("undo", {})
 
 
 # -- windows, programs, Windows settings (stage 5) -----------------------------------
