@@ -169,3 +169,19 @@ def test_update_endpoints(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(updater, "start_apply", lambda **kw: started.append(kw))
     assert client.post("/api/update/apply").json()["ok"]
     assert started == [{"commit": "c" * 40}]
+
+
+def test_only_its_own_copy_is_stopped(tmp_path: Path) -> None:
+    mine, other = tmp_path / "JARVIS", tmp_path / "OpenJarvis"
+    mine.mkdir()
+    other.mkdir()
+    assert updater.runs_from({"root": str(mine), "pid": 1}, mine)
+    assert not updater.runs_from({"root": str(other), "pid": 1}, mine)
+    # no "root" and no such process: never stopped by mistake
+    assert not updater.runs_from({"pid": 999999999}, mine)
+
+
+def test_app_records_its_code_folder() -> None:
+    src = (ROOT / "src/openjarvis/assistant/app/launcher.py").read_text("utf-8")
+    assert '"root": str(Path(__file__).resolve().parents[4])' in src
+    assert Path(updater.__file__).resolve().parents[4] == updater.root()

@@ -278,21 +278,31 @@ def _restart(base: Path) -> None:
         )  # fmt: skip
 
 
+def runs_from(running: Dict[str, Any], base: Path) -> bool:
+    """Whether the running Jarvis described by app.json is the copy in *base*.
+
+    On Windows a venv's pythonw.exe starts the shared Python, so the process's
+    own program is not in *base*; the app records its code folder instead."""
+    base = base.resolve()
+    if running.get("root"):
+        return Path(running["root"]).resolve() == base
+    try:  # older versions: look at the process and the one that started it
+        import psutil
+
+        proc = psutil.Process(int(running["pid"]))
+        chain = [proc] + proc.parents()[:1]
+        return any(Path(p.exe()).resolve().is_relative_to(base) for p in chain)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def stop_if_ours(base: Path) -> bool:
     """Quit the running Jarvis only if it runs from *base* (the uninstaller and
     the installer use this: another copy of Jarvis is left alone)."""
     from openjarvis.assistant.app import launcher
 
     running = launcher.running_instance()
-    if running is None:
-        return False
-    try:
-        import psutil
-
-        exe = Path(psutil.Process(int(running["pid"])).exe()).resolve()
-    except Exception:  # noqa: BLE001
-        return False
-    if not exe.is_relative_to(base.resolve()):
+    if running is None or not runs_from(running, base):
         return False
     return launcher.stop_instance()
 

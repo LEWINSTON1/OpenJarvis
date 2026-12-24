@@ -844,7 +844,16 @@ def run(
     web = create_app(srv, token, port)
     server = _start_server(web, port)
     instance_file().write_text(
-        json.dumps({"port": port, "token": token, "pid": os.getpid()}), encoding="utf-8"
+        json.dumps(
+            {
+                "port": port,
+                "token": token,
+                "pid": os.getpid(),
+                # which copy of Jarvis this is (the installer stops only its own)
+                "root": str(Path(__file__).resolve().parents[4]),
+            }
+        ),
+        encoding="utf-8",
     )
 
     done = threading.Event()
