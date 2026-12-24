@@ -128,6 +128,45 @@ def status() -> None:
     )
 
 
+@app.command("selftest")
+@click.option(
+    "--live", is_flag=True,
+    help="Также открыть и закрыть тестовую программу и запустить Discord.",
+)  # fmt: skip
+def selftest(live: bool) -> None:
+    """Run the 17 required checks inside the running Jarvis."""
+    import time
+
+    import httpx
+
+    from openjarvis.assistant.app import launcher
+    from openjarvis.assistant.selftest import TITLES
+
+    info = launcher.running_instance()
+    if info is None:
+        click.echo("Jarvis не запущен: jarvis app start")
+        raise SystemExit(1)
+    base = f"http://127.0.0.1:{info['port']}"
+    headers = {"X-Jarvis-Token": info["token"]}
+    httpx.post(base + "/api/selftest", json={"live": live}, headers=headers)
+    shown = 0
+    while True:
+        time.sleep(1)
+        state = httpx.get(base + "/api/selftest", headers=headers, timeout=10).json()
+        if state["running"]:
+            if state["step"] and state["step"] != shown:
+                shown = state["step"]
+                click.echo(f"  … {shown}. {TITLES.get(shown, '')}")
+            continue
+        break
+    marks = {"ok": "✓", "fail": "✗", "manual": "…", "skip": "–"}
+    for c in state.get("checks") or []:
+        click.echo(f"{marks.get(c['status'], '?')} {c['num']:>2}. {c['title']}")
+        if c["detail"]:
+            click.echo(f"       {c['detail']}")
+    click.echo(state.get("summary", ""))
+
+
 def _health_lines(info: dict) -> list:
     """What the running Jarvis says about its microphone, model and voice."""
     try:

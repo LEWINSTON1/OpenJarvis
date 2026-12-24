@@ -259,6 +259,14 @@
   <!-- Безопасность -->
   <section id="page-security" class="page">
     <h2>Безопасность <button class="small" data-refresh="security">Проверить</button></h2>
+    <h3>Самопроверка: 17 обязательных тестов</h3>
+    <div class="mini-form">
+      <button id="selftestBtn">Запустить самопроверку</button>
+      <label class="autostart"><input type="checkbox" id="selftestLive"> С «живыми» действиями (откроет и закроет Таблицу символов, запустит Discord)</label>
+    </div>
+    <p class="hint" id="selftestSummary">Голос проверяется без микрофона: фразы озвучивает Fish Audio (немного расходует баланс), распознаёт ваш Whisper.</p>
+    <div id="selftestList" class="checks"></div>
+    <h3>Проверка защиты</h3>
     <div id="securityChecks" class="checks"></div>
     <h3>Запомненные разрешения «всегда»</h3>
     <div id="securityGrants"></div>

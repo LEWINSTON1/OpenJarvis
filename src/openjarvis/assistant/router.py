@@ -275,6 +275,11 @@ class CommandRouter(
         self._background(check)
 
     def _open_url(self, text: str, url: str, label: str = "") -> ActionResult:
+        # Only web pages: a link from a search result, a page or a document
+        # must not start a program (file:, ms-…:, javascript: and the like).
+        if not re.match(r"^https?://[^\s/]", url or "", re.IGNORECASE):
+            return ActionResult(False, "Открываю только веб-адреса http и https.")
+
         def go() -> ActionResult:
             self.system.open(url)
             return ActionResult(True, f"Открываю {label or url}.")

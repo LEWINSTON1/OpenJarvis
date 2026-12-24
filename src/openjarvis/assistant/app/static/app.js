@@ -624,7 +624,36 @@ loaders.voice = async () => {
     kv(info, "Остановить речь", settingsCache?.locked?.["speech.stop_hotkey"] || "ctrl+alt+s");
   } catch (e) { /* the forms above still work */ }
 };
+const ST_MARK = { ok: "✓", fail: "!", manual: "…", skip: "–" };
+const ST_CLASS = { ok: "ok", fail: "warn", manual: "info", skip: "info" };
+async function showSelftest() {
+  let st;
+  try { st = await api("/api/selftest"); } catch (e) { return; }
+  const list = $("selftestList");
+  $("selftestBtn").disabled = st.running;
+  if (st.running) {
+    $("selftestSummary").textContent = `Идёт проверка… шаг ${st.step || 1} из 17`;
+    setTimeout(showSelftest, 1500);
+  } else if (st.summary) {
+    $("selftestSummary").textContent = `${st.summary} ${st.finished ? "(" + st.finished + ")" : ""}`;
+  }
+  if (!st.checks) return;
+  list.replaceChildren();
+  st.checks.forEach((c) => {
+    const row = el("div", "check " + (ST_CLASS[c.status] || "info"));
+    row.append(el("span", "mark", ST_MARK[c.status] || "·"), el("b", "", `${c.num}. ${c.title}`));
+    if (c.detail) row.append(el("span", "detail", c.detail));
+    list.append(row);
+  });
+}
+$("selftestBtn").addEventListener("click", async () => {
+  try {
+    await post("/api/selftest", { live: $("selftestLive").checked });
+    showSelftest();
+  } catch (e) { toast(e.message); }
+});
 loaders.security = async () => {
+  showSelftest();
   loadSecurity();
   try {
     const data = settingsCache || (await api("/api/settings"));

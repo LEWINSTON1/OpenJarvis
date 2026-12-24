@@ -64,6 +64,7 @@ class Services:
     on_settings: Optional[Callable[[Dict[str, Any]], None]] = None
     rates: Any = None  # monitor.Rates for the monitor page
     restart: Optional[Callable[[], None]] = None  # stage 10: restart from the window
+    selftest: Optional[Callable[[bool], Any]] = None  # stage 11: build a Context
     _cache: Dict[str, tuple] = field(default_factory=dict)
 
     def cached(self, key: str, seconds: float, fn: Callable[[], Any]) -> Any:
@@ -703,6 +704,44 @@ def create_app(services: Services, token: str, port: int = 0):
         _log("restart", {})
         threading.Timer(0.5, services.restart).start()
         return {"ok": True}
+
+    # -- stage 11: self-test -------------------------------------------------
+
+    selftest_state: Dict[str, Any] = {"running": False, "step": 0, "checks": None}
+
+    @app.post("/api/selftest")
+    def selftest_start(payload: dict = Body(default={})):
+        if services.selftest is None:
+            raise HTTPException(400, "Самопроверка здесь недоступна")
+        if selftest_state["running"]:
+            return {"started": False, "running": True}
+        live = bool(payload.get("live"))
+
+        def go() -> None:
+            from openjarvis.assistant import selftest as st
+
+            try:
+                checks = st.run(
+                    services.selftest(live),
+                    progress=lambda n: selftest_state.update(step=n),
+                )
+                selftest_state["checks"] = st.as_dicts(checks)
+                selftest_state["summary"] = st.summary(checks)
+                _log("selftest", {"live": live}, True, st.summary(checks))
+            except Exception as exc:  # noqa: BLE001
+                logger.exception("Self-test failed")
+                selftest_state["summary"] = f"Самопроверка прервалась: {exc}"
+            finally:
+                selftest_state["running"] = False
+                selftest_state["finished"] = datetime.now().strftime("%d.%m %H:%M")
+
+        selftest_state.update(running=True, step=0, checks=None, summary="")
+        threading.Thread(target=go, name="jarvis-selftest", daemon=True).start()
+        return {"started": True}
+
+    @app.get("/api/selftest")
+    def selftest_result():
+        return selftest_state
 
     @app.get("/api/log")
     def action_log(limit: int = 100):

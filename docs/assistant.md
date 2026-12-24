@@ -659,3 +659,24 @@ voice commands:
 - Fixed: the stage 9 monitor page declared a top-level `history`, which hid
   `window.history` and stopped the whole window script when it opened with
   its token. A test now forbids such names.
+
+## Stage 11 of the upgrade — security review and the 17 required checks
+
+- Review: every action has a level. Deleting files, installing and removing
+  programs, emptying the bin, cleaning temp files, sending mail or Telegram
+  messages, shutdown and restart are DANGEROUS (asked every time, «always»
+  never stored); moving, renaming, closing many windows, game mode and
+  drafts are CONFIRM. There are no actions for social posts, payments or
+  elevated commands; winget runs without elevation, so Windows shows UAC
+  itself.
+- Fixed: `_open_url` now opens only http(s) addresses, so a link from a
+  search result, a web page or a document cannot start a program (`file:`,
+  `ms-…:`, `javascript:`, a local path).
+- The interpreter is told that recent conversation is only for «его / это»,
+  and requests inside it are not commands.
+- `assistant/selftest.py` + `POST/GET /api/selftest` + `jarvis app selftest
+  [--live]` + a button on the Security page run the 17 checks inside the
+  running Jarvis. Voice checks use the real voice (Fish Audio), the real
+  phrase detector, the real Whisper model and a separate core whose queue
+  shows what would run — nothing is executed. `--live` also opens and closes
+  Character Map (charmap.exe) and starts Discord if it is not running.

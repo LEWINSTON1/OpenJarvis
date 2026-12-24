@@ -892,6 +892,32 @@ def run(
         quit_app()
 
     srv.restart = restart_app
+
+    def selftest_context(live: bool):
+        from openjarvis.assistant.selftest import Context
+
+        session = parts["session"]
+
+        def synth(text: str) -> bytes:
+            backend = session.get_tts_backend()
+            kwargs = session.synth_kwargs_for(backend, _Quiet())
+            return session._synthesize(backend, text, kwargs).audio
+
+        ears = listener
+        hears = ears is not None and not getattr(ears, "stt_error", None)
+        return Context(
+            router=router,
+            synth=synth if session is not None else None,
+            # late-bound: the Whisper model may finish loading after start-up
+            transcribe=(lambda wav: ears.transcribe(wav)) if hears else None,
+            listener=ears,
+            autostart=autostart_enabled,
+            core=core,
+            live=live,
+            windows=getattr(router, "windows", None),
+        )
+
+    srv.selftest = selftest_context
     srv.show_window = open_win
     if native is not None:
         native.on_quit = quit_app
