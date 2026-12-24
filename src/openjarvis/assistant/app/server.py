@@ -682,6 +682,26 @@ def create_app(services: Services, token: str, port: int = 0):
             "language": getattr(speech, "language", "") if speech else "",
         }
 
+    @app.get("/api/update")
+    def update_check():
+        from openjarvis.assistant.app import updater
+
+        return updater.check()
+
+    @app.post("/api/update/apply")
+    def update_apply():
+        from openjarvis.assistant.app import updater
+
+        state = updater.check()
+        if not state.get("can_apply"):
+            raise HTTPException(400, state.get("message", "Обновление недоступно"))
+        commit = state["latest"]["commit"]
+        _log("update", {"commit": commit[:12]})
+        updater.start_apply(commit=commit)
+        if services.quit is not None:
+            threading.Timer(1.0, services.quit).start()
+        return {"ok": True, "message": "Обновляю: Jarvis закроется и запустится сам."}
+
     @app.post("/api/ai/model")
     def ai_model(payload: dict = Body(...)):
         name = str(payload.get("model", "")).strip()

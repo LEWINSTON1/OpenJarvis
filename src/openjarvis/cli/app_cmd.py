@@ -73,6 +73,26 @@ def uninstall() -> None:
     click.echo("Ярлыки и автозапуск удалены. Данные Jarvis не тронуты.")
 
 
+@app.command("update")
+@click.option("--apply", "do_apply", is_flag=True, help="Download and install it.")
+def update(do_apply: bool) -> None:
+    """Check for a new version (and install it with --apply)."""
+    from openjarvis.assistant.app import launcher, updater
+
+    state = updater.check()
+    click.echo(state.get("message", ""))
+    if not do_apply or not state.get("can_apply"):
+        return
+    running = launcher.running_instance()
+    updater.start_apply(
+        commit=state["latest"]["commit"],
+        wait_pid=int(running["pid"]) if running else 0,
+    )
+    if running is not None:
+        launcher.stop_instance()
+    click.echo("Обновление идёт в отдельном окне; Jarvis запустится сам.")
+
+
 @app.command("autostart")
 @click.argument("state", type=click.Choice(["on", "off", "status"]))
 def autostart(state: str) -> None:

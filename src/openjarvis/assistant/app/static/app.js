@@ -811,6 +811,23 @@ loaders.ai = async () => {
   kv(costs, "Поиск и новости в интернете", "бесплатно, без ключей");
   kv(costs, "Проверка скорости (Cloudflare)", "бесплатно, ~25 МБ трафика за проверку");
 };
+async function checkUpdates() {
+  const info = $("updInfo"), msg = $("updMsg"), btn = $("updApply");
+  info.replaceChildren(); btn.hidden = true; msg.textContent = "Проверяю…";
+  let u;
+  try { u = await api("/api/update"); } catch (e) { msg.textContent = e.message; return; }
+  const cur = u.current || {};
+  kv(info, "Установлено", cur.kind === "installed" ? "установщиком" : cur.kind === "git" ? "копия для разработки (git)" : "вручную");
+  kv(info, "Версия", (cur.commit || "—").slice(0, 10) + (cur.updated_at ? " · обновлено " + cur.updated_at : ""));
+  if (u.latest) kv(info, "Новейшая", u.latest.commit.slice(0, 10) + " · " + (u.latest.date || "").slice(0, 10));
+  msg.textContent = u.message || "";
+  btn.hidden = !u.can_apply;
+}
+$("updCheck").addEventListener("click", checkUpdates);
+$("updApply").addEventListener("click", async () => {
+  if (!confirm("Обновить J.A.R.V.I.S.? Он закроется, скачает новую версию и запустится сам. Ваши данные не трогаются.")) return;
+  try { const r = await post("/api/update/apply", {}); toast(r.message); } catch (e) { toast(e.message); }
+});
 $("aiModelSave").addEventListener("click", async () => {
   try {
     await post("/api/ai/model", { model: $("aiModel").value });
