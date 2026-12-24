@@ -1,15 +1,17 @@
-# Release checklist: 1.2.0
+# Release checklist: 1.3.0
 
-Checked on 2026-12-23. "Test" means an automated test on the real screens or rules (356 of 356 pass, 35 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
+Checked on 2026-12-24. "Test" means an automated test on the real screens or rules (370 of 370 pass, 36 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
 
 | Item | Result | How it was checked |
 |---|---|---|
 | First launch | pass | Browser: menu, profile, story, lesson, home |
-| Create a profile | pass | Test; browser: nickname typed through the page's keyboard field |
+| Create a profile | pass | Test; browser: tap, typing, caret, delete, Enter in the page's own field; Android emulator: screen keyboard opens, Cyrillic, caret, delete, Done |
+| Keyboard on a real phone, iPhone included | **not checked** | no phone here |
 | Nickname rules (3–16, Latin, Cyrillic, bad characters) | pass | Test |
 | All 15 avatars | pass | Test chooses each one; screens |
 | Profile saved, restored | pass | Test; browser reload |
-| Edit profile, once-a-day nickname rule | pass | Test |
+| Edit profile, once-a-day nickname rule | pass | Test; browser: renamed through the profile |
+| Achievements: never ready while the level or anything else is missing, paid once | pass | Test runs every achievement with each requirement missing; screens |
 | Home | pass | Test; screens by day and night, in four kinds of weather |
 | All menus, tabs and locks | pass | Test, both languages |
 | Buttons | pass, not exhaustive | Tests press the buttons of the main flows, not every button in every state |
@@ -28,6 +30,9 @@ Checked on 2026-12-23. "Test" means an automated test on the real screens or rul
 | Every icon named in the code exists | pass | Test |
 | Rewarded ads, purchases | **not in the game** | Foundation only: reward once per confirmed video, tested with a stand-in provider |
 | Sounds load and are used | pass | Test |
+| Music and sounds reach the speakers | pass | Measured: browser −15 to −18 dB (1.2.0: silence); Android emulator: active track with signal |
+| Audio switches, kept after a restart | pass | Browser, measured: music off −31 dB (ambience only), both off silence, same after reload; test |
+| Sound stops in the background and returns | pass | Android emulator: player paused, then started |
 | Sounds heard by a person | **not checked** | no audio device here |
 | Layout 720×1280, 720×1600, 960×1280 | pass | Test, both languages |
 | Scrolling by finger | pass | Test; browser |
@@ -44,6 +49,8 @@ Android 14, x86_64, software rendering, no hardware acceleration; the x86_64 bui
 * With the emulator's old driver (SwiftShader 4.0, OpenGL ES 3.0) the engine's 3D shader does not link: "active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)". A real phone with such a low limit could show the interface without the 3D world. None was tested, so check an old phone in the closed test.
 * The start took 1.5 to 3 minutes there. This says nothing about a real phone.
 * 1.2.0 was run again on 2026-12-23 with the ANGLE driver: menu, profile, story and Home by touch; save and backup written in the background; after a forced stop "Continue" restored the profile and money and showed the time-away window. No script or shader errors in the log. Later stages were not played there. The emulator reported its own system as not responding several times: it is that slow.
+
+* 1.3.0 was run on 2026-12-24: nickname by the screen keyboard (a small test keyboard, because this image has none; the emulated hardware keyboard was switched off, since with one the engine keeps the screen keyboard closed), story, background and return. 1.2.0 opened the keyboard there too, so the reported fault was in the browser version.
 
 ## Before pressing "Publish"
 

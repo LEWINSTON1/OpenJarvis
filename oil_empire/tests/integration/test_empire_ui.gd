@@ -428,7 +428,7 @@ func test_settings_speed_and_about() -> void:
 	main.settings_screen.about_button.pressed.emit()
 	await wait_frames(1)
 	var d := main.top_dialog() as InfoDialog
-	assert_true(d != null and d.title_label.text == "PETROLEUM EMPIRE" and d.body_label.text.contains("Version 1.2.0"), "about")
+	assert_true(d != null and d.title_label.text == "PETROLEUM EMPIRE" and d.body_label.text.contains("Version " + str(ProjectSettings.get_setting("application/config/version"))), "about")
 
 
 func test_offline_window_lists_the_business() -> void:
