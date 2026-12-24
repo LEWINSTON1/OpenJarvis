@@ -141,6 +141,8 @@ class JarvisCore:
         self.started_at = clock()
         self.model_name = ""
         self.extra_state: Dict[str, Callable[[], Any]] = {}
+        # A multi-step task in progress: {"title", "steps", "current"}.
+        self.task: Optional[Dict[str, Any]] = None
 
         self._tasks: "queue.Queue[tuple]" = queue.Queue()
         self._log: Deque[LogEntry] = deque(maxlen=300)
@@ -188,6 +190,7 @@ class JarvisCore:
         question = self._question
         data: Dict[str, Any] = {
             "status": self.status,
+            "task": self.task,
             "ears": self.ears_state(),
             "voice": self.voice_enabled,
             "listening": self.listening_enabled,
@@ -384,9 +387,39 @@ class JarvisCore:
 
     # -- turns ---------------------------------------------------------------------
 
+    def progress(self, title: str, steps: List[str], current: int) -> None:
+        """Called by multi-step tasks; the window shows the steps."""
+        if current >= len(steps):
+            self.task = {
+                "title": title,
+                "steps": steps,
+                "current": current,
+                "done": True,
+            }
+            self.status = "thinking"
+            return
+        self.task = {"title": title, "steps": steps, "current": current, "done": False}
+        self.status = "executing"
+
+    def recent_context(self, turns: int = 2) -> str:
+        """The last exchanges, for the command interpreter."""
+        lines = []
+        for m in self._history[-turns * 2 :]:
+            who = (
+                "Пользователь"
+                if str(getattr(m.role, "value", m.role)) == "user"
+                else "Джарвис"
+            )
+            lines.append(f"{who}: {m.content[:200]}")
+        last = getattr(self.router, "_last_app", None)
+        if last:
+            lines.append(f"Последняя программа, о которой шла речь: {last}")
+        return "\n".join(lines)
+
     def _turn(self, text: str, source: str) -> None:
         self.log("user", text, source)
         self.status = "thinking"
+        self.task = None
         reply: Optional[str] = None
         try:
             from openjarvis.assistant.pipeline import handle_utterance

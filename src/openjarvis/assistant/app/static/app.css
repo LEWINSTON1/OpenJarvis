@@ -85,7 +85,7 @@ h3 { color: var(--dim); font-weight: 500; margin: 22px 0 10px; }
 .r3 { inset: 42px; border-width: 3px; }
 .glow { position: absolute; inset: 56px; border-radius: 50%; background: radial-gradient(#e8fbff, var(--cyan) 45%, transparent 72%); box-shadow: 0 0 40px var(--cyan); }
 .reactor.listening .glow { animation: pulse 1.4s ease-in-out infinite; }
-.reactor.thinking .r2 { animation-duration: 1.6s; }
+.reactor.thinking .r2, .reactor.executing .r2 { animation-duration: 1.6s; }
 .reactor.speaking .glow { animation: pulse .5s ease-in-out infinite; }
 .reactor.speaking .r1 { animation-duration: 6s; }
 .reactor.off { filter: grayscale(1) brightness(.6); }
@@ -206,6 +206,14 @@ h3 { color: var(--dim); font-weight: 500; margin: 22px 0 10px; }
 .hchip.ok i { background: #4fd18b; box-shadow: 0 0 6px #4fd18b; }
 .hchip.bad { border-color: #b9892f; }
 .hchip.bad i { background: #f0b54a; }
-.hchip.wait i { background: var(--cyan); animation: pulse 1.2s infinite; }
-@keyframes pulse { 50% { opacity: .3; } }
+.hchip.wait i { background: var(--cyan); animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
 .autostart { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+
+/* multi-step task */
+.task { margin: 10px 0 4px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); max-width: 460px; }
+.task b { color: var(--cyan); font-size: 14px; }
+.task ol { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--dim); }
+.task li.done { color: #4fd18b; }
+.task li.done::marker { content: "✓ "; }
+.task li.now { color: var(--text, #e6f6ff); animation: blink 1.2s infinite; }

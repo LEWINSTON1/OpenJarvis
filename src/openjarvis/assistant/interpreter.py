@@ -137,6 +137,9 @@ Windows. Отвечай только командами, по одной на с
 удали программу <название>
 открой настройки <звука|bluetooth|wi-fi|экрана|обновлений|приложений>
 открой диспетчер задач
+подготовь компьютер к игре
+верни программы
+проверь состояние компьютера
 яркость <число от 0 до 100>
 сделай ярче
 сделай темнее
@@ -221,6 +224,9 @@ Windows. Отвечай только командами, по одной на с
 комп пишет что диск забит -> проверь место на диске
 закинь отчет в документы -> перемести файл отчет в документы
 верни файл обратно -> отмени
+сейчас буду катать в доту, разгрузи комп -> подготовь компьютер к игре
+почему всё так тормозит -> проверь состояние компьютера
+я наигрался, открой всё как было -> верни программы
 поставь чего-нибудь моего -> включи что-нибудь из любимого
 сколько сейчас времени -> который час
 не дай мне забыть завтра в 10 позвонить в банк -> напомни завтра в 10 позвонить в банк
@@ -253,6 +259,9 @@ class CommandInterpreter:
 
     def __init__(self, generate: Generate) -> None:
         self._generate = generate
+        # Recent conversation, so «а теперь его закрой» or «и туда же
+        # громче» can be resolved; set by the app.
+        self.context: Optional[Callable[[], str]] = None
 
     def interpret_all(self, text: str, *, force: bool = False) -> List[str]:
         """Return the canonical commands for *text* (possibly none).
@@ -262,8 +271,19 @@ class CommandInterpreter:
         """
         if not force and not looks_like_action(text):
             return []
+        user = text.strip()
+        if self.context is not None:
+            try:
+                recent = self.context()
+            except Exception:  # noqa: BLE001
+                recent = ""
+            if recent:
+                user = (
+                    "Недавний разговор (только чтобы понять «его», «это», «туда»):\n"
+                    f"{recent}\n\nФраза: {user}"
+                )
         try:
-            reply = self._generate(SYSTEM_PROMPT, text.strip())
+            reply = self._generate(SYSTEM_PROMPT, user)
         except Exception:
             logger.debug("Command interpretation failed", exc_info=True)
             return []

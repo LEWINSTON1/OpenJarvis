@@ -89,6 +89,7 @@ def env(tmp_path: Path, answers=None, front: int = 1, running=()):
     e.router.windows = WindowControl(api=api, lister=api.list_windows)
     e.router.winget = FakeWinget({"7-zip": Package("7-Zip", "7zip.7zip", "26.06")})
     e.router._background = lambda fn: fn()
+    e.router._verify_started = lambda record: None  # tested in stage 7
     said: List[str] = []
     e.router.announce = said.append
     e.api, e.said = api, said

@@ -69,7 +69,21 @@ const STATUS = {
   listening: ["Слушаю", "Говорите, сэр."],
   thinking: ["Думаю", "Секунду…"],
   speaking: ["Говорю", "Скажите «стоп» или нажмите кнопку, чтобы остановить."],
+  executing: ["Выполняю", "Многошаговая задача — шаги ниже."],
 };
+
+function renderTask(t) {
+  const box = $("task");
+  box.hidden = !t;
+  if (!t) return;
+  $("taskTitle").textContent = t.title + (t.done ? " — готово" : "");
+  const list = $("taskSteps");
+  list.replaceChildren();
+  t.steps.forEach((step, i) => {
+    const cls = i < t.current || t.done ? "done" : i === t.current ? "now" : "";
+    list.append(el("li", cls, step));
+  });
+}
 const WHO = { user: "Вы", jarvis: "Джарвис", notice: "Напоминание", system: "" };
 let lastId = 0;
 let online = false;
@@ -107,6 +121,7 @@ async function poll() {
       title = "Слушаю"; hint = "Можно следующую команду без «Джарвис». «Отбой» — закончить.";
     }
     if (s.mic && s.mic.error) hint = s.mic.error + " Переподключаюсь…";
+    renderTask(s.task);
     $("statusText").textContent = title;
     $("statusHint").textContent = s.listening ? hint : "Слушание выключено. Пишите команды ниже.";
     $("micBtn").classList.toggle("on", s.ears !== "wake");

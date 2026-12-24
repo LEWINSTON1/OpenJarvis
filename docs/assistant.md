@@ -559,3 +559,26 @@ voice commands:
   deleted;
 - «открой / включи bluetooth» opens the Bluetooth page (switching the radio
   itself is left to that page).
+
+## Stage 7 of the upgrade — the brain: multi-step tasks, context, checks
+
+- `assistant/monitor.py`: real measurements — CPU, memory, NVIDIA GPU (load,
+  video memory, temperature, power through NVML), battery, uptime, programs
+  grouped by name. The CPU temperature is reported only when Windows exposes
+  it (on most laptops it does not, and Jarvis says so).
+- `assistant/brain.py`: tasks are fixed sequences of real steps, shown in the
+  window while they run (`core.task`, status «Выполняю»):
+  - «подготовь компьютер к игре» / «игровой режим»: measures, finds what is
+    safe to close (browsers, Teams/Zoom/Skype/Slack/WhatsApp, OneDrive, big
+    windowed programs; never Steam, Discord, music, OBS, the game or
+    Jarvis), offers to unload Jarvis's model from video memory, asks once,
+    closes politely, measures again and reports what really changed;
+    warnings about the charger, GPU heat and low disk space;
+  - «верни программы» (or «отмени») opens again what was closed;
+  - «проверь состояние компьютера», «что грузит процессор», «почему
+    тормозит компьютер»: the numbers, problems and what to do.
+- Result checks: after «открой …» Jarvis watches for the program's process
+  for 15 s and says so if it never started.
+- Context: the command interpreter sees the last two exchanges and the
+  program last talked about, so free phrasings like «а теперь вырубай эту
+  штуку» resolve; «закрой его» already worked by rule.

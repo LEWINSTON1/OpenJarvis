@@ -16,6 +16,7 @@ from typing import Callable, Dict, List, Optional
 from openjarvis.assistant import intents as it
 from openjarvis.assistant.actions import ActionExecutor, ActionResult, ConfirmFn, Level
 from openjarvis.assistant.apps import AppRecord, AppRegistry
+from openjarvis.assistant.brain import BrainCommands
 from openjarvis.assistant.comms_commands import CommsCommands
 from openjarvis.assistant.db import AssistantDB, utc_now
 from openjarvis.assistant.media import YANDEX_MUSIC_HINT, MediaSessions
@@ -99,7 +100,12 @@ def _installed_as_other(asked: str, name: str) -> bool:
 
 
 class CommandRouter(
-    PersonalCommands, CommsCommands, MusicCommands, WindowCommands, SystemCommands
+    PersonalCommands,
+    CommsCommands,
+    MusicCommands,
+    WindowCommands,
+    SystemCommands,
+    BrainCommands,
 ):
     def __init__(
         self,
@@ -145,6 +151,7 @@ class CommandRouter(
         self._music_init()
         self._win_init(windows, winget)  # type: ignore[arg-type]
         self._sys_init()
+        self._brain_init()
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,
@@ -205,6 +212,7 @@ class CommandRouter(
         def go() -> ActionResult:
             self.system.launch(record)
             self._last_app = record.name
+            self._verify_started(record)
             verb = "Запускаю" if record.kind == "game" else "Открываю"
             note = ""
             if asked and _installed_as_other(asked, record.name):
@@ -221,6 +229,38 @@ class CommandRouter(
             {"app": record.name, "target": record.target},
             go,
         )
+
+    launch_check_seconds = 15.0
+
+    def _verify_started(self, record: AppRecord) -> None:
+        """Check that the program really started; say so if it did not.
+        Only for programs whose process we can recognise."""
+        if self.announce is None or record.kind != "app" or not record.exe:
+            return
+        if self.system.processes.find(record):
+            return  # it was already running
+
+        def check() -> None:
+            import time
+
+            wait = self.launch_check_seconds
+            deadline = time.monotonic() + wait
+            while time.monotonic() < deadline:
+                time.sleep(min(1.0, wait))
+                if self.system.processes.find(record):
+                    return
+            self.db.log_action(
+                source="background", utterance="", action="launch_check",
+                params={"app": record.name}, level="safe", decision="allowed",
+                success=False, result="not started",
+            )  # fmt: skip
+            if self.announce:
+                self.announce(
+                    f"{record.name} так и не запустился. Попробуйте ещё раз или "
+                    f"скажите «перезапусти {record.name}»."
+                )
+
+        self._background(check)
 
     def _open_url(self, text: str, url: str, label: str = "") -> ActionResult:
         def go() -> ActionResult:

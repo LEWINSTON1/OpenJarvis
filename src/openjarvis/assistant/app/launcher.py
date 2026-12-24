@@ -468,6 +468,11 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
     )
     # A finished install or uninstall (they run in the background).
     router.announce = lambda text: core.announce(text, title="J.A.R.V.I.S.")
+    # Multi-step tasks show their steps in the window; the interpreter sees
+    # the last exchanges («закрой его», «а теперь громче»).
+    router.progress = core.progress
+    if core.interpreter is not None:
+        core.interpreter.context = core.recent_context
 
     reminders = getattr(config, "reminders", None)
     settings = ActivitySettings()
