@@ -205,6 +205,8 @@ func view() -> Dictionary:
 	for k in ["z", "zoom"]:
 		if v.has(k):
 			out[k] = v[k]
+	if v.has("z"):  # on a wide tablet the motorway must stay in the picture
+		out["size"] *= clampf(size.x / maxf(size.y, 1.0) / 0.55, 1.0, 1.5)
 	return out
 
 

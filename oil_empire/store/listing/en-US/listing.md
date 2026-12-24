@@ -8,8 +8,8 @@
 
 You have just bought a run-down garage with one old pump. Mark, who ran it for 20 years, stays to help. What happens next is up to you.
 
-BUILD YOUR STATION
-Upgrade the pump, the tank and the canopy and watch the place grow. Add a cafe, a shop, a car wash, a service centre, a truck park, a hotel and chargers for electric cars. Everything you buy appears in the 3D world.
+EMPTY LAND BESIDE THE MOTORWAY
+Upgrade the pump, the tank and the canopy. Buy plots and choose what to build where: a cafe, a shop, a car wash, a restaurant, a hotel, a warehouse, a tank farm and more, 14 enterprises in all. Everything you buy appears in the 3D world, and drivers leave the motorway to visit you.
 
 SET YOUR PRICES
 Watch what the rivals charge and decide what a litre costs. Cheaper brings a queue, dearer brings a margin. In the cafe you price every coffee and sandwich.

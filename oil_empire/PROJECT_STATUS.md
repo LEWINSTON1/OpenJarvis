@@ -1,6 +1,18 @@
-# Project status: Petroleum Empire 2.0.0 (2026-12-24)
+# Project status: Petroleum Empire 2.1.0 (2026-12-24)
 
 Release candidate. Built, **not published**. Branch `claude/modest-ritchie-jecg2l`; 1.1.0 is commit `e2bbed6`, 1.0.0 is `6161450`.
+
+## Done in 2.1.0
+New main map: motorway, land, building on plots (`CHANGELOG.md`).
+
+| Area | Files |
+|---|---|
+| Rules, data | `scripts/empire/land.gd`, `sites.gd`, `cafe.gd`; `data/empire/land.json`, `sites.json`, `levels.json`; save format 7 (`scripts/systems/save_codec.gd`) |
+| World | `scripts/ui/world/highway.gd`, `service_lot.gd`, `service_kit.gd`, `world_hub.gd`, `world_window.gd`, `garage_lot.gd`, `kit.gd` |
+| Screens | `scripts/ui/empire/plot_box.gd`, `service_box.gd`, `scripts/ui/screens/game_screen.gd` |
+| Tests | `tests/unit/test_land.gd`, end of `tests/integration/test_world.gd`; pictures: `tools/screenshot_empire.gd --part=map1..map3` |
+
+Decisions: fixed plots instead of a free grid (easy on a phone, nothing can overlap); moving is free, so a hasty choice never blocks a large building; stations, oil fields, refinery and depot stay where they were along the road. The owner's reference picture did not arrive; the map follows the text. Restore point: local tag `v2.0.0-backup` (commit `1688eba`).
 
 ## Done in 2.0.0
 Corporation, strategies, investments, events with options, station managers, technology tree, offers, streak, season, chain profit, living service area, sounds (`CHANGELOG.md`).
@@ -43,7 +55,7 @@ Architecture: `ARCHITECTURE.md`. Balance: `ECONOMY_BALANCE.md`.
 ## Open
 1. Owner: real-phone test (speed, sound, touch), upload key, Play Console (`store/PUBLISHING.md`).
 2. Real ads and purchases: need the owner's AdMob and Play Console accounts; foundation ready, not shown in the game.
-3. Late game (foreign countries, big rivals) is covered by tests, not by a full playthrough; the bot has played 8.5 h of 1.1 and 7 h of 2.0.
+3. Late game (foreign countries, big rivals) is covered by tests, not by a full playthrough; the bot has played 8.5 h of 1.1 and 7 h each of 2.0 and 2.1.
 4. City enterprises have no 3D scenes of their own.
 5. iPhone: nothing Android-only in the game code; no iOS preset or build (needs a Mac and an Apple account).
 

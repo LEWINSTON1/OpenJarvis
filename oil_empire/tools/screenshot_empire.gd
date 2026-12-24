@@ -44,6 +44,10 @@ func _ready() -> void:
 		await _pages()
 	if part in ["0", "7"]:
 		await _v2()
+	if OS.get_cmdline_user_args().has("--low"):
+		Settings.set_value("graphics_high", false)
+	if OS.get_cmdline_user_args().has("--en"):
+		TranslationServer.set_locale("en")
 	if part in ["map1", "map2", "map3"]:
 		await _map_story(int(part.trim_prefix("map")))
 	if part.begins_with("store"):
@@ -378,13 +382,19 @@ func _map_story(act: int) -> void:
 	await _settle(300)
 	_close_all()
 	await _settle(150)
+	_close_all()
+	await _settle(12)
 	await _shot("m%d0_home_ru" % act)
 	home.world_view.zoom_by(0.55)
 	await _settle(60)
+	_close_all()
+	await _settle(12)
 	await _shot("m%d1_close_ru" % act)
 	home.world_view.reset_camera()
 	home.world_view._pan_target = -34.0
 	await _settle(60)
+	_close_all()
+	await _settle(12)
 	await _shot("m%d2_west_ru" % act)
 	home.world_view.reset_camera()
 	for w in [["night", 0.82], ["evening", 0.54]] if act == 3 else [["rain", -1.0]]:
@@ -398,6 +408,8 @@ func _map_story(act: int) -> void:
 		for i in 60:
 			main.world.sky.tick(0.2, false)
 		await _settle(40)
+		_close_all()
+		await _settle(12)
 		await _shot("m%d3_%s_ru" % [act, w[0]])
 
 
@@ -500,4 +512,5 @@ func _settle(frames: int) -> void:
 func _shot(shot: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(shot + ".png"))
-	print("saved ", shot)
+	print("saved ", shot, " draw calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			" triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " actors ", main.world.actors.size() if main.world else 0)

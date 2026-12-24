@@ -8,15 +8,15 @@ Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: 
 |---|---|---|---|---|
 | ![](store/graphics/en/1_home.png) | ![](store/graphics/en/2_upgrades.png) | ![](store/graphics/en/6_profile.png) | ![](store/graphics/en/3_refinery.png) | ![](store/graphics/en/8_finance.png) |
 
-## Current status: v2.0.0
+## Current status: v2.1.0
 
-Release candidate; not on Google Play. State, open work and next step: `PROJECT_STATUS.md`. Checked items with results: `docs/RELEASE_CHECKLIST.md`. How to publish: `store/PUBLISHING.md`. New in 2.0: `CHANGELOG.md`.
+Release candidate; not on Google Play. State, open work and next step: `PROJECT_STATUS.md`. Checked items with results: `docs/RELEASE_CHECKLIST.md`. How to publish: `store/PUBLISHING.md`. New in 2.1 (the main map: a motorway, 16 plots of land and 14 enterprises to place on them) and 2.0: `CHANGELOG.md`.
 
 New in 1.0 (rules in `scripts/empire/`, numbers in `data/empire/`): the story with Mark, player levels with locks and rewards, a skill tree, staff, the cafe and six more objects by the garage, a world map with ten cities, day and night and weather with real effects, events with decisions, rival companies that grow by themselves, buying companies (cash, loan, shares, talks), reputation and brand, weekly tasks and long-term goals. Details: `CHANGELOG.md`, `docs/PLAN_1.0.md`.
 
-| Story | Service area | World map | Skills | Buying a company |
+| Story | Your land | World map | Skills | Buying a company |
 |---|---|---|---|---|
-| ![](docs/screenshots/30_intro_ru.png) | ![](docs/screenshots/62_home_all_objects_ru.png) | ![](docs/screenshots/50_map_ru.png) | ![](docs/screenshots/42_company_skills_ru.png) | ![](docs/screenshots/46_deal_ru.png) |
+| ![](docs/screenshots/30_intro_ru.png) | ![](docs/screenshots/m30_home_ru.png) | ![](docs/screenshots/50_map_ru.png) | ![](docs/screenshots/42_company_skills_ru.png) | ![](docs/screenshots/46_deal_ru.png) |
 
 ### Earlier versions
 

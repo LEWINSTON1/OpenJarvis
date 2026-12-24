@@ -2,6 +2,22 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [2.1.0] — 2026-12-24 — The land beside the motorway
+
+### Added
+- **A new main map.** A six-lane motorway with a central barrier, crash rails, lamps, sign gantries, billboards, slip roads and a bridge runs behind the garage. Cars, vans, lorries, tankers and coaches keep their lanes and speeds. Customers really leave the motorway, refuel and drive back onto it.
+- **Land.** 16 plots in four rows south of the garage. Each has a size, a price, a level and a neighbour that must be yours first. A plot is wild, then on sale, then a building site, then an enterprise with its drive, lamps, parking and hedge.
+- **Building by touch.** Tap a plot: what fits, prices, expected income, required levels; the chosen building stands there see-through until you confirm. Standing enterprises can move to another free plot for free.
+- **Seven enterprises:** rest zone, warehouse, head office, restaurant, dispatch centre, tank farm, shipping terminal. The restaurant and terminal earn from customers; the rest zone, warehouse, head office, dispatch centre and tank farm help the whole company while staffed (`data/empire/sites.json`).
+- The garage starts old and patched, is renovated after 9 upgrades and modern after 24; larger canopy at pump level 12, more tanks at tank levels 8 and 16.
+- Free camera on Home: drag in any direction, pinch or wheel to zoom, a button for the wide view and back. The place is remembered. While a plot's menu is open the camera keeps the plot in sight.
+- Drivers may go on to the cafe, shop or restaurant after refuelling. Vehicles keep their distance.
+
+### Changed
+- An up-swipe on the picture moves the map; near the lower edge it still opens the drawer.
+- A new enterprise costs its price plus the land when no free plot fits.
+- Saves move to format 7. Older saves keep everything and get the land under their buildings for free.
+
 ## [2.0.0] — 2026-12-24 — The living oil empire
 
 ### Added

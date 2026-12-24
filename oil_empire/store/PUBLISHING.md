@@ -21,7 +21,7 @@ tools/build_android.sh aab build/petroleum-empire.aab
 jarsigner -verify build/petroleum-empire.aab
 ```
 
-Or sign the unsigned bundle: `jarsigner -keystore ~/petroleum-upload.jks petroleum-empire-2.0.0-unsigned.aab upload`
+Or sign the unsigned bundle: `jarsigner -keystore ~/petroleum-upload.jks petroleum-empire-2.1.0-unsigned.aab upload`
 
 ## 3. Play Console
 
@@ -50,6 +50,7 @@ No internet permission.
 | 1.2.0 | 10200 | new look |
 | 1.3.0 | 10300 | sound, keyboard, achievements; candidate for the first public release |
 | 2.0.0 | 20000 | the living oil empire: corporation, decisions, events, living world |
+| 2.1.0 | 20100 | the new main map: motorway, land, buildings on plots |
 
 Raise `version/code` and `version/name` in both Android presets and `config/version` in `project.godot` for each upload.
 

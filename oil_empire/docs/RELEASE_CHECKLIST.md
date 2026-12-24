@@ -1,6 +1,6 @@
-# Release checklist: 2.0.0
+# Release checklist: 2.1.0
 
-Checked on 2026-12-24. "Test" means an automated test on the real screens or rules (393 of 393 pass, 38 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
+Checked on 2026-12-24. "Test" means an automated test on the real screens or rules (408 of 408 pass, 39 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
 
 | Item | Result | How it was checked |
 |---|---|---|
@@ -17,13 +17,21 @@ Checked on 2026-12-24. "Test" means an automated test on the real screens or rul
 | Buttons | pass, not exhaustive | Tests press the buttons of the main flows, not every button in every state |
 | Upgrade cards and statuses | pass | Test |
 | Levels and XP | pass | Test: every level pays once |
-| Economy | pass | Test: shown profit equals earned profit; bot: 7 h, stage 3 at 0:55, stage 6 at 6:01, longest wait between purchases 20 min |
+| Economy | pass | Test: shown profit equals earned profit; bot: 7 h, stage 3 at 0:55, stage 6 at 6:02, longest wait between purchases 20 min |
 | Unlocks and announcements | pass | Test |
 | Rewards, daily gift, boosts | pass | Test: paid once |
 | Story and stage journeys | pass | Test; screens |
 | Cafe, service area, stations, industry, logistics, cities | pass | Test |
 | Late game: foreign countries, big rivals | partly | Rules tested; no full playthrough |
 | 2.0: corporation, strategies, investments, events, station managers, offers, streak, season, technology tree | pass | Test on the shipped data; screens in Russian |
+| 2.1: start with the old garage, one pump, empty land beside the motorway | pass | Test (no land, no buildings); screens |
+| 2.1: buying land: level, neighbour, money, paid once | pass | Test |
+| 2.1: tap a plot, preview, build the cafe; shop and wash on chosen plots; customers come | pass | Test on the real screen; screens |
+| 2.1: plots, lanes and routes do not overlap; one enterprise per plot; all 14 fit | pass | Test |
+| 2.1: placement saved; 1.3.0 and 2.0 saves keep money, level, enterprises and get their land | pass | Test |
+| 2.1: garage, canopy and tanks change with upgrades | pass | Screens of three stages |
+| 2.1: pan, zoom, remembered camera | pass | Test; two-finger pinch **not checked** on a real screen |
+| 2.1: cost of the picture | measured | 290 to 550 draw calls, 0.2 to 0.37 M triangles with shadows; half the triangles in the economical graphics setting; frame rate on a phone **not checked** |
 | 2.0: vehicles use the wash and other sites, hired people on site | pass | Screens; tests of the visit rate |
 | Time away | pass | Test: limits, clock changes, no double credit |
 | Saves: backup, damage, migration from old versions | pass | Test |

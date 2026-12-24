@@ -211,3 +211,6 @@ Bot, 7 h of active play. It ignores strategies, station managers, daily offers a
 | Profit/min at 7:00 | $75K | $88K |
 
 The slow stretch before stage 3 is half an hour shorter; the end of the seven hours is unchanged. The longest wait between purchases is still about 20 minutes (at 2:48).
+
+### 2.1.0
+Land: $600 to $320,000 a plot (`data/empire/land.json`). The cost of an enterprise in every comparison ("Where to invest", Mark's advice) includes the land it still needs. Bot, 7 h: stage 3 at 0:55, stage 4 at 3:09, stage 5 at 4:11, stage 6 at 6:02, $89K a minute at 7:00, longest wait 20 minutes. The pace is the one of 2.0.0: the price of land and the effects of the new enterprises balance out.

@@ -57,7 +57,8 @@
 
 ## Version 1.2.0 ✅ (2026-12-23): see `CHANGELOG.md`
 
-## Version 1.3.0 ✅, 2.0.0 ✅ (2026-12-24): see `CHANGELOG.md`
+## Version 1.3.0 ✅, 2.0.0 ✅, 2.1.0 ✅ (2026-12-24): see `CHANGELOG.md`
+Open after 2.1: no free turning of buildings; own stations, oil fields and the refinery are not on the plots; vehicles crossing at the avenue may touch for a moment.
 Open after 2.0: the wait of about 20 minutes near 2:50; 3D scenes for city enterprises; events of the time away use the safest answer.
 
 ## Known limitations (1.0.0)

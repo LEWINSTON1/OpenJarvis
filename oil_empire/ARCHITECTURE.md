@@ -125,6 +125,11 @@ Presentation only: it reads `GameManager.state` and listens to its signals, neve
 
 `ServiceLot` plans visits from `Sites.flow` (`visit_interval`), so the traffic at a site is a sample of its real customers; `STAFF_AT` places hired roles. Sounds of a place play only while its view is active.
 
+### The land (2.1)
+`Land` (rules) keeps `state.land = {owned: [plot], on: {building: plot}}`; `data/empire/land.json` holds the plots. Positions come only from that file: `ServiceLot.center(plot)`, `plot_size`, `lane_z`. A new enterprise needs an entry in `sites.json` (with `plot` size and either customers or `mods`), a feature in `levels.json`, a row in `ServiceLot.KINDS` (spots, people, sound), a model in `ServiceKit.site`, an icon and strings; nothing else changes. `Highway` owns the motorway: `build` (static), `way_in` / `way_out` (routes of customers) and `tick` (passing traffic, only around `hub.focus_x`). `WorldHub._keep_distance` holds back a vehicle with another one close ahead.
+
+`WorldWindow` views with `z` and `zoom` pan freely and zoom; `focus_on` keeps a plot in the uncovered part of the screen.
+
 ## Decisions (2.0)
 
 `Corporation`, `Offers`, `Season`, `StationManagers`, `Investments` are static rule classes over `(state, cfg)`. A strategy, an offer or a technology changes the game only through `Bonuses.collect`. `Investments.options` recomputes profit with the purchase made, so its figures cannot drift from the simulation; each row carries the `GameManager` action that buys it.
