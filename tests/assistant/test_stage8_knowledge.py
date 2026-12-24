@@ -221,6 +221,24 @@ def test_read_formats(files: Path) -> None:
         docs.read_document(files / "фото.jpg")
 
 
+def test_html_to_text_whole_page_in_a_form_or_header() -> None:
+    body = "<p>Видеокарта RTX 5070, 12 ГБ памяти, тесты в играх.</p>" * 20
+    for wrap in ("form", "header"):
+        page = f"<html><body><{wrap}><nav>Меню</nav>{body}</{wrap}></body></html>"
+        text = docs.html_to_text(page)
+        assert "12 ГБ памяти" in text and "Меню" not in text, wrap
+
+
+def test_html_to_text_picks_the_biggest_article_and_divs() -> None:
+    page = (
+        "<article><p>Карточка.</p></article>"
+        "<article>" + "<p>Главная статья, много текста.</p>" * 30 + "</article>"
+    )
+    assert docs.html_to_text(page).startswith("Главная статья")
+    divs = "<div><div>Характеристика: " + "значение " * 80 + "</div></div>"
+    assert "Характеристика" in docs.html_to_text(divs)
+
+
 def test_html_to_text_drops_menus() -> None:
     text = docs.html_to_text(
         "<html><nav>Меню</nav><script>evil()</script><article><h1>Заголовок</h1>"

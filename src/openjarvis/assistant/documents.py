@@ -168,19 +168,31 @@ def html_to_text(html: str) -> str:
         doc = lxml.html.fromstring(html)
     except Exception:  # noqa: BLE001
         return ""
-    for bad in doc.xpath(
-        "//script|//style|//noscript|//nav|//footer|//header|//aside|//form|//svg"
-    ):
+    for bad in doc.xpath("//script|//style|//noscript|//svg|//template"):
         bad.drop_tree()
-    root = (doc.xpath("//article") or doc.xpath("//main") or [doc])[0]
+
+    def size(el) -> int:
+        return len(" ".join(el.text_content().split()))
+
+    total = size(doc) or 1
+    # Menus and footers go, unless a site wraps the whole page in one.
+    for bad in doc.xpath("//nav|//footer|//header|//aside"):
+        if bad.getparent() is not None and size(bad) < total * 0.4:
+            bad.drop_tree()
+    candidates = doc.xpath("//article|//main|//*[@role='main']")
+    best = max(candidates, key=size) if candidates else None
+    root = best if best is not None and size(best) >= 500 else doc
     blocks = []
-    for el in root.iter("h1", "h2", "h3", "p", "li", "td", "pre", "blockquote"):
+    for el in root.iter("h1", "h2", "h3", "h4", "p", "li", "td", "th", "dd", "dt",
+                        "pre", "blockquote"):  # fmt: skip
         t = " ".join(el.text_content().split())
         if len(t) > 1:
             blocks.append(t)
-    if not blocks:
-        blocks = [" ".join(root.text_content().split())]
-    # Drop repeated menu lines.
+    if sum(len(b) for b in blocks) < 500:
+        # Text laid out in plain <div>s: take the lines as they are.
+        lines = (" ".join(x.split()) for x in root.itertext())
+        blocks = [x for x in lines if len(x) > 1]
+    # Drop repeated lines (menus, cards).
     seen, out = set(), []
     for b in blocks:
         if b not in seen:
