@@ -1,0 +1,334 @@
+"""Stage 8: documents — read PDF, Word, Excel and text files; search inside
+them; create new ones.
+
+Only on request: a document is read when the user names it («перескажи
+документ отчёт»), and the search inside files looks only through the usual
+personal folders, with size and time limits. Nothing is read in the
+background and nothing leaves the computer (summaries use the local model).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import time
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable, List, Optional
+
+logger = logging.getLogger(__name__)
+
+TEXT_EXT = {".txt", ".md", ".csv", ".log", ".json", ".ini", ".xml", ".rtf"}
+HTML_EXT = {".html", ".htm"}
+DOC_EXT = {".docx", ".pdf", ".xlsx", ".xlsm", ".pptx"} | TEXT_EXT | HTML_EXT
+MAX_BYTES = 30 << 20  # bigger files are not opened
+MAX_CHARS = 300_000
+PDF_PAGES = 80
+SHEET_ROWS = 400
+
+
+class UnsupportedDocument(Exception):
+    pass
+
+
+def read_document(path: Path, limit: int = MAX_CHARS) -> str:
+    """The text of *path*; ``UnsupportedDocument`` when it is not one we read."""
+    ext = path.suffix.lower()
+    if ext not in DOC_EXT:
+        raise UnsupportedDocument(f"«{path.suffix or path.name}» я не читаю")
+    if path.stat().st_size > MAX_BYTES:
+        raise UnsupportedDocument("файл больше 30 МБ")
+    if ext == ".docx":
+        text = _docx(path)
+    elif ext == ".pdf":
+        text = _pdf(path)
+    elif ext in (".xlsx", ".xlsm"):
+        text = _xlsx(path)
+    elif ext == ".pptx":
+        text = _pptx(path)
+    elif ext in HTML_EXT:
+        text = html_to_text(_decode(path.read_bytes()))
+    else:
+        text = _decode(path.read_bytes())
+        if ext == ".rtf":
+            text = _rtf(text)
+    return _tidy(text)[:limit]
+
+
+def _decode(data: bytes) -> str:
+    for enc in ("utf-8-sig", "cp1251"):
+        try:
+            return data.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("utf-8", "replace")
+
+
+def _tidy(text: str) -> str:
+    text = text.replace("\r", "")
+    text = re.sub(r"[ \t\u00a0]+", " ", text)
+    text = re.sub(r"\n\s*\n+", "\n\n", text)
+    return text.strip()
+
+
+def _docx(path: Path) -> str:
+    try:
+        import docx
+    except ImportError as exc:
+        raise UnsupportedDocument("нет библиотеки python-docx") from exc
+    d = docx.Document(str(path))
+    parts = [p.text for p in d.paragraphs if p.text.strip()]
+    for table in d.tables:
+        for row in table.rows:
+            cells = [c.text.strip() for c in row.cells]
+            if any(cells):
+                parts.append(" | ".join(cells))
+    return "\n".join(parts)
+
+
+def _pdf(path: Path) -> str:
+    try:
+        from pypdf import PdfReader
+    except ImportError as exc:
+        raise UnsupportedDocument("нет библиотеки pypdf") from exc
+    reader = PdfReader(str(path))
+    if reader.is_encrypted:
+        try:
+            reader.decrypt("")
+        except Exception as exc:  # noqa: BLE001
+            raise UnsupportedDocument("PDF защищён паролем") from exc
+    pages = []
+    for page in reader.pages[:PDF_PAGES]:
+        try:
+            pages.append(page.extract_text() or "")
+        except Exception:  # noqa: BLE001
+            continue
+    text = "\n\n".join(pages)
+    if not text.strip():
+        raise UnsupportedDocument("в этом PDF нет текста — похоже, это скан (картинки)")
+    return text
+
+
+def _xlsx(path: Path) -> str:
+    try:
+        import openpyxl
+    except ImportError as exc:
+        raise UnsupportedDocument("нет библиотеки openpyxl") from exc
+    wb = openpyxl.load_workbook(str(path), read_only=True, data_only=True)
+    parts = []
+    try:
+        for ws in wb.worksheets:
+            parts.append(f"Лист «{ws.title}»:")
+            for i, row in enumerate(ws.iter_rows(values_only=True)):
+                if i >= SHEET_ROWS:
+                    parts.append("…")
+                    break
+                cells = ["" if v is None else str(v) for v in row]
+                if any(cells):
+                    parts.append(" | ".join(cells).rstrip(" |"))
+    finally:
+        wb.close()
+    return "\n".join(parts)
+
+
+def _pptx(path: Path) -> str:
+    # The slides are XML inside the zip; no extra library needed.
+    parts = []
+    with zipfile.ZipFile(path) as z:
+        names = sorted(
+            (n for n in z.namelist() if re.match(r"ppt/slides/slide\d+\.xml$", n)),
+            key=lambda n: int(re.findall(r"\d+", n)[-1]),
+        )
+        for i, name in enumerate(names, 1):
+            xml = z.read(name).decode("utf-8", "replace")
+            words = re.findall(r"<a:t>([^<]*)</a:t>", xml)
+            if words:
+                parts.append(f"Слайд {i}: " + " ".join(words))
+    return "\n".join(parts)
+
+
+def _rtf(text: str) -> str:
+    text = re.sub(
+        r"\\'([0-9a-f]{2})",
+        lambda m: bytes([int(m.group(1), 16)]).decode("cp1251", "replace"),
+        text,
+    )  # noqa: E501
+    text = re.sub(r"\\[a-z]+-?\d* ?|[{}]", "", text)
+    return text
+
+
+def html_to_text(html: str) -> str:
+    """The readable text of a page: no scripts, menus or footers."""
+    try:
+        import lxml.html
+    except ImportError:
+        return re.sub(r"<[^>]+>", " ", html)
+    try:
+        doc = lxml.html.fromstring(html)
+    except Exception:  # noqa: BLE001
+        return ""
+    for bad in doc.xpath(
+        "//script|//style|//noscript|//nav|//footer|//header|//aside|//form|//svg"
+    ):
+        bad.drop_tree()
+    root = (doc.xpath("//article") or doc.xpath("//main") or [doc])[0]
+    blocks = []
+    for el in root.iter("h1", "h2", "h3", "p", "li", "td", "pre", "blockquote"):
+        t = " ".join(el.text_content().split())
+        if len(t) > 1:
+            blocks.append(t)
+    if not blocks:
+        blocks = [" ".join(root.text_content().split())]
+    # Drop repeated menu lines.
+    seen, out = set(), []
+    for b in blocks:
+        if b not in seen:
+            seen.add(b)
+            out.append(b)
+    return "\n".join(out)
+
+
+# -- search inside files --------------------------------------------------------------
+
+
+@dataclass
+class Hit:
+    path: Path
+    snippet: str
+
+
+def _norm(text: str) -> str:
+    return text.lower().replace("ё", "е")
+
+
+def search_inside(
+    query: str,
+    roots: Iterable[Path],
+    *,
+    limit: int = 10,
+    seconds: float = 25.0,
+    max_files: int = 3000,
+    max_depth: int = 5,
+    reader=read_document,
+    clock=time.monotonic,
+) -> tuple:
+    """Documents whose text contains every word of *query*.
+
+    Returns ``(hits, complete)``: *complete* is False when the time or file
+    budget ran out before every folder was looked through."""
+    words = [w for w in _norm(query).split() if len(w) > 1]
+    if not words:
+        return [], True
+    deadline = clock() + seconds
+    hits: List[Hit] = []
+    looked = 0
+    complete = True
+    for root in roots:
+        if not root.is_dir():
+            continue
+        stack = [(root, 0)]
+        while stack:
+            folder, depth = stack.pop()
+            try:
+                entries = list(folder.iterdir())
+            except OSError:
+                continue
+            for entry in entries:
+                if clock() > deadline or looked >= max_files:
+                    return hits, False
+                name = entry.name
+                if name.startswith((".", "$", "~$")):
+                    continue
+                try:
+                    if entry.is_dir():
+                        if depth < max_depth and name.lower() not in _SKIP_DIRS:
+                            stack.append((entry, depth + 1))
+                        continue
+                    if entry.suffix.lower() not in DOC_EXT:
+                        continue
+                    if entry.stat().st_size > MAX_BYTES:
+                        continue
+                    looked += 1
+                    text = reader(entry, 200_000)
+                except (OSError, UnsupportedDocument, zipfile.BadZipFile):
+                    continue
+                except Exception:  # noqa: BLE001 - a broken file
+                    logger.debug("Reading %s failed", entry, exc_info=True)
+                    continue
+                low = _norm(text)
+                if all(w in low for w in words):
+                    hits.append(Hit(entry, _snippet(text, low, words[0])))
+                    if len(hits) >= limit:
+                        return hits, complete
+    return hits, complete
+
+
+_SKIP_DIRS = {"node_modules", "appdata", "venv", ".venv", "__pycache__", "steamapps"}
+
+
+def _snippet(text: str, low: str, word: str, width: int = 90) -> str:
+    i = low.find(word)
+    start = max(0, i - width // 2)
+    piece = " ".join(text[start : start + width].split())
+    return ("…" if start else "") + piece + "…"
+
+
+# -- create ---------------------------------------------------------------------------
+
+
+_BAD_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+def safe_name(name: str) -> str:
+    name = _BAD_NAME.sub("", name).strip(" .")
+    return name[:80] or "Документ"
+
+
+def unique_path(folder: Path, name: str, ext: str) -> Path:
+    path = folder / f"{name}{ext}"
+    n = 2
+    while path.exists():
+        path = folder / f"{name} ({n}){ext}"
+        n += 1
+    return path
+
+
+def create_docx(path: Path, title: str, text: str = "") -> Path:
+    import docx
+
+    d = docx.Document()
+    d.add_heading(title, level=1)
+    for para in [p for p in text.split("\n") if p.strip()]:
+        d.add_paragraph(para.strip())
+    d.save(str(path))
+    return path
+
+
+def create_xlsx(path: Path, title: str, columns: Optional[List[str]] = None) -> Path:
+    import openpyxl
+    from openpyxl.styles import Font
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = safe_name(title)[:31]
+    if columns:
+        ws.append(columns)
+        for cell in ws[1]:
+            cell.font = Font(bold=True)
+    wb.save(str(path))
+    return path
+
+
+__all__ = [
+    "DOC_EXT",
+    "Hit",
+    "UnsupportedDocument",
+    "create_docx",
+    "create_xlsx",
+    "html_to_text",
+    "read_document",
+    "safe_name",
+    "search_inside",
+    "unique_path",
+]

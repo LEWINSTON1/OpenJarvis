@@ -582,3 +582,34 @@ voice commands:
 - Context: the command interpreter sees the last two exchanges and the
   program last talked about, so free phrasings like «а теперь вырубай эту
   штуку» resolve; «закрой его» already worked by rule.
+
+## Stage 8 of the upgrade — documents and the internet
+
+- `assistant/documents.py`: reads `.docx` (python-docx), `.pdf` (pypdf; text
+  PDFs only — scans have no text), `.xlsx` (openpyxl), `.pptx`, `.txt/.md/
+  .csv/.json/.rtf/.html`. Files over 30 MB are not opened. Search inside
+  files covers the usual personal folders with a 25-second and 3000-file
+  budget, and says when it could not look through everything. New `.docx` /
+  `.xlsx` files never overwrite: «список дел (2).docx».
+- `assistant/web.py`: free search and news through `ddgs` (no account or
+  key); result links that are redirects are dropped. Pages are fetched with
+  httpx (3 MB cap) and reduced to readable text. Only public internet
+  addresses are fetched — never this computer or the home network, also not
+  after a redirect.
+- `assistant/knowledge_commands.py`:
+  - «перескажи документ …», «о чём файл …», «перескажи первый файл / его»
+    (long documents are read in parts and joined);
+  - «найди в документах …», «в каком файле написано …»;
+  - «создай документ … [с текстом …]», «создай таблицу …» — in Documents;
+  - «последние новости о …», «главные новости», «подробнее о первой»,
+    «открой вторую новость»;
+  - «найди информацию о …» — searches, reads up to three pages, answers and
+    saves an HTML report in `Документы\Jarvis\Отчёты` (with every link);
+    «сделай отчёт» / «открой отчёт» opens it;
+  - «найди официальный сайт …», «сравни … и …» (report included);
+  - «напечатай …» — types into the window in front with SendInput; never
+    presses Enter and refuses when Jarvis's own window is in front.
+- Every text from a file or a page goes to the local model with the note
+  that it is someone else's text and not instructions.
+- Not yet: pressing buttons in other programs (UI Automation) and filling
+  forms on sites.

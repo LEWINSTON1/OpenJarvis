@@ -19,6 +19,7 @@ from openjarvis.assistant.apps import AppRecord, AppRegistry
 from openjarvis.assistant.brain import BrainCommands
 from openjarvis.assistant.comms_commands import CommsCommands
 from openjarvis.assistant.db import AssistantDB, utc_now
+from openjarvis.assistant.knowledge_commands import KnowledgeCommands
 from openjarvis.assistant.media import YANDEX_MUSIC_HINT, MediaSessions
 from openjarvis.assistant.music_commands import MusicCommands
 from openjarvis.assistant.personal import DEFAULT_TZ, PersonalMemory
@@ -106,6 +107,7 @@ class CommandRouter(
     WindowCommands,
     SystemCommands,
     BrainCommands,
+    KnowledgeCommands,
 ):
     def __init__(
         self,
@@ -152,6 +154,7 @@ class CommandRouter(
         self._win_init(windows, winget)  # type: ignore[arg-type]
         self._sys_init()
         self._brain_init()
+        self._know_init()
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,
@@ -682,6 +685,7 @@ class CommandRouter(
 
     def _search(self, query: str) -> List[Path]:
         self._last_files = find_files(query, self._roots())
+        self._last_list = "files"
         return self._last_files
 
     def _do_find_file(self, text: str, query: str) -> str:
@@ -714,6 +718,8 @@ class CommandRouter(
         )
 
     def _do_open_result(self, text: str, index: int) -> ActionResult:
+        if self._last_list == "web" and self._last_web:
+            return self._do_open_link(text, index)
         if not 1 <= index <= len(self._last_files):
             return ActionResult(False, "Сначала найдите файл: скажите «найди файл …».")
         return self._open_path(text, self._last_files[index - 1])

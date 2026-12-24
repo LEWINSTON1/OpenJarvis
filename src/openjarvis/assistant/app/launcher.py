@@ -471,6 +471,7 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
     # Multi-step tasks show their steps in the window; the interpreter sees
     # the last exchanges («закрой его», «а теперь громче»).
     router.progress = core.progress
+    router.say_now = core.say  # «Ищу и читаю источники» before long tasks
     if core.interpreter is not None:
         core.interpreter.context = core.recent_context
 

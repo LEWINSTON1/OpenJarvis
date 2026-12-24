@@ -912,6 +912,143 @@ def _google_search(m):
     return Intent("web_search", {"engine": "google", "query": m.group("q")})
 
 
+# -- documents and the internet (stage 8) -------------------------------------------
+
+_DOCW = r"(?:документ\w*|файл\w*|pdf|пдф|ворд\w*|эксель\w*|таблиц\w*)"
+_ABOUT = r"(?:о|об|обо|про|по|насчет)"
+_NEWS = r"(?:новост\w*|новинк\w*)"
+_LINK = r"(?:ссылк\w*|новост\w*|результат\w*|сайт\w*|статью|стать\w*)"
+# «о первой новости», «о третьей ссылке»: the feminine and prepositional forms.
+_LINK_ORD = {
+    **_REF_ORDINALS,
+    "первой": 1, "первом": 1, "второй": 2, "втором": 2, "третьей": 3, "третьем": 3,
+    "четвертой": 4, "четвертом": 4, "пятой": 5, "пятом": 5, "последней": -1,
+    "последнем": -1,
+}  # fmt: skip
+_LORD = "(?:" + "|".join(sorted(_LINK_ORD, key=len, reverse=True)) + ")"
+
+
+@rule(
+    rf"^(?:перескажи|расскажи|прочитай|прочти|кратко|коротко|резюмируй)\s+"
+    rf"(?:мне\s+)?(?:что\s+в\s+)?(?P<o>{_ORD})\s+{_DOCW}$"
+)
+@rule(r"^(?:перескажи|прочитай|прочти)\s+(?:его|этот\s+файл|этот\s+документ|ее)$")
+def _doc_summary_ref(m):
+    o = m.groupdict().get("o")
+    return Intent("doc_summary", {"index": number_ref(o) if o else -1})
+
+
+@rule(
+    rf"^(?:перескажи|прочитай|прочти|кратко|коротко|резюмируй|суть)\s+"
+    rf"(?:мне\s+)?{_DOCW}\s+(?P<q>.+)$"
+)
+@rule(rf"^(?:о\s+ч[её]м|что\s+в|что\s+написано\s+в)\s+{_DOCW}\s+(?P<q>.+)$")
+def _doc_summary(m):
+    return Intent("doc_summary", {"query": m.group("q")})
+
+
+@rule(
+    r"^(?:найди|поищи|ищи)\s+(?:в\s+(?:документах|файлах)|внутри\s+файлов|"
+    r"по\s+(?:содержимому|тексту)(?:\s+файлов)?)\s+(?:слово\s+|текст\s+|фразу\s+)?"
+    r"(?P<q>.+)$"
+)
+@rule(
+    r"^(?:найди|поищи)\s+(?:файл|документ)\s+(?:где|в\s+котором)\s+"
+    r"(?:написано|есть|упоминается|говорится\s+о)\s+(?P<q>.+)$"
+)
+@rule(r"^в\s+каком\s+(?:файле|документе)\s+(?:написано|есть|упоминается)\s+(?P<q>.+)$")
+def _search_in_files(m):
+    return Intent("search_in_files", {"query": m.group("q")})
+
+
+@rule(
+    r"^(?:создай|сделай|создать)\s+(?:новый\s+)?(?:документ|вордовский\s+файл|"
+    r"word\s+документ|текстовый\s+документ)\s+(?P<name>.+?)"
+    r"(?:\s+(?:с\s+текстом|и\s+напиши|и\s+запиши|текст)\s+(?P<body>.+))?$"
+)
+def _create_doc(m):
+    return Intent(
+        "create_document", {"name": m.group("name"), "body": m.group("body") or ""}
+    )
+
+
+@rule(
+    r"^(?:создай|сделай|создать)\s+(?:новую\s+)?(?:таблицу|эксель\w*|excel\s+файл)"
+    r"\s+(?P<name>.+)$"
+)
+def _create_sheet(m):
+    return Intent("create_document", {"name": m.group("name"), "kind": "xlsx"})
+
+
+@rule(
+    rf"^(?:найди|покажи|расскажи|какие|что\s+за|дай)?\s*(?:мне\s+)?(?:последние\s+|"
+    rf"свежие\s+|главные\s+|новые\s+)?{_NEWS}(?:\s+(?:дня|сегодня|за\s+сегодня))?"
+    rf"(?:\s+{_ABOUT}\s+(?P<q>.+?)|\s+(?P<q2>(?!дня|сегодня)\S.*?))?$"
+)
+@rule(r"^что\s+нового\s+(?:у|в|про|о|об)\s+(?P<q>.+)$")
+def _web_news(m):
+    d = m.groupdict()
+    return Intent("web_news", {"query": d.get("q") or d.get("q2") or ""})
+
+
+@rule(
+    rf"^(?:найди|поищи|узнай|собери)\s+(?:мне\s+)?(?:информацию|инфу|сведения|данные)"
+    rf"\s+(?:{_ABOUT}\s+)?(?P<q>.+?)(?P<rep>\s+и\s+(?:сделай|составь|подготовь)\s+"
+    rf"(?:краткий\s+)?отч[её]т)?$"
+)
+@rule(
+    rf"^(?:сделай|составь|подготовь)\s+(?:мне\s+)?(?:краткий\s+)?отч[её]т\s+"
+    rf"{_ABOUT}\s+(?P<q>.+)$"
+)
+def _web_report(m):
+    starts = m.group(0).startswith(("сделай", "составь", "подготовь"))
+    rep = m.groupdict().get("rep") or starts
+    return Intent("web_report", {"query": m.group("q"), "open_it": bool(rep)})
+
+
+@rule(r"^(?:открой|покажи)\s+(?:последний\s+)?отч[её]т$")
+@rule(r"^(?:сделай|составь|подготовь)\s+(?:мне\s+)?(?:краткий\s+)?отч[её]т$")
+def _open_report(m):
+    return Intent("open_report", {})
+
+
+@rule(
+    r"^(?:найди|открой|покажи|зайди\s+на|перейди\s+на)\s+(?:мне\s+)?официальн\w+\s+"
+    r"сайт\s+(?P<name>.+)$"
+)
+@rule(r"^(?:какой|где)\s+официальн\w+\s+сайт\s+(?P<name>.+)$")
+def _official_site(m):
+    return Intent("official_site", {"name": m.group("name")})
+
+
+@rule(r"^(?:сравни|сопоставь)\s+(?P<a>.+?)\s+(?:и|с|со|против|vs)\s+(?P<b>.+)$")
+def _web_compare(m):
+    return Intent("web_compare", {"a": m.group("a"), "b": m.group("b")})
+
+
+@rule(r"^(?:сравни|сопоставь)\s+(?:два|две|пару)\s+.+$")
+def _web_compare_vague(m):
+    return Intent("web_compare_vague", {})
+
+
+@rule(rf"^(?:открой|покажи)\s+(?P<o>{_LORD})\s+{_LINK}$")
+def _open_link(m):
+    return Intent("open_link", {"index": _LINK_ORD[m.group("o")]})
+
+
+@rule(
+    rf"^(?:подробнее|поподробнее|расскажи\s+подробнее|расскажи|перескажи|прочитай)"
+    rf"\s+(?:о\s+|об\s+|про\s+)?(?P<o>{_LORD})(?:\s+{_LINK})?$"
+)
+def _read_link(m):
+    return Intent("read_link", {"index": _LINK_ORD[m.group("o")]})
+
+
+@rule(r"^(?:напечатай|набери|введи|впиши|напиши\s+здесь)\s+(?:текст\s+)?(?P<body>.+)$")
+def _type_text(m):
+    return Intent("type_text", {"body": m.group("body")})
+
+
 # -- files and folders -------------------------------------------------------------
 
 
