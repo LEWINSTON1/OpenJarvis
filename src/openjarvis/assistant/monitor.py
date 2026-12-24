@@ -54,7 +54,10 @@ class Snapshot:
         return round(100 * self.ram_used / self.ram_total) if self.ram_total else 0
 
 
-_SKIP = {"system idle process", "system", "registry", "memory compression", "idle"}
+_SKIP = {
+    "system idle process", "system", "registry", "memory compression",
+    "memcompression", "idle", "secure system",
+}  # fmt: skip
 
 
 def processes(sample: float = 0.5) -> List[ProcInfo]:
