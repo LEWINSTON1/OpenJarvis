@@ -652,6 +652,7 @@ loaders.apps = async () => {
   $("appsTotal").textContent = `всего ${data.total}`;
   const list = $("appsList");
   list.replaceChildren();
+  if (data.hint) list.append(el("p", "hint", data.hint));
   if (!data.apps.length) list.append(el("p", "empty", "Ничего не нашёл. Попробуйте другое слово или обновите список."));
   data.apps.forEach((a) => {
     const row = el("div", "row");

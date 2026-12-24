@@ -536,10 +536,24 @@ def create_app(services: Services, token: str, port: int = 0):
 
         registry = router.registry
         records = registry.all(kind or None)
+        hint = ""
         if q.strip():
             want = wa.normalize(q)
-            records = [r for r in records if want in wa.normalize(r.name)]
-        records.sort(key=lambda r: r.name.lower())
+            found = [r for r in records if want in wa.normalize(r.name)]
+            if not found:
+                # the same smart lookup as «открой …»: synonyms (Telegram →
+                # Unigram), own names, then names that look alike
+                best = registry.find(q, kind=kind or None)
+                found = [best] if best else []
+                found += [
+                    r for r in registry.similar(q, limit=5)
+                    if r not in found and (not kind or r.kind == kind)
+                ]  # fmt: skip
+                if found:
+                    hint = f"Точного «{q.strip()}» нет — похожие:"
+            records = found
+        else:
+            records.sort(key=lambda r: r.name.lower())
         return {
             "total": len(registry.all()),
             "apps": [
@@ -548,6 +562,7 @@ def create_app(services: Services, token: str, port: int = 0):
                 for r in records[:300]
             ],  # fmt: skip
             "aliases": registry.aliases(),
+            "hint": hint,
         }
 
     @app.post("/api/apps/open")

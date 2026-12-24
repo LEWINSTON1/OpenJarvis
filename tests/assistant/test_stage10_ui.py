@@ -109,6 +109,9 @@ def test_apps_section(tmp_path: Path) -> None:
     assert names == sorted(names, key=str.lower)
     discord = client.get("/api/apps", params={"q": "disc"}).json()["apps"]
     assert [a["name"] for a in discord] == ["Discord"]
+    # not in any name: the spoken-name lookup still finds it
+    spoken = client.get("/api/apps", params={"q": "дискорд"}).json()
+    assert spoken["apps"][0]["name"] == "Discord" and spoken["hint"]
     games = client.get("/api/apps", params={"kind": "game"}).json()["apps"]
     assert games and all(a["kind"] == "game" for a in games)
 
