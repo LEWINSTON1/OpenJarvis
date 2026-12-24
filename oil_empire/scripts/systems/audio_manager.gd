@@ -29,6 +29,14 @@ const SOUNDS := {
 	"close": "res://assets/audio/sfx_close.wav",
 	"notify": "res://assets/audio/sfx_notify.wav",
 	"select": "res://assets/audio/sfx_select.wav",
+	"wash": "res://assets/audio/sfx_wash.wav",
+	"brake": "res://assets/audio/sfx_brake.wav",
+	"wrench": "res://assets/audio/sfx_wrench.wav",
+	"pumpjack": "res://assets/audio/sfx_pumpjack.wav",
+	"steam": "res://assets/audio/sfx_steam.wav",
+	"cups": "res://assets/audio/sfx_cups.wav",
+	"corp": "res://assets/audio/sfx_corp.wav",
+	"event": "res://assets/audio/sfx_event.wav",
 }
 const MUSIC := "res://assets/audio/music_main.wav"
 const MUSIC_NIGHT := "res://assets/audio/music_night.wav"
@@ -38,9 +46,11 @@ const POOL_SIZE := 8
 const CROSSFADE := 2.5
 ## Minimum seconds between two plays of the same effect (avoids stacking).
 const MIN_GAP := {"cash": 0.25, "click": 0.04, "coins": 0.3, "pop": 0.3, "horn": 6.0, "ding": 0.6, "xp": 0.5, "spend": 0.12,
-	"upgrade": 0.1, "reward": 0.3, "level": 0.6, "open": 0.12, "close": 0.12, "notify": 0.4, "achievement": 0.8, "build": 0.3, "unlock": 0.5}
+	"upgrade": 0.1, "reward": 0.3, "level": 0.6, "open": 0.12, "close": 0.12, "notify": 0.4, "achievement": 0.8, "build": 0.3, "unlock": 0.5,
+	"wash": 8.0, "brake": 8.0, "wrench": 9.0, "pumpjack": 6.0, "steam": 9.0, "cups": 5.0, "corp": 2.0, "event": 1.0}
 ## Quieter than the rest, because they come often (decibels).
-const GAIN := {"cash": -9.0, "click": -5.0, "xp": -4.0, "horn": -6.0, "ding": -4.0}
+const GAIN := {"cash": -9.0, "click": -5.0, "xp": -4.0, "horn": -6.0, "ding": -4.0,
+	"wash": -11.0, "brake": -12.0, "wrench": -13.0, "pumpjack": -14.0, "steam": -15.0, "cups": -8.0}
 
 var _streams: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []

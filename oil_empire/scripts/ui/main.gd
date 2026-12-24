@@ -654,7 +654,7 @@ func _connect_empire() -> void:
 		var cfg: GameConfig = GameManager.config
 		notify("SMAN_DID", {"name": tr(Stations.type_def(cfg, GameManager.state.stations[i])["name_key"]), "up": tr(cfg.get_station_upgrade(id)["name_key"])}, "staff"))
 	GameManager.corporation_level.connect(func(n: int) -> void:
-		AudioManager.play_sfx("reward")
+		AudioManager.play_sfx("corp")
 		notify("CORP_UP", {"n": n}, "company"))
 	GameManager.city_opened.connect(func(id: String) -> void:
 		AudioManager.play_sfx("reward")
@@ -687,7 +687,7 @@ func _on_event(type: String, id: String) -> void:
 	var event_name := tr(EventCard.title_of(id))
 	match type:
 		"asked":
-			AudioManager.play_sfx("ding")
+			AudioManager.play_sfx("event")
 			queue_dialog(func() -> Control: return null if Events.pending(GameManager.state).is_empty() else EventDialog.new())
 		"started":
 			AudioManager.play_sfx("notify")

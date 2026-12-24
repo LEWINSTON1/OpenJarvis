@@ -12,13 +12,24 @@ const PLACES := {
 	"ev": Vector3(17.0, 0, 14.5), "truckpark": Vector3(-20, 0, 27), "hotel": Vector3(0, 0, 27.5),
 }
 const CHECK_S := 2.0
+## Parking places per site, and the x of the lane that leads there from the road.
+const SPOTS := 3
+const GATES := {"shop": -18.3, "wash": 2.3, "service": 2.3, "ev": 12.4, "truckpark": -18.3, "hotel": 2.3}
+## Role -> [where they walk, looks, shirt, cap].
+const STAFF_AT := {
+	"mechanic": [Rect2(-7.0, 18.0, 8.0, 2.0), 21, Color("#2F6FD1"), Color("#F0A020")],
+	"operator": [Rect2(-13.5, -4.0, 8.0, 1.2), 33, Color("#2EA36B"), Color("#2EA36B")],
+	"manager": [Rect2(-20.0, -2.6, 6.0, 1.2), 45, Color("#33425E"), Color.TRANSPARENT],
+}
 
 var hub: WorldHub
 var _keys := {}
 var _parts := {}
-## slot -> Array of guest actors or parked cars.
 var _guests: Array[Actors.Walker] = []
-var _parked := {}
+## Site id -> {timer, cars [{v, wait, total, spot, here}]}.
+var _visits := {}
+var _served := {}
+var _staff := {}
 var _brushes: Array[Node3D] = []
 var _timer := 0.0
 var _foam := 0.0
@@ -130,43 +141,129 @@ func _sync_people() -> void:
 		_guests.append(w)
 	while _guests.size() > want:
 		hub.remove_actor(_guests.pop_back())
+	_sync_staff()
+
+
+## People on duty: the mechanic at the wash and workshop, the operator and
+## the manager by the garage. They are the employees really hired.
+func _sync_staff() -> void:
+	var st: GameState = GameManager.state
+	for role in STAFF_AT:
+		var want := 0
+		if not Personnel.in_role(st, role).is_empty() and (role != "mechanic" or Sites.level(st, "wash") > 0):
+			want = 1
+		var have: Actors.Walker = _staff.get(role)
+		if want == 1 and have == null:
+			var look: Array = STAFF_AT[role]
+			var node := Kit.baked("staff|" + role, func() -> Node3D: return Kit.person(int(look[1]), look[2], look[3]))
+			have = Actors.Walker.new(node, look[0], 1.0)
+			have.hop = 0.06
+			hub.add_actor(have, self)
+			_staff[role] = have
+		elif want == 0 and have != null:
+			hub.remove_actor(have)
+			_staff.erase(role)
+
+
+# --- Visitors ----------------------------------------------------------------
+
+## Seconds between two arrivals, from the customers the site really serves;
+## the picture shows a part of them.
+static func visit_interval(served_per_min: float) -> float:
+	return clampf(24.0 / maxf(0.1, served_per_min), 3.0, 14.0)
+
+
+## Vehicles drive in from the road, stay as long as the service takes and
+## leave. At the wash they go through the tunnel.
+func _run_visits(dt: float) -> void:
+	var st: GameState = GameManager.state
 	for id in PLACES:
-		var n := 0
-		if Sites.level(st, id) > 0:
-			var f := Sites.flow(st, cfg, id)
-			n = clampi(ceili(float(f["served"]) / maxf(1.0, float(f["capacity"])) * 3.0), 0, 3) if st.sites[id]["open"] else 0
-		if int(_parked.get(id, []).size()) == n:
+		if not _visits.has(id):
+			_visits[id] = {"timer": randf() * 4.0, "cars": []}
+		var v: Dictionary = _visits[id]
+		v["cars"] = v["cars"].filter(func(c: Dictionary) -> bool: return c["v"] in hub.actors)
+		for c in v["cars"]:
+			var car: Actors.Vehicle = c["v"]
+			if car.leaving or not car.is_stopped():
+				continue
+			if not c["here"]:
+				c["here"] = true
+				_arrived(id)
+			c["wait"] -= dt
+			hub.gauge(car.node, 1.0 - float(c["wait"]) / float(c["total"]))
+			if c["wait"] <= 0.0:
+				hub.coin(car.node.position + Vector3(0, 2.4, 0))
+				car.go(_way_out(id, car.node.position), true)
+		if Sites.level(st, id) < 1 or not st.sites[id]["open"]:
 			continue
-		for c in _parked.get(id, []):
-			c.queue_free()
-		var cars: Array[Node3D] = []
-		for i in n:
-			var c := _vehicle(id, i)
-			add_child(c)
-			cars.append(c)
-		_parked[id] = cars
+		v["timer"] -= dt
+		if v["timer"] > 0.0:
+			continue
+		v["timer"] = visit_interval(float(_served.get(id, 1.0))) * randf_range(0.8, 1.2)
+		var places := 1 if id == "wash" else SPOTS
+		var used: Array = v["cars"].filter(func(c: Dictionary) -> bool: return not (c["v"] as Actors.Vehicle).leaving).map(func(c: Dictionary) -> int: return c["spot"])
+		for i in places:
+			if not i in used:
+				_drive_in(id, i, v["cars"])
+				break
 
 
-func _vehicle(id: String, i: int) -> Node3D:
+func _arrived(id: String) -> void:
+	if id == hub.active_view or hub.active_view in ["home", "cafe"]:
+		AudioManager.play_sfx({"wash": "wash", "truckpark": "brake", "service": "wrench"}.get(id, ""))
+
+
+static func _spot(id: String, i: int) -> Vector3:
 	var at: Vector3 = PLACES[id]
-	var k := (i * 4 + absi(hash(id))) % Toon.CAR.size()
-	var car := Kit.baked("car|%d|%d" % [k, i % 3], func() -> Node3D: return Kit.car(Toon.CAR[k], i % 3))
 	match id:
-		"truckpark":
-			car.queue_free()
-			var t := Kit.baked("lorry|%d" % k, func() -> Node3D: return Kit.tanker(Toon.CAR[k]))
-			t.position = at + Vector3(-1.0 + i * 3.2, 0.1, 0.5)
-			t.rotation_degrees.y = 90
-			return t
 		"wash":
-			car.position = at + (Vector3(0, 0.15, 0) if i == 0 else Vector3(-1.0 - i * 3.6, 0.1, 4.0))
+			return at + Vector3(0, 0.15, 0)
+		"truckpark":
+			return at + Vector3(-1.0 + i * 3.2, 0.1, 0.5)
 		"ev":
-			car.position = at + Vector3(-3.0 + i * 3.0, 0.1, 1.6)
-			car.rotation_degrees.y = 90
-		_:
-			car.position = at + Vector3(-3.0 + i * 2.6, 0.1, 4.4)
-			car.rotation_degrees.y = 90
-	return car
+			return at + Vector3(-3.0 + i * 3.0, 0.1, 1.6)
+	return at + Vector3(-3.0 + i * 2.6, 0.1, 4.4)
+
+
+func _drive_in(id: String, i: int, list: Array) -> void:
+	var k := randi() % Toon.CAR.size()
+	var kind := randi() % 3
+	var node: Node3D = Kit.baked("lorry|%d" % k, func() -> Node3D: return Kit.tanker(Toon.CAR[k])) if id == "truckpark" \
+		else Kit.baked("car|%d|%d" % [k, kind], func() -> Node3D: return Kit.car(Toon.CAR[k], kind))
+	var spot := _spot(id, i)
+	var gate: float = GATES[id]
+	var car := Actors.Vehicle.new(node, Vector3(gate + 45.0, 0, WorldHub.LANE_OUT), 180.0)
+	car.speed = 9.0
+	car.go([Vector3(gate, 0, WorldHub.LANE_OUT), Vector3(gate, 0, spot.z), spot] if id in ["wash", "ev"] else
+		[Vector3(gate, 0, WorldHub.LANE_OUT), Vector3(gate, 0, spot.z + 1.6), Vector3(spot.x + 0.6, 0, spot.z + 1.6), spot])
+	hub.add_actor(car, self)
+	var stay := {"wash": 5.0, "shop": 6.0, "ev": 12.0, "service": 9.0, "truckpark": 14.0, "hotel": 16.0}[id] as float
+	list.append({"v": car, "wait": stay, "total": stay, "spot": i, "here": false})
+
+
+static func _way_out(id: String, from: Vector3) -> Array:
+	var gate: float = GATES[id]
+	if id == "wash":  # out at the other end of the tunnel
+		gate = -8.2
+	return [Vector3(gate, 0, from.z), Vector3(gate, 0, WorldHub.LANE_OUT), Vector3(gate - 60.0, 0, WorldHub.LANE_OUT)]
+
+
+## Vehicles of a site on screen now.
+func visitors(id: String) -> int:
+	return _visits.get(id, {"cars": []})["cars"].size()
+
+
+## The bus of the event "tour_bus" comes to the cafe and leaves again.
+func bring_bus() -> void:
+	var node := Kit.baked("bus", ServiceKit.bus)
+	var bus := Actors.Vehicle.new(node, Vector3(40, 0, WorldHub.LANE_OUT), 180.0)
+	bus.speed = 9.0
+	bus.go([Vector3(CAFE_AT.x + 2.0, 0, WorldHub.LANE_OUT + 1.6)])
+	hub.add_actor(bus, self)
+	AudioManager.play_sfx("horn")
+	get_tree().create_timer(40.0).timeout.connect(func() -> void:
+		if bus in hub.actors:
+			bus.go([Vector3(CAFE_AT.x - 8.0, 0, WorldHub.LANE_OUT), Vector3(WorldHub.X_MIN, 0, WorldHub.LANE_OUT)], true))
 
 
 func tick(dt: float) -> void:
@@ -174,12 +271,16 @@ func tick(dt: float) -> void:
 	if _timer >= CHECK_S:
 		_timer = 0.0
 		_sync_people()
-	var washing: bool = not _parked.get("wash", []).is_empty()
+		for id in PLACES:
+			if Sites.level(GameManager.state, id) > 0:
+				_served[id] = float(Sites.flow(GameManager.state, GameManager.config, id)["served"])
+	_run_visits(dt)
+	var washing: bool = _visits["wash"]["cars"].any(func(c: Dictionary) -> bool: return c["here"] and not (c["v"] as Actors.Vehicle).leaving)
 	for b in _brushes:
 		if is_instance_valid(b) and washing:
 			b.rotation.y += dt * 7.0
 	if washing and not _brushes.is_empty():
 		_foam -= dt
 		if _foam <= 0.0:
-			_foam = 0.7
+			_foam = 0.35
 			hub.add_actor(Actors.Puff.new(self, PLACES["wash"] + Vector3(randf_range(-1.5, 1.5), 2.6, 1.4), Color("#DDF3FF")))

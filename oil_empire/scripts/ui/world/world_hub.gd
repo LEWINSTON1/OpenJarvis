@@ -111,6 +111,12 @@ func _ready() -> void:
 		GameManager.industry_changed.connect(func(_w: String) -> void: refresh(true))
 		GameManager.logistics_changed.connect(func(_w: String) -> void: refresh(true))
 		GameManager.prestige_done.connect(func(_p: int) -> void: refresh(false))
+		GameManager.event_result.connect(func(r: Dictionary) -> void:
+			if r["id"] == "tour_bus":
+				service.bring_bus()
+			elif r["id"] == "festival" and r["option"] != "pass":
+				for i in 5:
+					burst(Vector3(-24.0 + i * 6.0, 5.0, 2.0), 22))
 	Settings.changed.connect(_on_setting)
 	set_quality(bool(Settings.get_value("graphics_high")))
 	refresh(false)
@@ -222,7 +228,7 @@ func _process(delta: float) -> void:
 	gauges.clear()
 	_traffic_timer -= dt
 	if _traffic_timer <= 0.0:
-		_traffic_timer = 1.6 + randf() * 2.2
+		_traffic_timer = (1.6 + randf() * 2.2) / road_life()
 		_spawn_traffic()
 	garage.tick(dt)
 	stations.tick(dt)
@@ -230,6 +236,12 @@ func _process(delta: float) -> void:
 	fleet.tick(dt)
 	service.tick(dt)
 	sky.tick(dt, attract or not _live)
+
+
+## How busy the road is: 1 on an ordinary day; the demand of the hour, the
+## weather and the events make it fuller or emptier.
+func road_life() -> float:
+	return clampf(1.0 + GameManager.config.mod("demand") * 1.4, 0.45, 2.2) if _live and GameManager.booted else 1.0
 
 
 ## Passing cars in both directions (not customers: they never stop).

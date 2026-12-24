@@ -108,8 +108,42 @@ def sfx_11(out):
     write(f"{out}/sfx_unlock.wav", mix(*parts, offsets=[0, .07, .14, .21, .28, .36]))
 
 
+
+def sfx_20(out):
+    """2.0: a sound for every kind of enterprise, and two signals."""
+    rng = random.Random(20)
+
+    def noise(dur, k, shape, amp=1.0):
+        low = 0.0; o = []
+        for i in range(int(SR * dur)):
+            t = i / SR
+            low += (rng.uniform(-1, 1) - low) * k(t)
+            o.append(low * amp * shape(t))
+        return o
+
+    fade = lambda d: (lambda t: math.sin(math.pi * min(1.0, t / d)) ** 1.2)
+    # Wash: water swells and dies away while brushes swish.
+    write(f"{out}/sfx_wash.wav", noise(1.8, lambda t: 0.35, lambda t: fade(1.8)(t) * (0.6 + 0.4 * math.sin(2 * math.pi * 3.2 * t)), 0.9))
+    # Lorry: air brake.
+    write(f"{out}/sfx_brake.wav", noise(0.7, lambda t: 0.6, lambda t: env(t, 0.02, 0.6, 0.7) ** 2, 0.8))
+    # Workshop: a ratchet.
+    ticks = [tone(2100 + 90 * (i % 2), 0.03, 0.4, a=0.001, harmonics=(1, .6, .4)) for i in range(7)]
+    write(f"{out}/sfx_wrench.wav", mix(*ticks, offsets=[i * 0.055 for i in range(7)]))
+    # Pumpjack: a slow double thump.
+    write(f"{out}/sfx_pumpjack.wav", mix(tone(62, 0.35, 0.7, a=0.01, harmonics=(1, .4, .2)), tone(48, 0.5, 0.7, a=0.02, harmonics=(1, .5)), tone(520, 0.22, 0.05, a=0.05, harmonics=(1, .7)), offsets=[0, 0.42, 0.3]))
+    # Refinery: a soft hiss of steam.
+    write(f"{out}/sfx_steam.wav", noise(1.5, lambda t: 0.8, fade(1.5), 0.5))
+    # Cafe: cups.
+    write(f"{out}/sfx_cups.wav", mix(tone(2637, 0.3, 0.3, a=0.001, harmonics=(1, .3, .5)), tone(3136, 0.35, 0.22, a=0.001, harmonics=(1, .2, .4)), offsets=[0, 0.09]))
+    # A new corporation level: a broad, warm chord.
+    parts = [tone(note(m), 1.6, 0.17, a=0.03, harmonics=(1, .5, .3, .15), decay=1.5) for m in (48, 55, 60, 64, 67, 72, 79)]
+    write(f"{out}/sfx_corp.wav", mix(*parts, offsets=[0, 0, .1, .2, .3, .42, .56]))
+    # A question for the owner.
+    write(f"{out}/sfx_event.wav", mix(tone(note(76), .28, .3, harmonics=(1, .3)), tone(note(81), .28, .3, harmonics=(1, .3)), tone(note(79), .5, .3, harmonics=(1, .3)), offsets=[0, .13, .26]))
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "assets/audio"
     os.makedirs(out, exist_ok=True)
-    sfx(out); sfx_11(out)  # music, ambience and the 1.3 effects: gen_music.py
+    sfx(out); sfx_11(out); sfx_20(out)  # music, ambience and the 1.3 effects: gen_music.py
     print("written to", out)

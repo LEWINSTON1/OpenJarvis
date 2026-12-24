@@ -82,6 +82,7 @@ func _corporation(cfg: GameConfig, st: GameState) -> void:
 		tiles["place"].text = tr("CORP_PLACE_V").format({"n": Corporation.place(s, cfg), "of": Corporation.ranking(s, cfg).size()}))
 	invest_button = UIKit.button(col, "INVEST_TITLE", func() -> void: UINav.open(InvestSheet.new()), "BuyButton", 78)
 	invest_button.icon = UIFx.icon("income")
+	invest_button.add_theme_constant_override("icon_max_width", 50)
 	var more := UIKit.hbox(col, 10)
 	if LockInfo.is_open(str(Corporation.data(cfg)["feature"])):
 		strategy_button = UIKit.button(more, "", func() -> void: UINav.open(StrategySheet.new()), "VioletButton", 74)

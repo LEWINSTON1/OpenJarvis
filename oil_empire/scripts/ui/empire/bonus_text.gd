@@ -3,7 +3,7 @@ extends RefCounted
 ## Text of one percentage bonus, e.g. "+3% to sales prices". Stats that cut
 ## costs are stored as positive savings and shown with a minus.
 
-const COST_STATS: Array[String] = ["running_costs", "production_costs", "transport_costs"]
+const COST_STATS: Array[String] = ["running_costs", "production_costs", "transport_costs", "salary_costs", "build_costs", "supply_discount"]
 
 
 static func text(stat: String, value: float) -> String:

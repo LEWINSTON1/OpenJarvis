@@ -15,6 +15,8 @@ var _keys := {}
 var _plots := {}
 ## Per plot: {"timer": float, "cars": Array[{v: Vehicle, wait: float, pump: int}]}
 var _traffic := {}
+## Plot -> the station manager walking there.
+var _managers := {}
 
 
 func _init(world: WorldHub) -> void:
@@ -74,9 +76,26 @@ func sync(celebrate: bool) -> void:
 			hub.pop_in(node, key.begins_with("station"))
 
 
+func _sync_managers() -> void:
+	for station in GameManager.state.stations:
+		var plot := plot_of_type(str(station["type"]))
+		var hired := not StationManagers.of(station).is_empty()
+		if plot < 0 or hired == _managers.has(plot):
+			continue
+		if hired:
+			var node := Kit.baked("station_manager", func() -> Node3D: return Kit.person(52, Color("#33425E"), Toon.BRAND))
+			var w := Actors.Walker.new(node, Rect2(PLOT_X[plot] - 4.5, PLOT_Z + 0.4, 5.0, 1.4), 1.0)
+			w.hop = 0.06
+			_managers[plot] = hub.add_actor(w, self)
+		else:
+			hub.remove_actor(_managers[plot])
+			_managers.erase(plot)
+
+
 func tick(dt: float) -> void:
 	var st: GameState = GameManager.state
 	var cfg: GameConfig = GameManager.config
+	_sync_managers()
 	for station in st.stations:
 		var plot := plot_of_type(str(station["type"]))
 		if plot < 0:
@@ -135,6 +154,8 @@ func _serve(_plot: int, tr_state: Dictionary, dt: float) -> void:
 			hub.gauge(v.node, 1.0 - float(c["wait"]) / maxf(0.1, float(c["total"])))
 			if c["wait"] <= 0.0:
 				var spot: Vector3 = c["spot"]
+				if hub.active_view == "stations":
+					AudioManager.play_sfx("ding")
 				hub.coin(spot + Vector3(0, 2.0, 0))
 				v.go([spot + Vector3(4.0, 0, 0), Vector3(spot.x + 7.0, 0, WorldHub.LANE_IN), Vector3(WorldHub.X_MAX, 0, WorldHub.LANE_IN)], true)
 		keep.append(c)

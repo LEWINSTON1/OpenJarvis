@@ -128,6 +128,18 @@ static func _sign(p: Node3D, at: Vector3, color: Color, size := Vector2(2.6, 0.9
 	Kit.box(p, Vector3(size.x - 0.5, size.y * 0.35, 0.24), Toon.WHITE, at)
 
 
+static func bus() -> Node3D:
+	var n := Node3D.new()
+	Kit.box(n, Vector3(7.4, 2.3, 2.2), Color("#F4F7FB"), Vector3(0, 1.75, 0))
+	Kit.box(n, Vector3(7.5, 0.5, 2.24), Color("#8456D8"), Vector3(0, 0.95, 0))
+	Kit.box(n, Vector3(6.6, 0.9, 2.26), Color("#7CC7EE"), Vector3(0.1, 2.15, 0))
+	Kit.box(n, Vector3(0.1, 1.2, 1.9), Color("#7CC7EE"), Vector3(3.72, 1.95, 0))
+	for x in [-2.4, 2.4]:
+		for z in [-1.05, 1.05]:
+			Kit.cyl(n, 0.48, 0.3, Toon.BLACK, Vector3(x, 0.48, z), Vector3(90, 0, 0), -1.0, 12)
+	return n
+
+
 static func brush() -> Node3D:
 	var b := Node3D.new()
 	for i in 6:

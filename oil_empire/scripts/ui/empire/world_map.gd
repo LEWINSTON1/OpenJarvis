@@ -89,7 +89,7 @@ func _find_marks(st: GameState, cfg: GameConfig) -> void:
 				if not b.is_empty() and Player.level(st) >= int(c["level"]):
 					var cost := float(b["cost"]) + (0.0 if Cities.free_plots(st, id) > 0 else Cities.land_price(st, cfg, id)) + (0.0 if Cities.is_open(st, id) else float(c["open_cost"]))
 					var minutes := cost / float(b["gain"])
-					_marks[id] = {"text": NumberFormat.duration(minutes * 60.0), "color": UITheme.SUCCESS if minutes < 60.0 else (UITheme.GOLD.darkened(0.25) if minutes < 180.0 else UITheme.DANGER)}
+					_marks[id] = {"text": NumberFormat.duration(ceilf(minutes) * 60.0), "color": UITheme.SUCCESS if minutes < 60.0 else (UITheme.GOLD.darkened(0.25) if minutes < 180.0 else UITheme.DANGER)}
 
 
 func play_opening(id: String) -> void:

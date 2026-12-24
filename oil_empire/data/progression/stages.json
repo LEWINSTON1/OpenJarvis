@@ -1,160 +1,160 @@
 {
-  "_comment": "Business stages. A stage opens when every condition is met AND the player pays its cost. Conditions use the same types as missions (see scripts/progression/conditions.gd). 'unlocks' lists features the UI reveals. Stage conditions count from the start of the current run (after a prestige, stats earned before do not count).",
-  "stages": [
+ "_comment": "Business stages. A stage opens when every condition is met AND the player pays its cost. Conditions use the same types as missions (see scripts/progression/conditions.gd). 'unlocks' lists features the UI reveals. Stage conditions count from the start of the current run (after a prestige, stats earned before do not count).",
+ "stages": [
+  {
+   "n": 1,
+   "name_key": "STAGE_1_NAME",
+   "cost": 0,
+   "conditions": [],
+   "unlocks": [
+    "pricing"
+   ]
+  },
+  {
+   "n": 2,
+   "name_key": "STAGE_2_NAME",
+   "desc_key": "STAGE_2_DESC",
+   "cost": 1000,
+   "conditions": [
     {
-      "n": 1,
-      "name_key": "STAGE_1_NAME",
-      "cost": 0,
-      "conditions": [],
-      "unlocks": [
-        "pricing"
-      ]
+     "type": "level",
+     "target": 4
     },
     {
-      "n": 2,
-      "name_key": "STAGE_2_NAME",
-      "desc_key": "STAGE_2_DESC",
-      "cost": 1000,
-      "conditions": [
-        {
-          "type": "level",
-          "target": 4
-        },
-        {
-          "type": "stat",
-          "stat": "lifetime_revenue",
-          "target": 4000
-        },
-        {
-          "type": "upgrade_level",
-          "upgrade": "dispenser_speed",
-          "target": 6
-        }
-      ],
-      "unlocks": [
-        "stations"
-      ],
-      "reward": {
-        "xp": 40,
-        "tokens": 1
-      }
+     "type": "stat",
+     "stat": "lifetime_revenue",
+     "target": 4000
     },
     {
-      "n": 3,
-      "name_key": "STAGE_3_NAME",
-      "desc_key": "STAGE_3_DESC",
-      "cost": 10000,
-      "conditions": [
-        {
-          "type": "level",
-          "target": 8
-        },
-        {
-          "type": "stations_owned",
-          "target": 2
-        },
-        {
-          "type": "stat",
-          "stat": "lifetime_revenue",
-          "target": 45000
-        }
-      ],
-      "unlocks": [
-        "industry",
-        "oil",
-        "research"
-      ],
-      "reward": {
-        "xp": 80,
-        "tokens": 1
-      }
-    },
-    {
-      "n": 4,
-      "name_key": "STAGE_4_NAME",
-      "desc_key": "STAGE_4_DESC",
-      "cost": 30000,
-      "conditions": [
-        {
-          "type": "level",
-          "target": 10
-        },
-        {
-          "type": "stat",
-          "stat": "crude_produced",
-          "target": 3000
-        },
-        {
-          "type": "stat",
-          "stat": "wells_drilled",
-          "target": 4
-        }
-      ],
-      "unlocks": [
-        "refinery"
-      ],
-      "reward": {
-        "xp": 120,
-        "tokens": 2
-      }
-    },
-    {
-      "n": 5,
-      "name_key": "STAGE_5_NAME",
-      "desc_key": "STAGE_5_DESC",
-      "cost": 100000,
-      "conditions": [
-        {
-          "type": "level",
-          "target": 13
-        },
-        {
-          "type": "stat",
-          "stat": "gasoline_produced_l",
-          "target": 100000
-        },
-        {
-          "type": "stations_owned",
-          "target": 3
-        }
-      ],
-      "unlocks": [
-        "logistics",
-        "company"
-      ],
-      "reward": {
-        "xp": 180,
-        "tokens": 2
-      }
-    },
-    {
-      "n": 6,
-      "name_key": "STAGE_6_NAME",
-      "desc_key": "STAGE_6_DESC",
-      "cost": 500000,
-      "conditions": [
-        {
-          "type": "level",
-          "target": 18
-        },
-        {
-          "type": "stat",
-          "stat": "lifetime_revenue",
-          "target": 5000000
-        },
-        {
-          "type": "stat",
-          "stat": "liters_delivered",
-          "target": 100000
-        }
-      ],
-      "unlocks": [
-        "prestige"
-      ],
-      "reward": {
-        "xp": 300,
-        "tokens": 3
-      }
+     "type": "upgrade_level",
+     "upgrade": "dispenser_speed",
+     "target": 6
     }
-  ]
+   ],
+   "unlocks": [
+    "stations"
+   ],
+   "reward": {
+    "xp": 40,
+    "tokens": 1
+   }
+  },
+  {
+   "n": 3,
+   "name_key": "STAGE_3_NAME",
+   "desc_key": "STAGE_3_DESC",
+   "cost": 10000,
+   "conditions": [
+    {
+     "type": "level",
+     "target": 8
+    },
+    {
+     "type": "stations_owned",
+     "target": 2
+    },
+    {
+     "type": "stat",
+     "stat": "lifetime_revenue",
+     "target": 30000
+    }
+   ],
+   "unlocks": [
+    "industry",
+    "oil",
+    "research"
+   ],
+   "reward": {
+    "xp": 80,
+    "tokens": 1
+   }
+  },
+  {
+   "n": 4,
+   "name_key": "STAGE_4_NAME",
+   "desc_key": "STAGE_4_DESC",
+   "cost": 30000,
+   "conditions": [
+    {
+     "type": "level",
+     "target": 10
+    },
+    {
+     "type": "stat",
+     "stat": "crude_produced",
+     "target": 3000
+    },
+    {
+     "type": "stat",
+     "stat": "wells_drilled",
+     "target": 3
+    }
+   ],
+   "unlocks": [
+    "refinery"
+   ],
+   "reward": {
+    "xp": 120,
+    "tokens": 2
+   }
+  },
+  {
+   "n": 5,
+   "name_key": "STAGE_5_NAME",
+   "desc_key": "STAGE_5_DESC",
+   "cost": 100000,
+   "conditions": [
+    {
+     "type": "level",
+     "target": 13
+    },
+    {
+     "type": "stat",
+     "stat": "gasoline_produced_l",
+     "target": 100000
+    },
+    {
+     "type": "stations_owned",
+     "target": 3
+    }
+   ],
+   "unlocks": [
+    "logistics",
+    "company"
+   ],
+   "reward": {
+    "xp": 180,
+    "tokens": 2
+   }
+  },
+  {
+   "n": 6,
+   "name_key": "STAGE_6_NAME",
+   "desc_key": "STAGE_6_DESC",
+   "cost": 500000,
+   "conditions": [
+    {
+     "type": "level",
+     "target": 18
+    },
+    {
+     "type": "stat",
+     "stat": "lifetime_revenue",
+     "target": 5000000
+    },
+    {
+     "type": "stat",
+     "stat": "liters_delivered",
+     "target": 100000
+    }
+   ],
+   "unlocks": [
+    "prestige"
+   ],
+   "reward": {
+    "xp": 300,
+    "tokens": 3
+   }
+  }
+ ]
 }

@@ -25,6 +25,7 @@ var _nodes := {}
 var _jacks: Array[Dictionary] = []
 var _flame: Node3D
 var _smoke_at := Vector3.ZERO
+var _sound := 0.0
 var _smoke_timer := 0.0
 var _crane: Node3D
 var _workers: Array = []
@@ -176,6 +177,13 @@ func tick(dt: float) -> void:
 	var status: Dictionary = GameManager.state.industry.get("status", {})
 	var pumping: bool = status.get("wells", "") == Industry.STATUS_OK
 	var refining: bool = status.get("refinery", "") == Industry.STATUS_OK
+	_sound -= dt
+	if _sound <= 0.0:
+		_sound = 3.2
+		if pumping and not _jacks.is_empty() and hub.active_view in ["industry", "oilfield"]:
+			AudioManager.play_sfx("pumpjack")
+		if refining and hub.active_view in ["industry", "refinery"]:
+			AudioManager.play_sfx("steam")
 	if pumping:
 		for j in _jacks:
 			j["phase"] += dt * 2.2

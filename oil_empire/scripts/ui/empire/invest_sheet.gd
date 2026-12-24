@@ -47,7 +47,7 @@ func fill(box: LiveBox) -> void:
 		if best:
 			UIKit.text(col, "INVEST_BEST", "CaptionLabel").add_theme_color_override("font_color", UITheme.GOLD)
 		var h := UIKit.art_head(col, UIFx.art_for(r["icon"]), color, "INVEST_KIND_" + str(r["kind"]).to_upper(), row_name(r), 112, r["icon"])
-		var gain := UIKit.text(h["texts"], tr("INVEST_ROW").format({"gain": NumberFormat.money_short(r["gain"]), "time": NumberFormat.duration(float(r["minutes"]) * 60.0)}), "")
+		var gain := UIKit.text(h["texts"], tr("INVEST_ROW").format({"gain": NumberFormat.money_short(r["gain"]), "time": NumberFormat.duration(ceilf(r["minutes"]) * 60.0)}), "")
 		gain.add_theme_color_override("font_color", UITheme.GOLD if best else UITheme.SUCCESS)
 		var pay := float(r.get("pay_now", r["cost"]))
 		var act := UIKit.vbox(h["row"], 6)
