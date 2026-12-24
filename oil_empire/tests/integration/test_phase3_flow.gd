@@ -75,6 +75,12 @@ func test_unlock_stage_buy_and_upgrade_station() -> void:
 	assert_true(card.visible, "next stage (3) is shown")
 	assert_true(card.unlock_button.disabled, "stage 3 requirements not met yet")
 	assert_true(main.is_tab_open("stations"), "Stations tab appears")
+	# The line shows the stage by turns with what the next level opens (5 s each).
+	for i in 60:
+		if main.game_screen.stage_label.text.contains(tr("STAGE_2_NAME")):
+			break
+		await host.get_tree().create_timer(0.1).timeout
+		main.game_screen.refresh()
 	assert_true(main.game_screen.stage_label.text.contains(tr("STAGE_2_NAME")))
 	main.nav_buttons["stations"].pressed.emit()
 	assert_eq(main.current, "stations")

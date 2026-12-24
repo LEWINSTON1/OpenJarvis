@@ -105,7 +105,8 @@ func test_language_switch_updates_ui_live() -> void:
 	assert_eq(LocalizationManager.current(), "ru")
 	assert_eq(gs.upgrade_cards[0].name_label.text, "Топливная колонка")
 	assert_true(en_text != gs.upgrade_cards[0].name_label.text)
-	assert_true(gs.stage_label.text.begins_with("Этап"))
+	# The line shows the stage and, by turns, what the next level opens.
+	assert_true(gs.stage_label.text.begins_with("Этап") or gs.stage_label.text.begins_with("Уровень"), gs.stage_label.text)
 	LocalizationManager.set_language("en")
 
 
