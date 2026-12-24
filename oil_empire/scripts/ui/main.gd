@@ -312,6 +312,7 @@ func _on_action_failed(reason: String) -> void:
 		Logistics.R_CONTRACTS_FULL: "NOTIFY_CONTRACTS_FULL", Research.R_BUSY: "NOTIFY_RESEARCH_BUSY",
 		Research.R_DONE: "NOTIFY_ALREADY_DONE", Prestige.R_TOO_LOW: "NOTIFY_REPUTATION_TOO_LOW",
 		Upgrades.R_LEVEL: "NOTIFY_LEVEL_LOCKED", Perks.R_POINTS: "NOTIFY_NO_POINTS", "staff_full": "NOTIFY_STAFF_FULL",
+		Land.R_NO_PLOT: "NOTIFY_NO_PLOT", Land.R_LEVEL: "NOTIFY_LEVEL_LOCKED", Land.R_FAR: "PLOT_NEED_NEXT", Land.R_TAKEN: "NOTIFY_NO_PLOT", Land.R_SMALL: "NOTIFY_PLOT_SMALL",
 		"staff_not_ready": "NOTIFY_STAFF_NOT_READY", "no_tokens": "NOTIFY_NO_TOKENS", "low_reputation": "NOTIFY_LOW_REPUTATION",
 		"no_land": "NOTIFY_NO_LAND", "land_max": "NOTIFY_LAND_MAX", "talks_broken": "NOTIFY_TALKS_BROKEN",
 		Market.R_NO_SPACE: "ERR_NO_SPACE", Market.R_NO_STOCK: "ERR_NO_STOCK", Market.R_SOLD_OUT: "ERR_SOLD_OUT",
@@ -665,7 +666,7 @@ func _connect_empire() -> void:
 	GameManager.empire_changed.connect(func(what: String) -> void:
 		_refresh_nav()
 		if not what in ["speed", "offer"]:
-			_paid({"cafe": "build", "site": "build", "city": "build", "deal": "coins", "event": "select", "token": "coins"}.get(what, "upgrade")))
+			_paid({"cafe": "build", "site": "build", "land": "build", "city": "build", "deal": "coins", "event": "select", "token": "coins"}.get(what, "upgrade")))
 
 
 func _on_level_up(r: Dictionary) -> void:

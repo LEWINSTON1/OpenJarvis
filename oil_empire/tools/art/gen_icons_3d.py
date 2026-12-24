@@ -25,6 +25,12 @@ def ST(cx, cy, r, c):
     return f'<polygon points="{" ".join(pts)}" fill="{c}" stroke="{c}" stroke-width="3" stroke-linejoin="round"/>'
 
 NEW = {
+ "rest": Q(28.5, 30, 7, 26, 2, "#8B5A2B") + K(32, 20, 15, G) + K(20, 27, 9, "#4FD07F") + K(44, 27, 9, "#1FA85A") + Q(6, 42, 52, 6, 3, O) + Q(11, 46, 5, 13, 1.5, "#8B5A2B") + Q(48, 46, 5, 13, 1.5, "#8B5A2B"),
+ "office": Q(14, 5, 36, 53, 4, B) + "".join(Q(19 + i * 10, 11 + j * 10, 6.5, 6, 1, C if (i + j) % 3 else Y) for i in range(3) for j in range(3)) + Q(26, 43, 12, 15, 2, N) + Q(4, 55, 56, 5, 2.5, N),
+ "restaurant": K(32, 33, 19, W) + K(32, 33, 12, Y) + L("M7 8v12M12 8v12M7 20c0 5 5 5 5 0M9.500 24v33", S, 4) + F("M52 6c6 4 7 16 5 26h-5z", S) + Q(51.5, 30, 5, 28, 2.5, S),
+ "dispatch": Q(25, 28, 14, 30, 2, W) + F("M13 13h38l-6 17H19z", T) + F("M18 16h28l-3 9H21z", "#D5F3FF") + Q(10, 9, 44, 6, 3, N) + Q(30.500, 1, 3, 10, 1.5, N) + K(32, 4, 4, R) + Q(8, 55, 48, 5, 2.5, N),
+ "tankfarm": Q(4, 22, 25, 35, 4, S) + Q(35, 22, 25, 35, 4, S) + '<ellipse cx="16.5" cy="22" rx="12.5" ry="5" fill="#EAF1FA"/><ellipse cx="47.5" cy="22" rx="12.5" ry="5" fill="#EAF1FA"/>' + Q(4, 32, 25, 7, 0, O) + Q(35, 32, 25, 7, 0, O) + L("M16 14V8h32v6", Y, 5) + Q(2, 55, 60, 5, 2.5, N),
+ "terminal": Q(5, 38, 26, 10, 1.5, R) + Q(5, 48, 26, 10, 1.5, B) + Q(33, 48, 26, 10, 1.5, G) + Q(46, 6, 7, 42, 1, Y) + Q(14, 7, 44, 7, 2, Y) + L("M20 13v13", N, 3) + Q(14, 25, 13, 8, 1.5, O),
  "home": F("M4 32L32 7l28 25-5 6-5-4v23H14V34l-5 4z", R) + F("M14 33L32 17l18 16v24H14z", C) + Q(26, 38, 12, 19, 3, B) + K(34.5, 48, 1.6, W) + Q(44, 9, 7, 12, 1, N),
  "station": F("M4 12c0-3 2-5 5-5h46c3 0 5 2 5 5v9H4z", O) + Q(4, 18, 56, 4, 0, W) + Q(8, 22, 5, 34, 1, S) + Q(51, 22, 5, 34, 1, S) + Q(19, 29, 12, 26, 3, R) + Q(33, 29, 12, 26, 3, T) + Q(21.5, 33, 7, 6, 1, C) + Q(35.5, 33, 7, 6, 1, C) + Q(3, 54, 58, 6, 3, N),
  "industry": F("M5 58V34l13-9v9l13-9v9l13-9v33z", P) + F("M46 58l2-50h9l2 50z", S) + Q(47.6, 15, 9.8, 6, 0, R) + Q(11, 42, 7, 8, 1.5, Y) + Q(23, 42, 7, 8, 1.5, Y) + Q(35, 42, 7, 8, 1.5, Y) + Q(3, 56, 58, 5, 2.5, N),
@@ -109,10 +115,9 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         src, png = t + "/svg", t + "/png"
         os.makedirs(src)
-        for f in glob.glob(SRC + "/*.svg"):
-            n = os.path.basename(f)[:-4]
+        for n in sorted({os.path.basename(f)[:-4] for f in glob.glob(SRC + "/*.svg")} | set(NEW)):
             if solid(n):
-                body = NEW.get(n) or open(f).read().split(">", 1)[1].rsplit("</svg>", 1)[0]
+                body = NEW.get(n) or open(f"{SRC}/{n}.svg").read().split(">", 1)[1].rsplit("</svg>", 1)[0]
                 open(f"{src}/{n}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="-3 -3 70 70">{body}</svg>')
         subprocess.check_call(["node", HERE + "/render_svg.js", src, png, "512", "512", "transparent"])
         for f in sorted(glob.glob(png + "/*.png")):

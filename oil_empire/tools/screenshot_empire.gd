@@ -30,7 +30,8 @@ func _ready() -> void:
 		await _start()
 	else:
 		await _settle(5)
-	await _grow()
+	if part != "map1":
+		await _grow()
 	if part in ["0", "2"]:
 		await _company()
 	if part in ["0", "3"]:
@@ -43,6 +44,8 @@ func _ready() -> void:
 		await _pages()
 	if part in ["0", "7"]:
 		await _v2()
+	if part in ["map1", "map2", "map3"]:
+		await _map_story(int(part.trim_prefix("map")))
 	if part.begins_with("store"):
 		await _store(part.trim_prefix("store_"))
 	get_tree().quit()
@@ -321,6 +324,83 @@ func _pages() -> void:
 		await _shot("79_%s_ru" % scr)
 
 
+## The land beside the motorway from the first day to the last plot.
+func _map_story(act: int) -> void:
+	var st: GameState = GameManager.state
+	var cfg: GameConfig = GameManager.config
+	st.player["intro_done"] = true
+	st.brand["reputation"] = 80.0
+	st.world["t"] = 200.0
+	_close_all()
+	main.show_screen("home")
+	var home: GameScreen = main.game_screen
+	if act == 1:
+		await _settle(150)
+		await _shot("m10_start_ru")
+		home.world_view.zoom_by(1.7)
+		await _settle(60)
+		await _shot("m11_start_far_ru")
+		home.world_view.reset_camera()
+		st.player["level"] = 6
+		GameManager.empire_changed.emit("land")
+		st.cash = 30000.0
+		_close_all()
+		home.open_plot("a2")
+		await _settle(90)
+		await _shot("m12_plot_offer_ru")
+		GameManager.buy_plot("a2")
+		_close_all()
+		await _settle(150)
+		await _shot("m13_plot_choice_ru")
+		home.plot_box._choose("cafe")
+		await _settle(60)
+		await _shot("m14_plot_preview_ru")
+		home.plot_box.build_button.pressed.emit()
+		_close_all()
+		await _settle(200)
+		await _shot("m15_plot_cafe_ru")
+		home.close_drawer()
+		await _settle(150)
+		await _shot("m16_home_cafe_ru")
+		return
+	GameManager.upgrade_cafe()
+	var want: Array = ["shop", "wash", "rest"] if act == 2 else Land.buildings(cfg).slice(1)
+	for b in want:
+		GameManager.upgrade_site(b)
+		if act == 3:
+			for i in 4:
+				GameManager.upgrade_site(b)
+				GameManager.hire_site_worker(b)
+	if act == 3:
+		for id in ["d4", "c1", "d3"]:
+			GameManager.buy_plot(id)
+	_close_all()
+	await _settle(300)
+	_close_all()
+	await _settle(150)
+	await _shot("m%d0_home_ru" % act)
+	home.world_view.zoom_by(0.55)
+	await _settle(60)
+	await _shot("m%d1_close_ru" % act)
+	home.world_view.reset_camera()
+	home.world_view._pan_target = -34.0
+	await _settle(60)
+	await _shot("m%d2_west_ru" % act)
+	home.world_view.reset_camera()
+	for w in [["night", 0.82], ["evening", 0.54]] if act == 3 else [["rain", -1.0]]:
+		for k in 600:
+			var t := 480.0 + k * 40.0 + 3.0
+			var id: String = Clockwork.weather_at(cfg, t)["id"]
+			var phase := Clockwork.day_phase(cfg, t)
+			if (w[1] < 0.0 and id == "rain" and phase < 0.4) or (absf(phase - w[1]) < 0.03 and id == "sunny"):
+				st.world["t"] = t
+				break
+		for i in 60:
+			main.world.sky.tick(0.2, false)
+		await _settle(40)
+		await _shot("m%d3_%s_ru" % [act, w[0]])
+
+
 ## Achievements in every state, the sound settings and the profile editor.
 func _missions() -> void:
 	var st: GameState = GameManager.state
@@ -407,8 +487,10 @@ func _settle(frames: int) -> void:
 	var views := find_children("*", "SubViewport", true, false)
 	for v in views:
 		v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	WorldWindow.no_draw = true
 	for i in frames:
 		await get_tree().process_frame
+	WorldWindow.no_draw = false
 	for v in find_children("*", "SubViewport", true, false):
 		v.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	for i in 2:

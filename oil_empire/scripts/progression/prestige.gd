@@ -68,6 +68,7 @@ static func activate(state: GameState, cfg: GameConfig) -> Dictionary:
 	state.logistics = Logistics.empty()
 	state.cafe = Cafe.empty()
 	state.sites = Sites.empty()
+	state.land = Land.empty()
 	state.cities = Cities.empty()
 	state.finance = Finance.empty()
 	state.companies = Companies.empty()

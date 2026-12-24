@@ -199,7 +199,7 @@ func test_tap_on_the_world_closes_the_drawer_and_a_pin_opens_its_page() -> void:
 	main.game_screen._on_world_tapped(at)
 	assert_eq(main.game_screen.tab, "fuel", "the pin opens the fuel page")
 	await wait_seconds(0.35)
-	await _tap(Vector2(300, 330))
+	await _tap(Vector2(110, 330))
 	assert_false(main.game_screen.is_drawer_open(), "a tap beside it closes the drawer")
 
 

@@ -148,6 +148,7 @@ static func capitalization(state: GameState, cfg: GameConfig) -> float:
 		v += float(Stations.type_def(cfg, st).get("price", 0.0)) * 1.5
 	for i in range(1, Cafe.level(state) + 1):
 		v += float(Cafe.level_def(cfg, i)["cost"]) * 0.7
+	v += Land.value(state, cfg)
 	for id in state.sites:
 		v += float(Sites.get_def(cfg, id).get("build_cost", 0.0)) * Sites.level(state, id)
 	for f in state.industry["fields"]:

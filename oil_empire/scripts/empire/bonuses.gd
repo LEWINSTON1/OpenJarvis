@@ -33,6 +33,7 @@ static func collect(state: GameState, cfg: GameConfig, seconds: float = 0.0) -> 
 		merge(out, Brand.modifiers(state, cfg))
 		merge(out, Cities.modifiers(state, cfg))
 		merge(out, Cafe.modifiers(state, cfg))
+		merge(out, Sites.modifiers(state, cfg))
 		merge(out, Companies.modifiers(state))
 		merge(out, Corporation.modifiers(state, cfg))
 		if seconds > 0.0:

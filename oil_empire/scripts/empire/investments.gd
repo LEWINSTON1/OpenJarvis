@@ -81,7 +81,7 @@ static func _service(out: Array[Dictionary], state: GameState, cfg: GameConfig) 
 		# A new cafe has no staff and no goods yet: count what it can sell.
 		if gain < MIN_GAIN:
 			gain = Cafe.potential_gain(state, cfg)
-		_add(out, "cafe", "cafe", "FEAT_CAFE", "INV_NEW" if Cafe.level(state) == 0 else "ENT_GARAGE", float(Cafe.level_def(cfg, Cafe.level(state) + 1)["cost"]), gain, "cafe", ["upgrade_cafe"])
+		_add(out, "cafe", "cafe", "FEAT_CAFE", "INV_NEW" if Cafe.level(state) == 0 else "ENT_GARAGE", Cafe.next_cost(state, cfg), gain, "cafe", ["upgrade_cafe"])
 	for s in Sites.all(cfg):
 		if not _open(Sites.check_upgrade(state, cfg, s["id"])):
 			continue

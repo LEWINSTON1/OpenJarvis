@@ -321,6 +321,9 @@ func test_sites_earn_what_they_show() -> void:
 		st.brand["reputation"] = 80.0
 		assert_true(Sites.upgrade(st, cfg, s["id"])["ok"], s["id"])
 		var f := Sites.flow(st, cfg, s["id"])
+		if s.has("mods"):  # serves the company: costs a little, helps everywhere
+			assert_true(not Sites.modifiers(st, cfg).is_empty(), s["id"])
+			continue
 		assert_true(f["profit"] > 0.0, "%s earns with its first worker" % s["id"])
 		assert_true(float(s["build_cost"]) / f["profit"] < 600.0, "%s pays back" % s["id"])
 	var expected := 0.0

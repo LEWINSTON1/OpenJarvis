@@ -124,7 +124,7 @@ func _buy_one(st: GameState, cfg: GameConfig, t: float) -> bool:
 		if Industry.check_build_refinery(st, cfg) in ["", "no_cash"]:
 			o.append([float(cfg.industry["refinery"]["build_cost"]), "refinery", GameManager.build_refinery, 0.15 * Business.total_profit(st, cfg)])
 	if Cafe.check_upgrade(st, cfg) in ["", "no_cash"]:
-		o.append([float(Cafe.level_def(cfg, Cafe.level(st) + 1)["cost"]), "cafe", GameManager.upgrade_cafe, _gain(st, cfg, st.cafe, "level")])
+		o.append([Cafe.next_cost(st, cfg), "cafe", GameManager.upgrade_cafe, _gain(st, cfg, st.cafe, "level")])
 	for s in Sites.all(cfg):
 		if Sites.check_upgrade(st, cfg, s["id"]) in ["", "no_cash"]:
 			o.append([Sites.cost(st, cfg, s["id"]), "sites", GameManager.upgrade_site.bind(s["id"]), _site_gain(st, cfg, s["id"])])

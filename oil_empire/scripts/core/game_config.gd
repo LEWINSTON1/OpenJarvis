@@ -21,7 +21,7 @@ const EXTRA_FILES := {
 	"res://data/missions/season.json": ["seasons", "seasons"],
 }
 ## Systems of version 1.0: data/empire/<name>.json, read with emp(name).
-const EMPIRE_FILES: Array[String] = ["levels", "perks", "staff", "cafe", "sites", "cities", "world", "events", "companies", "brand", "boosts", "corporation", "offers"]
+const EMPIRE_FILES: Array[String] = ["levels", "perks", "staff", "cafe", "sites", "cities", "world", "events", "companies", "brand", "boosts", "corporation", "offers", "land"]
 ## Modifier stats that bonuses may change (see mod() and Bonuses).
 const MOD_STATS: Array[String] = [
 	"station_traffic", "station_price", "well_output", "refinery_capacity", "truck_speed",
@@ -735,6 +735,15 @@ func _validate_empire() -> void:
 	for s in emp("sites")["sites"]:
 		if get_feature(s["feature"]).is_empty():
 			errors.append("site %s: unknown feature" % s["id"])
+		for stat in s.get("mods", {}):
+			_validate_effect("site " + s["id"], stat, s["mods"][stat])
+	var land := emp("land")
+	for p in land["plots"]:
+		if not land["sizes"].has(p["size"]) or float(p["price"]) <= 0.0:
+			errors.append("plot %s: invalid size or price" % p["id"])
+		for n in p["next_to"]:
+			if find(land["plots"], n).is_empty():
+				errors.append("plot %s: unknown neighbour '%s'" % [p["id"], n])
 	for c in emp("cities")["cities"]:
 		if find(emp("cities")["types"], c["type"]).is_empty():
 			errors.append("city %s: unknown type" % c["id"])

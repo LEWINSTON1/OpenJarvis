@@ -35,6 +35,10 @@ var pricing_card: PricingCard
 var home_card: HomeCard
 var event_card: EventCard
 var service_box: ServiceBox
+## The page about one plot of land (opened by tapping it).
+var plot_box: PlotBox
+var view_button: Button
+var _saved_view := 0.0
 var xp_bar: ProgressBar
 var clock_label: Label
 var clock_icon: TextureRect
@@ -72,6 +76,9 @@ func _init() -> void:
 			open_tab("upgrades")
 		elif not up:
 			close_drawer())
+	world_view.pulled_up.connect(func() -> void:
+		if tab.is_empty():
+			open_tab("upgrades"))
 	add_child(touch)
 	add_child(_build_top())
 	add_child(_build_sides())
@@ -166,7 +173,18 @@ func _build_sides() -> Control:
 	for b in [gift_button, report_button, event_button]:
 		right.add_child(b)
 	_badges["gift"] = _badge(gift_button)
+	view_button = _round("map", _on_view_button, 76)
+	view_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	right.add_child(view_button)
 	return box
+
+
+## Back to the garage; from there out to see all the land.
+func _on_view_button() -> void:
+	if world_view.is_moved():
+		world_view.reset_camera()
+	else:
+		world_view.zoom_by(1.7)
 
 
 func _on_event_button() -> void:
@@ -296,6 +314,14 @@ func _fill_pages() -> void:
 	pages["fuel"].add_child(pricing_card)
 	service_box = ServiceBox.new()
 	pages["lot"].add_child(service_box)
+	service_box.plot_wanted.connect(open_plot)
+	pages["plot"] = UIKit.vbox(content, 14)
+	pages["plot"].visible = false
+	plot_box = PlotBox.new()
+	pages["plot"].add_child(plot_box)
+	plot_box.preview.connect(func(b: String) -> void:
+		if WorldHub.instance:
+			WorldHub.instance.service.show_ghost(b, plot_box.plot_id if not b.is_empty() else ""))
 	event_card = EventCard.new()
 	pages["business"].add_child(event_card)
 	stage_card = StageCard.new()
@@ -314,6 +340,8 @@ func _fill_pages() -> void:
 func open_tab(id: String) -> void:
 	var opening := tab.is_empty()
 	tab = id
+	if id != "plot":
+		_leave_plot()
 	for t in pages:
 		pages[t].visible = t == id
 		_mark_dock(t, t == id)
@@ -321,7 +349,7 @@ func open_tab(id: String) -> void:
 	_drawer.visible = true
 	bottom.get_child(0).visible = false
 	# Keep in sight what the page is about: the garage, or the lot across the road.
-	world_view.covered = DRAWER * (0.95 if id == "lot" else 0.4)
+	world_view.covered = DRAWER * (0.95 if id in ["lot", "plot"] else 0.4)
 	UIFx.cascade(pages[id])
 	if opening:
 		AudioManager.play_sfx("open")
@@ -329,8 +357,26 @@ func open_tab(id: String) -> void:
 	refresh()
 
 
+## Shows a plot: the camera goes there and the drawer tells about it.
+func open_plot(plot_id: String, building: String = "") -> void:
+	if WorldHub.instance:
+		WorldHub.instance.service.select(plot_id)
+	var at := ServiceLot.center(plot_id)
+	world_view.focus_on(at + Vector3(-1.0, 0, -4.0), 26.0)
+	plot_box.open(plot_id, building)
+	open_tab("plot")
+
+
+func _leave_plot() -> void:
+	world_view.clear_focus()
+	if WorldHub.instance and WorldHub.instance.service:
+		WorldHub.instance.service.select("")
+
+
 ## The open tab stands up, the others step back.
 func _mark_dock(id: String, on: bool) -> void:
+	if not dock_buttons.has(id):
+		return
 	var b: Button = dock_buttons[id]
 	b.modulate = Color.WHITE if on or tab.is_empty() else Color(0.84, 0.87, 0.94)
 	if on:
@@ -343,6 +389,7 @@ func close_drawer() -> void:
 	tab = ""
 	for t in dock_buttons:
 		_mark_dock(t, false)
+	_leave_plot()
 	world_view.covered = 0.0
 	AudioManager.play_sfx("close")
 	_slide(0.0)
@@ -387,18 +434,17 @@ func _on_world_tapped(at: Vector2) -> void:
 	var id := world_view.marker_at(at)
 	match id:
 		"":
-			close_drawer()
+			var plot := ServiceLot.plot_at(world_view.ground_at(at))
+			if (not is_drawer_open() or tab == "plot") and not plot.is_empty() and ServiceLot.plot_state(plot) != "wild":
+				open_plot(plot)
+			else:
+				close_drawer()
 		"tank":
 			open_tab("fuel")
 		"pump":
 			open_tab("upgrades")
-		"cafe":
-			if Cafe.level(GameManager.state) > 0:
-				UINav.go("cafe")
-			else:
-				show_node(service_box)
 		_:
-			show_node(service_box)
+			open_plot(id)
 
 
 # --- Cards ----------------------------------------------------------------------
@@ -456,6 +502,7 @@ func _ready() -> void:
 		if is_drawer_open():
 			_drawer.custom_minimum_size.y = _drawer_height())
 	refresh()
+	world_view.restore_camera(Settings.get_value("home_camera"))
 
 
 func _notification(what: int) -> void:
@@ -469,6 +516,10 @@ func _process(delta: float) -> void:
 	if _tip_timer <= 0.0 and is_visible_in_tree() and GameManager.booted:
 		_tip_timer = 1.0
 		_refresh_tip()
+	_saved_view += delta
+	if _saved_view > 4.0:
+		_saved_view = 0.0
+		Settings.set_value("home_camera", world_view.camera_state())
 	if stage_button.visible:
 		stage_button.pivot_offset = stage_button.size * 0.5
 		stage_button.scale = Vector2.ONE * (1.0 + 0.018 * sin(Time.get_ticks_msec() / 180.0))
@@ -554,11 +605,17 @@ func _refresh_overlays(cfg: GameConfig, st: GameState, fuel_ratio: float) -> voi
 		pins.append({"id": "pump", "pos": GarageLot.ISLAND + Vector3(0, 5.5, 0), "icon": "upgrade"})
 	elif st.fuel_l >= 1.0:
 		pins.append({"id": "pump", "pos": GarageLot.ISLAND + Vector3(0, 5.5, 0), "icon": "upgrade", "show": false})
-	if Cafe.level(st) > 0 or "cafe" in sites:
-		pins.append({"id": "cafe", "pos": ServiceLot.CAFE_AT + Vector3(0, 5.5, 0), "icon": "cafe", "show": "cafe" in sites})
-	for s in Sites.all(cfg):
-		if Sites.level(st, s["id"]) > 0 or s["id"] in sites:
-			pins.append({"id": s["id"], "pos": ServiceLot.PLACES[s["id"]] + Vector3(0, 5.5, 0), "icon": s["icon"], "show": s["id"] in sites})
+	for p in Land.plots(cfg):
+		var at := ServiceLot.center(p["id"])
+		match ServiceLot.plot_state(p["id"]):
+			"built":
+				var b := Land.building_on(st, p["id"])
+				var better := b in sites
+				pins.append({"id": p["id"], "pos": at + Vector3(0, 6.0, 0), "icon": PlotBox.icon_of(b), "show": better})
+			"site":
+				pins.append({"id": p["id"], "pos": at + Vector3(0, 2.5, 0), "icon": "build"})
+			"sale":
+				pins.append({"id": p["id"], "pos": at + Vector3(0, 3.5, 0), "icon": "price", "show": Land.check_buy(st, cfg, p["id"]) == Land.R_OK})
 	world_view.markers = pins
 	# Running boosts with their time.
 	var active: Dictionary = st.boosts["active"]

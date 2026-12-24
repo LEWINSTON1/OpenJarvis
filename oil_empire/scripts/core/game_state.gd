@@ -19,7 +19,7 @@ const STAT_KEYS: Array[String] = [
 	"weekly_claimed", "objects_opened", "cafes_opened", "cafe_revenue", "cafe_served", "cafe_lost", "cafe_supplies",
 	"site_revenue", "site_served", "cities_opened", "countries_opened", "objects_built", "city_stations", "city_revenue",
 	"staff_hired", "salaries_paid", "events_decided", "companies_bought", "rivals_bought", "dividends", "loans_paid",
-	"best_city_share", "best_total_share", "best_capitalization", "cities_led", "season_claimed", "offers_taken", "gifts_taken", "station_managers",
+	"best_city_share", "best_total_share", "best_capitalization", "cities_led", "season_claimed", "offers_taken", "gifts_taken", "station_managers", "plots_bought",
 ]
 
 var cash: float = 0.0
@@ -66,6 +66,7 @@ var player: Dictionary = {}      # Player: level, XP rewards, points, tokens, pe
 var personnel: Dictionary = {}   # Personnel: people and job offers
 var cafe: Dictionary = {}        # Cafe
 var sites: Dictionary = {}       # Sites: service area
+var land: Dictionary = {"owned": [], "on": {}}  # Land: plots and what stands on them
 var cities: Dictionary = {}      # Cities: opened cities with land and objects
 var world: Dictionary = {}       # Clockwork: world clock, speed; Events
 var companies: Dictionary = {}   # Companies, Deals: rivals and targets
@@ -125,6 +126,7 @@ func to_dict() -> Dictionary:
 		"personnel": personnel.duplicate(true),
 		"cafe": cafe.duplicate(true),
 		"sites": sites.duplicate(true),
+		"land": land.duplicate(true),
 		"cities": cities.duplicate(true),
 		"world": world.duplicate(true),
 		"companies": companies.duplicate(true),
@@ -188,6 +190,8 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 	s.personnel = Personnel.parse(d.get("personnel"))
 	s.cafe = Cafe.parse(d.get("cafe"))
 	s.sites = Sites.parse(d.get("sites"))
+	s.land = Land.parse(d.get("land"))
+	Land.ensure(s, cfg)
 	s.cities = Cities.parse(d.get("cities"))
 	s.world = Clockwork.parse(d.get("world"))
 	s.companies = Companies.parse(d.get("companies"))

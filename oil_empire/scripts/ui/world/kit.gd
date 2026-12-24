@@ -348,9 +348,31 @@ static func tanker(brand: Color = Toon.BRAND) -> Node3D:
 # --- Buildings and props ----------------------------------------------------
 
 ## The player's first garage with a small shop window and a roll-up door.
-static func garage_building() -> Node3D:
+## `era` 1 the old garage, 2 renovated with a shop, 3 a modern station house.
+static func garage_building(era: int = 1) -> Node3D:
 	var g := Node3D.new()
 	g.name = "Garage"
+	if era >= 3:
+		box(g, Vector3(9.6, 0.3, 5.6), Toon.CONCRETE, Vector3(0.8, 0.15, 0))
+		box(g, Vector3(9.0, 3.6, 4.8), Toon.WHITE, Vector3(0.8, 2.1, 0))
+		box(g, Vector3(9.6, 0.5, 5.4), Toon.BRAND, Vector3(0.8, 4.1, 0))
+		box(g, Vector3(5.4, 2.4, 4.0), Toon.WALL_BLUE, Vector3(-0.6, 5.5, -0.3))
+		box(g, Vector3(5.8, 0.35, 4.4), Color("#22406E"), Vector3(-0.6, 6.8, -0.3))
+		for i in 4:
+			box(g, Vector3(1.6, 2.3, 0.12), Toon.GLASS, Vector3(-2.4 + i * 1.8, 1.6, 2.42))
+		for i in 3:
+			box(g, Vector3(1.4, 1.2, 0.12), Color("#FFF1B8"), Vector3(-2.2 + i * 1.6, 5.6, 1.74))
+		box(g, Vector3(1.1, 2.4, 0.14), Color("#22406E"), Vector3(4.6, 1.5, 2.42))
+		box(g, Vector3(5.2, 1.2, 0.3), Color("#22406E"), Vector3(0.8, 4.6, 2.75))
+		box(g, Vector3(4.6, 0.5, 0.34), Color("#FFE9B0"), Vector3(0.8, 4.6, 2.75))
+		return g
+	if era <= 1:
+		return _old_garage(g)
+	if era == 2:
+		box(g, Vector3(3.0, 2.6, 4.2), Toon.WALL_BLUE, Vector3(4.4, 1.6, 0))
+		box(g, Vector3(3.3, 0.3, 4.6), Toon.ROOF_BLUE, Vector3(4.4, 3.0, 0))
+		box(g, Vector3(2.2, 1.5, 0.12), Toon.GLASS, Vector3(4.4, 1.6, 2.14))
+		box(g, Vector3(2.4, 0.5, 0.2), Toon.BRAND, Vector3(4.4, 3.4, 2.0))
 	box(g, Vector3(7.0, 0.3, 5.0), Toon.CONCRETE, Vector3(0, 0.15, 0))
 	box(g, Vector3(6.6, 3.2, 4.6), Toon.WALL, Vector3(0, 1.9, 0))
 	box(g, Vector3(7.2, 0.35, 5.2), Toon.ROOF_RED, Vector3(0, 3.65, 0))
@@ -370,6 +392,39 @@ static func garage_building() -> Node3D:
 	box(g, Vector3(2.4, 0.22, 0.29), Toon.BRAND_DARK, Vector3(0, 4.7, 1.4))
 	for x in [-1.4, 1.4]:
 		box(g, Vector3(0.12, 0.6, 0.12), Toon.METAL_DARK, Vector3(x, 4.15, 1.4))
+	return g
+
+
+## The garage as it was bought: faded walls, a patched rusty roof, a boarded
+## window and a crooked sign.
+static func _old_garage(g: Node3D) -> Node3D:
+	var wall := Color("#D8C7A3")
+	var rust := Color("#A8623F")
+	var wood := Color("#8B6039")
+	box(g, Vector3(7.0, 0.25, 5.0), Color("#B9B3A6"), Vector3(0, 0.12, 0))
+	box(g, Vector3(6.6, 2.9, 4.6), wall, Vector3(0, 1.7, 0))
+	box(g, Vector3(6.64, 0.6, 4.64), Color("#B79F78"), Vector3(0, 0.55, 0))
+	box(g, Vector3(7.2, 0.25, 5.3), rust, Vector3(0, 3.3, 0), Vector3(4, 0, 0))
+	for i in 7:  # corrugated sheets, some of them newer
+		box(g, Vector3(0.12, 0.12, 5.3), Toon.shade(rust, 0.18), Vector3(-3.1 + i * 1.03, 3.46, 0), Vector3(4, 0, 0))
+	box(g, Vector3(1.5, 0.08, 1.7), Toon.METAL, Vector3(-1.9, 3.49, 1.0), Vector3(4, 12, 0))
+	box(g, Vector3(1.2, 0.08, 1.4), Color("#C98A5B"), Vector3(1.8, 3.42, -1.0), Vector3(4, -9, 0))
+	# A dented door, half open.
+	box(g, Vector3(2.8, 2.2, 0.1), Color("#3A3F4B"), Vector3(-1.4, 1.35, 2.31))
+	box(g, Vector3(2.8, 1.3, 0.14), Color("#8E97A3"), Vector3(-1.4, 1.85, 2.34), Vector3(0, 0, 2.5))
+	for i in 3:
+		box(g, Vector3(2.8, 0.05, 0.17), Color("#6D7682"), Vector3(-1.4, 1.45 + i * 0.36, 2.35), Vector3(0, 0, 2.5))
+	box(g, Vector3(1.8, 1.2, 0.1), Color("#6F8791"), Vector3(1.9, 1.8, 2.32))
+	box(g, Vector3(2.2, 0.26, 0.1), wood, Vector3(1.9, 1.95, 2.4), Vector3(0, 0, 14))
+	box(g, Vector3(2.2, 0.26, 0.1), Toon.shade(wood, 0.12), Vector3(1.9, 1.6, 2.42), Vector3(0, 0, -11))
+	box(g, Vector3(3.2, 0.85, 0.2), wood, Vector3(0.3, 4.0, 1.7), Vector3(0, 0, -5))
+	box(g, Vector3(2.7, 0.5, 0.22), Color("#EBDDB8"), Vector3(0.3, 4.0, 1.71), Vector3(0, 0, -5))
+	box(g, Vector3(1.8, 0.16, 0.24), rust, Vector3(0.3, 4.0, 1.72), Vector3(0, 0, -5))
+	# Odds and ends around it.
+	for i in 3:
+		cyl(g, 0.42, 0.26, Toon.BLACK, Vector3(4.0, 0.15 + i * 0.27, 1.3))
+	box(g, Vector3(0.9, 0.7, 0.7), wood, Vector3(4.2, 0.35, -0.2), Vector3(0, 18, 0))
+	cyl(g, 0.35, 0.9, Color("#5F7F8C"), Vector3(-3.9, 0.45, 1.6))
 	return g
 
 

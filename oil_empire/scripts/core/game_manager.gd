@@ -782,8 +782,27 @@ func rush_research() -> bool:
 	return _empire_action({"ok": true}, "token")
 
 
-func upgrade_cafe() -> bool:
-	return booted and _empire_action(Cafe.upgrade(state, config), "cafe")
+func upgrade_cafe(plot_id: String = "") -> bool:
+	return booted and _empire_action(Cafe.upgrade(state, config, plot_id), "cafe")
+
+
+## Buys a plot of land beside the highway.
+func buy_plot(plot_id: String) -> bool:
+	return booted and _empire_action(Land.buy(state, config, plot_id), "land")
+
+
+## Builds the cafe or a service object on a plot the player chose.
+func build_on(building: String, plot_id: String) -> bool:
+	var reason := Land.check_place(state, config, building, plot_id)
+	if reason != Land.R_OK:
+		action_failed.emit(reason)
+		return false
+	return upgrade_cafe(plot_id) if building == Land.CAFE else upgrade_site(building, plot_id)
+
+
+## Moves a standing building to another free plot.
+func move_building(building: String, plot_id: String) -> bool:
+	return booted and _empire_action(Land.move(state, config, building, plot_id), "land")
 
 
 func set_cafe_price(product: String, ratio: float) -> void:
@@ -806,8 +825,8 @@ func fill_cafe(ingredient: String = "") -> bool:
 	return _empire_action({"ok": Cafe.fill(state, config, ingredient) > 0.0, "reason": Cafe.R_NO_CASH}, "cafe_stock")
 
 
-func upgrade_site(id: String) -> bool:
-	return booted and _empire_action(Sites.upgrade(state, config, id), "site")
+func upgrade_site(id: String, plot_id: String = "") -> bool:
+	return booted and _empire_action(Sites.upgrade(state, config, id, plot_id), "site")
 
 
 func hire_site_worker(id: String) -> bool:

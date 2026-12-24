@@ -1,0 +1,218 @@
+{
+ "_comment": "The player's land south of the access road. Plots in the order they are offered; x, z: centre in the world; size M 12x12, L 16x12 (sizes w, d in world units); next_to: one of these must be owned first (empty: open from the start). Row a is by the road, d is the farthest. Old saves get plots under existing buildings for free (Land.ensure).",
+ "m2_per_unit": 9,
+ "sizes": {
+  "M": {
+   "w": 12,
+   "d": 12
+  },
+  "L": {
+   "w": 16,
+   "d": 12
+  }
+ },
+ "avenue_x": -11,
+ "road_offset": 8,
+ "plots": [
+  {
+   "id": "a2",
+   "x": -20,
+   "z": 18,
+   "size": "M",
+   "price": 600,
+   "level": 4,
+   "next_to": []
+  },
+  {
+   "id": "a3",
+   "x": -2,
+   "z": 18,
+   "size": "M",
+   "price": 1500,
+   "level": 5,
+   "next_to": []
+  },
+  {
+   "id": "b2",
+   "x": -20,
+   "z": 34,
+   "size": "M",
+   "price": 4000,
+   "level": 7,
+   "next_to": [
+    "a2",
+    "c2",
+    "b1",
+    "b3"
+   ]
+  },
+  {
+   "id": "b3",
+   "x": -2,
+   "z": 34,
+   "size": "M",
+   "price": 7000,
+   "level": 8,
+   "next_to": [
+    "a3",
+    "c3",
+    "b2",
+    "b4"
+   ]
+  },
+  {
+   "id": "a4",
+   "x": 14,
+   "z": 18,
+   "size": "L",
+   "price": 10000,
+   "level": 9,
+   "next_to": [
+    "b4",
+    "a3"
+   ]
+  },
+  {
+   "id": "a1",
+   "x": -36,
+   "z": 18,
+   "size": "L",
+   "price": 14000,
+   "level": 10,
+   "next_to": [
+    "b1",
+    "a2"
+   ]
+  },
+  {
+   "id": "b4",
+   "x": 14,
+   "z": 34,
+   "size": "L",
+   "price": 22000,
+   "level": 11,
+   "next_to": [
+    "a4",
+    "c4",
+    "b3"
+   ]
+  },
+  {
+   "id": "c2",
+   "x": -20,
+   "z": 50,
+   "size": "M",
+   "price": 30000,
+   "level": 12,
+   "next_to": [
+    "b2",
+    "d2",
+    "c1",
+    "c3"
+   ]
+  },
+  {
+   "id": "c3",
+   "x": -2,
+   "z": 50,
+   "size": "M",
+   "price": 42000,
+   "level": 13,
+   "next_to": [
+    "b3",
+    "d3",
+    "c2",
+    "c4"
+   ]
+  },
+  {
+   "id": "b1",
+   "x": -36,
+   "z": 34,
+   "size": "L",
+   "price": 50000,
+   "level": 13,
+   "next_to": [
+    "a1",
+    "c1",
+    "b2"
+   ]
+  },
+  {
+   "id": "c1",
+   "x": -36,
+   "z": 50,
+   "size": "L",
+   "price": 75000,
+   "level": 14,
+   "next_to": [
+    "b1",
+    "d1",
+    "c2"
+   ]
+  },
+  {
+   "id": "c4",
+   "x": 14,
+   "z": 50,
+   "size": "L",
+   "price": 90000,
+   "level": 14,
+   "next_to": [
+    "b4",
+    "d4",
+    "c3"
+   ]
+  },
+  {
+   "id": "d2",
+   "x": -20,
+   "z": 66,
+   "size": "M",
+   "price": 130000,
+   "level": 15,
+   "next_to": [
+    "c2",
+    "d1",
+    "d3"
+   ]
+  },
+  {
+   "id": "d3",
+   "x": -2,
+   "z": 66,
+   "size": "M",
+   "price": 170000,
+   "level": 16,
+   "next_to": [
+    "c3",
+    "d2",
+    "d4"
+   ]
+  },
+  {
+   "id": "d1",
+   "x": -36,
+   "z": 66,
+   "size": "L",
+   "price": 240000,
+   "level": 17,
+   "next_to": [
+    "c1",
+    "d2"
+   ]
+  },
+  {
+   "id": "d4",
+   "x": 14,
+   "z": 66,
+   "size": "L",
+   "price": 320000,
+   "level": 18,
+   "next_to": [
+    "c4",
+    "d3"
+   ]
+  }
+ ]
+}

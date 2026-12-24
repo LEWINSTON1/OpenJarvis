@@ -9,10 +9,17 @@ func test_visit_interval_follows_customers() -> void:
 
 
 func test_every_site_has_a_road_to_it() -> void:
-	for id in ServiceLot.PLACES:
-		assert_true(ServiceLot.GATES.has(id), id)
-		for i in 3:
-			assert_true(absf(ServiceLot._spot(id, i).x - ServiceLot.PLACES[id].x) < 8.0, id)
+	var cfg := GameConfig.load_default()
+	for id in Land.buildings(cfg):
+		assert_true(ServiceLot.KINDS.has(id), id)
+		for p in Land.plots(cfg):
+			if not Land.fits(cfg, id, p["id"]):
+				continue
+			var at := ServiceLot.center(p["id"])
+			var half := ServiceLot.plot_size(p["id"]) / 2.0
+			for i in 1 if ServiceLot.KINDS[id].has("one") else ServiceLot.SPOTS:
+				var d := ServiceLot._spot(id, i, at) - at
+				assert_true(absf(d.x) <= half.x and absf(d.z) <= half.y, "%s parks on its own plot %s" % [id, p["id"]])
 
 
 ## Mark compares the purchases himself: at level 4 with spare money he names

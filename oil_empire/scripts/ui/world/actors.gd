@@ -25,9 +25,21 @@ class Vehicle:
 	var _t := 0.0
 	var _heading := 0.0
 	var _bounce := 0.0
+	## Height of the road (the bridge) and motorway speed: coming, the vehicle
+	## does `rush` while more than `rush_left` points remain; leaving, on the
+	## last `rush_left` points.
+	var _y := 0.0
+	var rush := 0.0
+	var rush_left := 0
+	## Bumper to middle; set by the hub, which also holds a vehicle back while
+	## another one drives close ahead of it.
+	var half := 1.2
+	var held := false
+	var held_for := 0.0
 
 	func _init(n: Node3D, at: Vector3, heading_deg: float = 0.0) -> void:
 		node = n
+		_y = at.y
 		node.position = at
 		_heading = deg_to_rad(heading_deg)
 		node.rotation.y = _heading
@@ -44,7 +56,10 @@ class Vehicle:
 
 	func update(dt: float) -> bool:
 		_t += dt
-		var budget := speed * dt
+		held_for = held_for + dt if held else 0.0
+		if held and held_for < 6.0:  # never wait for ever
+			return true
+		var budget := (rush if rush > 0.0 and (path.size() <= rush_left if leaving else path.size() > rush_left) else speed) * dt
 		var moving := false
 		while budget > 0.0 and not path.is_empty():
 			var to := path[0] - node.position
@@ -53,6 +68,7 @@ class Vehicle:
 			if dist < 0.001:
 				path.pop_front()
 				continue
+			_y = lerpf(_y, path[0].y, clampf(budget / dist, 0.0, 1.0))
 			moving = true
 			var want := atan2(-to.z, to.x)
 			_heading = lerp_angle(_heading, want, clampf(dt * 8.0, 0.0, 1.0))
@@ -66,7 +82,7 @@ class Vehicle:
 		node.rotation.y = _heading
 		# A cartoon suspension bounce while driving.
 		_bounce = lerpf(_bounce, 1.0 if moving else 0.0, clampf(dt * 4.0, 0.0, 1.0))
-		node.position.y = absf(sin(_t * 14.0)) * 0.06 * _bounce
+		node.position.y = _y + absf(sin(_t * 14.0)) * 0.06 * _bounce
 		node.rotation.z = sin(_t * 9.0) * 0.015 * _bounce
 		return not (leaving and path.is_empty())
 

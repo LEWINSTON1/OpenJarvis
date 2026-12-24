@@ -302,13 +302,13 @@ PRESTIGE_BUTTON,Sell for +{points} Legacy,Продать за +{points} Насл
 PRESTIGE_CONFIRM_TITLE,Sell the company?,Продать компанию?
 PRESTIGE_CONFIRM_BODY,"You get +{points} Legacy (+{pct}% to all sales prices, forever).
 
-Reset: cash, fuel, garage upgrades, stations, oil fields, refinery, trucks, contracts, cafe, service area, cities, bought companies, loans, staff (except Mark), stage (back to 1).
+Reset: cash, fuel, garage upgrades, stations, oil fields, refinery, trucks, contracts, cafe, land and everything on it, cities, bought companies, loans, staff (except Mark), stage (back to 1).
 
 Kept: Legacy, research, player level and skills, brand, statistics, achievements and collected rewards, daily missions, settings.
 
 Your current save is archived first.","Вы получите +{points} Наследия (+{pct}% ко всем ценам продажи навсегда).
 
-Сбросится: деньги, топливо, улучшения гаража, заправки, месторождения, НПЗ, бензовозы, контракты, кафе, объекты у гаража, города, купленные компании, кредиты, сотрудники (кроме Марка), этап (снова 1).
+Сбросится: деньги, топливо, улучшения гаража, заправки, месторождения, НПЗ, бензовозы, контракты, кафе, земля и всё на ней, города, купленные компании, кредиты, сотрудники (кроме Марка), этап (снова 1).
 
 Сохранится: Наследие, исследования, уровень игрока и навыки, бренд, статистика, достижения и полученные награды, ежедневные задания, настройки.
 
@@ -803,7 +803,7 @@ HOME_ENTERPRISES,Enterprises,Предприятия
 HOME_TASKS,Active tasks,Задания
 HOME_REPUTATION,Reputation,Репутация
 HOME_NEXT,Opening soon,Скоро откроется
-HOME_SERVICE,By the garage,Объекты у гаража
+HOME_SERVICE,Your land,Ваша территория
 MARK_ROLE,Your first manager,Ваш первый управляющий
 MARK_GO,Show me,Показать
 INTRO_1,"Hi! So you are the new owner? Glad to meet you. To be honest, things haven't gone too well for me. The station is old, the equipment needs repair, and there are fewer customers.","Привет! Значит, ты и есть новый владелец? Рад познакомиться. Честно говоря, дела у меня пошли не очень. Заправка старая, оборудование требует ремонта, а клиентов стало меньше."
@@ -1533,3 +1533,45 @@ EVENT_REFINERY_RUSH_FULL,Full power,На полную мощность
 EVENT_REFINERY_RUSH_STEADY,Keep the pace,Работать как обычно
 NOTIFY_TEXT,{text},{text}
 TIP_INVEST,"Best use of our money now: {name}. Pays back in {m} min.","Выгоднее всего сейчас: {name}. Окупится за {m} мин."
+SITE_REST,Rest zone,Зона отдыха
+SITE_REST_DESC,"Shade, tables and a fountain: more drivers stop with you.","Тень, столики и фонтан: водители охотнее останавливаются у вас."
+SITE_WAREHOUSE,Warehouse,Склад
+SITE_WAREHOUSE_DESC,Bulk buying: fuel from suppliers gets cheaper.,Закупки оптом: топливо у поставщиков дешевле.
+SITE_OFFICE,Head office,Административное здание
+SITE_OFFICE_DESC,Order in the papers: lower salaries and building costs.,Порядок в делах: дешевле зарплаты и стройка.
+SITE_RESTAURANT,Restaurant,Ресторан
+SITE_RESTAURANT_DESC,A full dinner by the motorway. Needs a good name.,Полноценный ужин у трассы. Нужна хорошая репутация.
+SITE_DISPATCH,Dispatch centre,Диспетчерская
+SITE_DISPATCH_DESC,Tankers drive faster and contracts pay more.,"Бензовозы ездят быстрее, контракты дороже."
+SITE_TANKFARM,Tank farm,Нефтебаза
+SITE_TANKFARM_DESC,Large tanks: more storage everywhere and cheaper fuel.,Большие резервуары: больше запас и дешевле топливо.
+SITE_TERMINAL,Shipping terminal,Терминал отгрузки
+SITE_TERMINAL_DESC,Loads fuel for wholesale buyers from other regions.,Отгружает топливо оптовым покупателям из других регионов.
+SITE_COSTS,Costs {costs}/min,Расходы {costs}/мин
+PLOT_NAME,Plot {n},Участок {n}
+PLOT_TITLE,{name} · {area} m² · {size},{name} · {area} м² · {size}
+PLOT_SIZE_M,medium,средний
+PLOT_SIZE_L,large,большой
+PLOT_OFFER,"Free land beside the motorway. Buy it, then choose what to build.","Свободная земля у автомагистрали. Купите её и выберите, что построить."
+PLOT_BUY,Buy · {cost},Купить · {cost}
+PLOT_PRICE,{cost},{cost}
+PLOT_FREE,ready for building,готов к стройке
+PLOT_SHOW,Show,Показать
+PLOT_PICK,See it on the map,Посмотреть на карте
+PLOT_FITS,What can stand here,Что здесь можно построить
+PLOT_NEED_LEVEL,"Opens at level {n}, yours is {cur}","Откроется на уровне {n}, у вас {cur}"
+PLOT_NEED_NEXT,First buy the plot next to it,Сначала купите соседний участок
+PLOT_CHOOSE,Choose · {cost},Выбрать · {cost}
+PLOT_INCOME,About {profit}/min at the start,Около {profit}/мин на старте
+PLOT_NOTHING,Everything that fits here stands already. New enterprises open with your level.,"Всё, что сюда подходит, уже построено. Новые предприятия открываются с уровнем."
+PLOT_PREVIEW,This is how it will stand on {plot}. Building starts at once.,Так это будет стоять: {plot}. Стройка начнётся сразу.
+PLOT_WITH_LAND,Includes the land: {land},В цену входит земля: {land}
+PLOT_BACK,Other choice,Другой вариант
+PLOT_BUILD,Build · {cost},Построить · {cost}
+PLOT_SHORT,{left} more needed,Не хватает {left}
+PLOT_MOVE_TITLE,Move here for free,Перенести сюда бесплатно
+PLOT_MOVE,Move,Перенести
+PLOT_MOVE_HINT,"To move it, tap a free plot of your own.","Чтобы перенести, нажмите на свой свободный участок."
+LAND_SUMMARY,Your land: {n} of {max} plots · {area} m²,Ваша земля: {n} из {max} участков · {area} м²
+NOTIFY_NO_PLOT,A free plot is needed for that,Для этого нужен свободный участок
+NOTIFY_PLOT_SMALL,This plot is too small,Этот участок мал для такого здания

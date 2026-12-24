@@ -33,6 +33,7 @@ var _heat := 0.0
 var _snow_cover: MeshInstance3D
 var _cover := 0.0
 var _glow_mat: StandardMaterial3D
+var _lights: MultiMeshInstance3D
 var _first := true
 
 
@@ -55,7 +56,7 @@ static func icon(cfg: GameConfig, t: float) -> String:
 func _build_snow() -> void:
 	_snow_cover = MeshInstance3D.new()
 	var q := PlaneMesh.new()
-	q.size = Vector2(WorldHub.X_MAX - WorldHub.X_MIN + 60, 130)
+	q.size = Vector2(WorldHub.X_MAX - WorldHub.X_MIN + 60, 220)
 	_snow_cover.mesh = q
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.95, 0.97, 1.0, 0.0)
@@ -65,7 +66,7 @@ func _build_snow() -> void:
 	_snow_cover.material_override = m
 	_snow_cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Between the grass and the road surface: roads and water stay clear.
-	_snow_cover.position = Vector3((WorldHub.X_MIN + WorldHub.X_MAX) / 2.0, 0.07, 0)
+	_snow_cover.position = Vector3((WorldHub.X_MIN + WorldHub.X_MAX) / 2.0, 0.07, 10)
 	_snow_cover.visible = false
 	add_child(_snow_cover)
 
@@ -89,20 +90,35 @@ func _build_glows(points: Array[Vector3]) -> void:
 	_glow_mat.albedo_texture = tex
 	_glow_mat.albedo_color = Color(1.0, 0.78, 0.4, 0.0)
 	_glow_mat.no_depth_test = false
+	add_child(_pools(points))
+	_lights = _pools([])
+	add_child(_lights)
+
+
+## Lights of the player's land, which change as it grows.
+func set_lights(points: Array[Vector3]) -> void:
+	_fill(_lights.multimesh, points)
+
+
+func _pools(points: Array[Vector3]) -> MultiMeshInstance3D:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1, 1)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = plane
-	mm.instance_count = points.size()
-	for i in points.size():
-		# y of a point is the size of its light.
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(points[i].y, 1, points[i].y)), Vector3(points[i].x, 0.36, points[i].z)))
+	_fill(mm, points)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = _glow_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	return mi
+
+
+static func _fill(mm: MultiMesh, points: Array[Vector3]) -> void:
+	mm.instance_count = points.size()
+	for i in points.size():
+		# y of a point is the size of its light.
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(points[i].y, 1, points[i].y)), Vector3(points[i].x, 0.36, points[i].z)))
 
 
 ## Sky values at a phase of the day.

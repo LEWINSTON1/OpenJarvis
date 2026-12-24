@@ -16,7 +16,7 @@ extends RefCounted
 ## never overwrites data it does not understand.
 
 const FORMAT_ID := "oil_empire_save"
-const CURRENT_VERSION := 6
+const CURRENT_VERSION := 7
 
 const E_PARSE := "parse_error"
 const E_FORMAT := "bad_format"
@@ -92,7 +92,7 @@ static func migrate(data: Dictionary, from_version: int, to_version: int, migrat
 ## When the format changes: bump CURRENT_VERSION and add an entry here
 ## (and a test in tests/unit/test_save_codec.gd).
 static func default_migrations() -> Dictionary:
-	return {1: migrate_v1_to_v2, 2: migrate_v2_to_v3, 3: migrate_v3_to_v4, 4: migrate_v4_to_v5, 5: migrate_v5_to_v6}
+	return {1: migrate_v1_to_v2, 2: migrate_v2_to_v3, 3: migrate_v3_to_v4, 4: migrate_v4_to_v5, 5: migrate_v5_to_v6, 6: migrate_v6_to_v7}
 
 
 ## v1 (0.1.x) -> v2 (0.2.0): adds the activity clock and mission records.
@@ -139,6 +139,18 @@ static func migrate_v5_to_v6(data: Dictionary) -> Dictionary:
 	st["corp"] = {}
 	if st.get("boosts") is Dictionary:
 		st["boosts"]["streak"] = 1 if int(SafeParse.num(st["boosts"].get("gift_n"))) > 0 else 0
+	out["state"] = st
+	return out
+
+
+## v6 (2.0) -> v7 (2.1): land beside the highway. Nobody owned plots; loading
+## gives each standing building a plot of its own for free (Land.ensure).
+static func migrate_v6_to_v7(data: Dictionary) -> Dictionary:
+	var out := data.duplicate(true)
+	var st: Variant = out.get("state", {})
+	if not st is Dictionary:
+		st = {}
+	st["land"] = {}
 	out["state"] = st
 	return out
 

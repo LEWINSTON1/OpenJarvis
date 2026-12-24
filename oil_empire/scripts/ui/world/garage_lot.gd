@@ -9,7 +9,6 @@ extends Node3D
 ## a canopy, a billboard appears with customer traffic, a hired attendant
 ## works by the pump.
 
-const ENTRY_X := -46.0
 const PUMP := Vector3(-10.0, 0, 0.2)
 const QUEUE: Array[Vector3] = [Vector3(-14.4, 0, 0.2), Vector3(-18.6, 0, 0.2), Vector3(-22.8, 0, 0.2), Vector3(-27.0, 0, 0.2), Vector3(-31.2, 0, 0.2)]
 const ISLAND := Vector3(-10.0, 0, -2.0)
@@ -62,11 +61,17 @@ func sync(celebrate: bool) -> void:
 	var pump_lv := Upgrades.level(st, "dispenser_speed") if live else 3
 	var sign_lv := Upgrades.level(st, "customer_traffic") if live else 1
 	var hired := live and Upgrades.level(st, "fuel_attendant") > 0
-	_place("garage", "garage", func() -> Node3D: return Kit.garage_building(), Vector3(-17, 0, -6.5), celebrate)
+	var era := 1
+	if live:
+		var bought := 0
+		for id in st.upgrade_levels:
+			bought += int(st.upgrade_levels[id])
+		era = 3 if bought >= 24 else (2 if bought >= 9 else 1)
+	_place("garage", "garage|%d" % era, func() -> Node3D: return Kit.garage_building(era), Vector3(-17, 0, -6.5), celebrate)
 	var tank_h := minf(1.8 + tank_lv * 0.45, 5.4)
 	var tank_r := minf(1.2 + tank_lv * 0.08, 1.7)
-	_place("tank", "tank|%d" % tank_lv, func() -> Node3D: return Kit.storage_tank(tank_r, tank_h), TANK_AT, celebrate)
-	var canopy := 0 if pump_lv < 3 else (1 if pump_lv < 6 else 2)
+	_place("tank", "tank|%d" % tank_lv, _tanks.bind(tank_r, tank_h, tank_lv), TANK_AT, celebrate)
+	var canopy := 0 if pump_lv < 3 else (1 if pump_lv < 6 else (2 if pump_lv < 12 else 3))
 	_place("island", "island|%d" % pump_lv, func() -> Node3D: return _island(canopy, pump_lv), ISLAND, celebrate)
 	if sign_lv > 0:
 		var big := mini(1 + sign_lv / 3, 3)
@@ -160,8 +165,11 @@ func _new_car(id: int, at: Vector3) -> Actors.Vehicle:
 
 func _on_arrived(id: int) -> void:
 	var slot := QUEUE[mini(_queue.size(), QUEUE.size() - 1)]
-	var car := _new_car(id, Vector3(ENTRY_X, 0, WorldHub.LANE_IN))
-	car.go([Vector3(slot.x - 3.5, 0, WorldHub.LANE_IN), Vector3(slot.x - 1.0, 0, 1.6), slot])
+	var way := Highway.way_in().slice(1)  # from the slip road of the motorway
+	var car := _new_car(id, way[0])
+	car.rush = 24.0
+	car.rush_left = 3
+	car.go(way.slice(1) + [Vector3(slot.x - 3.5, 0, WorldHub.LANE_IN), Vector3(slot.x - 1.0, 0, 1.6), slot])
 	_queue.append(car)
 
 
@@ -169,7 +177,10 @@ func _on_service_started(id: int) -> void:
 	var car := _take_queue(id)
 	if car == null:
 		car = _new_car(id, PUMP)
-	car.go([Vector3(car.node.position.x + 0.5, 0, PUMP.z), PUMP])
+	if car.path.size() > 2:  # still on the way: straight to the pump
+		car.path[car.path.size() - 1] = PUMP
+	else:
+		car.go([Vector3(car.node.position.x + 0.5, 0, PUMP.z), PUMP])
 	_pump_car = car
 	_shift_queue()
 
@@ -183,6 +194,8 @@ func _on_served(id: int, _liters: float, revenue: float) -> void:
 	if hub.active_view == "home":
 		AudioManager.play_sfx("ding")  # the pump's bell: tank full
 	hub.float_text(PUMP + Vector3(0, 3.2, 0), "+" + NumberFormat.money(revenue), UITheme.SUCCESS)
+	if hub.service.take_visitor(car):
+		return
 	_leave(car, [Vector3(-5.0, 0, PUMP.z), Vector3(-1.5, 0, WorldHub.LANE_IN)])
 
 
@@ -193,8 +206,8 @@ func _on_lost(id: int, _reason: String) -> void:
 		_leave(car, [Vector3(car.node.position.x + 3.0, 0, WorldHub.LANE_IN)])
 		return
 	# A driver who saw the queue and never stopped.
-	var passing := _new_car(id, Vector3(ENTRY_X, 0, WorldHub.LANE_IN))
-	_leave(passing, [])
+	var way := Highway.way_in().slice(1)
+	_leave(_new_car(id, way[0]), way.slice(1))
 
 
 func _on_fuel_purchased(liters: float, _cost: float) -> void:
@@ -206,7 +219,9 @@ func _on_fuel_purchased(liters: float, _cost: float) -> void:
 
 func _leave(car: Actors.Vehicle, waypoints: Array) -> void:
 	var path := waypoints.duplicate()
-	path.append(Vector3(WorldHub.X_MAX, 0, WorldHub.LANE_IN))
+	path.append_array(Highway.way_out())
+	car.rush = 18.0
+	car.rush_left = 8
 	car.go(path, true)
 	car.speed = CUSTOMER_SPEED
 
@@ -266,9 +281,10 @@ func _attract_loop(dt: float) -> void:
 		return
 	_attract = 3.0
 	_attract_id += 1
-	var car := _new_car(_attract_id, Vector3(ENTRY_X, 0, WorldHub.LANE_IN))
+	var way := Highway.way_in().slice(3)
+	var car := _new_car(_attract_id, way[0])
 	_cars.erase(car)  # scenery, not a customer of the simulation
-	_leave(car, [Vector3(PUMP.x - 4.5, 0, WorldHub.LANE_IN), Vector3(PUMP.x - 1.0, 0, 1.6), PUMP, Vector3(-5.0, 0, PUMP.z), Vector3(-1.5, 0, WorldHub.LANE_IN)])
+	_leave(car, way.slice(1) + [Vector3(PUMP.x - 4.5, 0, WorldHub.LANE_IN), Vector3(PUMP.x - 1.0, 0, 1.6), PUMP, Vector3(-5.0, 0, PUMP.z), Vector3(-1.5, 0, WorldHub.LANE_IN)])
 	car.speed = 8.0
 
 
@@ -302,6 +318,17 @@ func _update_hose() -> void:
 		var t := fmod(_time * 1.4 + k * 0.2, 1.0)
 		var drop := _hose.get_child(k) as Node3D
 		drop.position = a.lerp(b, t) + Vector3(0, sin(t * PI) * 0.3, 0)
+
+
+## The storage tank; a second and a third stand beside it at high levels.
+static func _tanks(r: float, h: float, level: int) -> Node3D:
+	var n := Node3D.new()
+	n.add_child(Kit.storage_tank(r, h))
+	for i in mini(level / 8, 2):
+		var t := Kit.storage_tank(0.95, h * 0.7)
+		t.position = Vector3(3.4 if i == 0 else 0.9, 0, 0.2 if i == 0 else 2.9)
+		n.add_child(t)
+	return n
 
 
 # --- Models -------------------------------------------------------------------
@@ -344,9 +371,15 @@ static func _island(canopy: int, level: int = 1) -> Node3D:
 			Kit.box(n, Vector3(0.28, 3.8, 0.28), Toon.WHITE, Vector3(x, 1.9, 0.6))
 		Kit.box(n, Vector3(w, 0.45, 4.6), Toon.WHITE, Vector3(0, 3.95, 1.0))
 		Kit.box(n, Vector3(w + 0.05, 0.22, 4.65), Toon.BRAND, Vector3(0, 3.85, 1.0))
-		if canopy == 2:
+		if canopy == 3:  # the grand canopy: second fascia, light band, crown
+			Kit.box(n, Vector3(w + 1.0, 0.3, 5.6), Color("#22406E"), Vector3(0, 4.3, 1.0))
+			Kit.part(n, Kit.box_mesh(Vector3(w + 1.04, 0.1, 5.64)), Color("#FFF7C2"), Vector3(0, 4.12, 1.0), Vector3.ZERO, false, true)
+			Kit.box(n, Vector3(4.2, 1.3, 0.3), Color("#22406E"), Vector3(0, 5.2, 3.4))
+			Highway.text(n, "PETROL", 0.8, Toon.WHITE, Vector3(0, 5.2, 3.57))
+		if canopy >= 2:
 			for x in [-2.5, 0.0, 2.5]:
 				Kit.part(n, Kit.box_mesh(Vector3(0.9, 0.06, 0.5)), Color("#FFF7C2"), Vector3(x, 3.7, 1.0), Vector3.ZERO, false, true)
+		if canopy == 2:
 			Kit.box(n, Vector3(2.4, 0.8, 0.2), Toon.BRAND, Vector3(0, 4.6, 3.2))
 			Kit.box(n, Vector3(2.0, 0.5, 0.22), Toon.WHITE, Vector3(0, 4.6, 3.2))
 	return n

@@ -2,8 +2,9 @@ class_name WorldWindow
 extends Control
 ## A window onto the shared 3D world (WorldHub) for one screen: its own
 ## isometric camera on one of WorldHub.VIEWS. A sideways swipe pans the
-## camera along the road (up/down swipes still scroll the screen). Floating
-## texts of the world are drawn on top.
+## camera along the road (up/down swipes still scroll the screen). Views with
+## "z" and "zoom" (home) pan freely with one finger and zoom with two.
+## Floating texts of the world are drawn on top.
 
 ## Looking down at about 38°, turned 25° from the road, so the road runs
 ## nearly across the screen and the lots along it fit a wide window.
@@ -31,6 +32,21 @@ signal picked(id: String)
 var _view_size := 0.0
 var _view_pos := Vector3.ZERO
 var _pan_target := 0.0
+## North-south pan and zoom factor of views that allow them.
+var pan_z := 0.0
+var _pulled := false
+## A swipe up that began near the lower edge of a free view.
+signal pulled_up
+var zoom := 1.0
+var _pan_z_target := 0.0
+var _zoom_target := 1.0
+## Finger index -> position while touching; the distance of two fingers.
+var _fingers := {}
+var _pinch := 0.0
+var _press_pan_z := 0.0
+var _moved := false
+## A place kept in the middle whatever the pan (a chosen plot): {pos, size}.
+var _focus := {}
 var _press := Vector2.ZERO
 var _press_pan := 0.0
 var _tracking := false
@@ -69,6 +85,8 @@ func _init(view: String = "home", drift: bool = false) -> void:
 	add_child(overlay)
 
 
+## Set by developer tools that only need the last frame.
+static var no_draw := false
 var _still_for := 0.0
 
 
@@ -117,6 +135,60 @@ func _on_screen(p3: Vector3) -> Vector2:
 	return camera.unproject_position(p3) * (size.y / maxf(viewport.size.y, 1.0))
 
 
+## The point of the ground under a point of this window.
+func ground_at(p: Vector2) -> Vector3:
+	var at := p * (maxf(viewport.size.y, 1.0) / maxf(size.y, 1.0))
+	var from := camera.project_ray_origin(at)
+	var dir := camera.project_ray_normal(at)
+	return from - dir * (from.y / dir.y)
+
+
+## Keeps a place in the middle of the uncovered part until clear_focus().
+func focus_on(pos: Vector3, width: float) -> void:
+	_focus = {"pos": pos, "size": width}
+
+
+func clear_focus() -> void:
+	_focus = {}
+
+
+func is_free_view() -> bool:
+	return view().has("z")
+
+
+func zoom_by(factor: float) -> void:
+	var v := view()
+	if v.has("zoom"):
+		_zoom_target = clampf(_zoom_target * factor, v["zoom"].x / v["size"], v["zoom"].y / v["size"])
+
+
+## Back to the garage in the usual size, or out to see all the land.
+func reset_camera() -> void:
+	_pan_target = 0.0
+	_pan_z_target = 0.0
+	_zoom_target = 1.0
+
+
+func is_moved() -> bool:
+	return absf(_pan_target) > 1.0 or absf(_pan_z_target) > 1.0 or absf(_zoom_target - 1.0) > 0.05
+
+
+## Remembers where the camera is, for the next start of the game.
+func camera_state() -> Array:
+	return [_pan_target, _pan_z_target, _zoom_target]
+
+
+func restore_camera(raw: Variant) -> void:
+	if raw is Array and raw.size() == 3 and raw.all(func(v: Variant) -> bool: return v is float or v is int):
+		var v := view()
+		_pan_target = clampf(float(raw[0]), -v["pan"], v["pan"])
+		_pan_z_target = clampf(float(raw[1]), -80.0, 80.0)
+		_zoom_target = clampf(float(raw[2]), 0.4, 2.0)
+		pan = _pan_target
+		pan_z = _pan_z_target
+		zoom = _zoom_target
+
+
 func set_view(view: String) -> void:
 	view_id = view
 	pan = 0.0
@@ -129,17 +201,22 @@ func view() -> Dictionary:
 	var v := WorldHub.view_of(view_id)
 	if not full:
 		return v
-	return {"pos": v.get("full_pos", v["pos"]), "size": v.get("width", v["size"] * 1.5), "pan": v["pan"]}
+	var out := {"pos": v.get("full_pos", v["pos"]), "size": v.get("width", v["size"] * 1.5), "pan": v["pan"]}
+	for k in ["z", "zoom"]:
+		if v.has(k):
+			out[k] = v[k]
+	return out
 
 
 func _place_camera() -> void:
 	var v := view()
-	var focus: Vector3 = (_view_pos if _view_size > 0.0 else v["pos"]) + Vector3(pan, 0, 0)
+	var focus: Vector3 = (_view_pos if _view_size > 0.0 else v["pos"]) + Vector3(pan, 0, pan_z)
 	if _view_size <= 0.0:
 		_view_size = v["size"]
 		_view_pos = v["pos"]
-	camera.size = _view_size
-	camera.v_offset = -_covered_now * 0.5 * (_view_size * size.y / maxf(size.x, 1.0) if full else _view_size)
+	var width := _view_size * zoom
+	camera.size = width
+	camera.v_offset = -_covered_now * 0.5 * (width * size.y / maxf(size.x, 1.0) if full else width)
 	if is_inside_tree() and camera.is_inside_tree():
 		camera.look_at_from_position(focus + CAM_OFFSET, focus, Vector3.UP)
 	else:
@@ -153,14 +230,20 @@ func _process(delta: float) -> void:
 	var top: Control = UINav.main.top_dialog() if is_instance_valid(UINav.main) else null
 	var still := top != null and top.is_visible_in_tree() and not top.is_ancestor_of(self)
 	_still_for = _still_for + delta if still else 0.0
-	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if _still_for > 0.5 else SubViewport.UPDATE_WHEN_VISIBLE
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if _still_for > 0.5 or no_draw else SubViewport.UPDATE_WHEN_VISIBLE
 	if _still_for > 0.5:
 		return
 	if WorldHub.instance:
 		WorldHub.instance.active_view = view_id
+		WorldHub.instance.focus_x = _view_pos.x + pan
+		# Half the width, the slant of the picture, and a margin.
+		WorldHub.instance.focus_reach = 26.0 + camera.size * (0.62 if full else 1.1)
 	_time += delta
 	var v := view()
 	var limit: float = v["pan"]
+	var focused := not _focus.is_empty()
+	if focused:
+		v = _focus
 	if _view_size > 0.0:
 		var g := clampf(delta * 2.5, 0.0, 1.0)
 		_view_size = lerpf(_view_size, v["size"], g)
@@ -168,7 +251,10 @@ func _process(delta: float) -> void:
 	if _drift:
 		_pan_target = sin(_time * 0.12) * limit
 	_covered_now = lerpf(_covered_now, covered, clampf(delta * 8.0, 0.0, 1.0))
-	pan = lerpf(pan, clampf(_pan_target, -limit, limit), clampf(delta * 10.0, 0.0, 1.0))
+	var glide := clampf(delta * (2.5 if focused else 10.0), 0.0, 1.0)
+	pan = lerpf(pan, 0.0 if focused else clampf(_pan_target, -limit, limit), glide)
+	pan_z = lerpf(pan_z, 0.0 if focused else _pan_z_target, glide)
+	zoom = lerpf(zoom, 1.0 if focused else _zoom_target, glide)
 	_place_camera()
 	overlay.queue_redraw()
 
@@ -176,17 +262,24 @@ func _process(delta: float) -> void:
 # --- Sideways pan by finger -------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or float(view()["pan"]) <= 0.0:
+	if not is_visible_in_tree() or float(view()["pan"]) <= 0.0 or not _focus.is_empty():
+		return
+	if _zoom_input(event):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_tracking = get_global_rect().has_point(event.position) and not _modal_open()
 			_panning = false
+			_pulled = false
 			_press = event.position
 			_press_pan = _pan_target
+			_press_pan_z = _pan_z_target
 		else:
 			if _panning:
 				get_viewport().set_input_as_handled()
+			if _pulled:  # after the button under the finger has seen the release
+				_pulled = false
+				pulled_up.emit.call_deferred()
 			_tracking = false
 			_panning = false
 	elif event is InputEventMouseMotion and _tracking:
@@ -196,15 +289,64 @@ func _input(event: InputEvent) -> void:
 			return
 		var d: Vector2 = event.position - _press
 		if not _panning:
-			if absf(d.x) < PAN_THRESHOLD or absf(d.x) < absf(d.y):
+			var free := covered <= 0.0 and _press.y < size.y * FREE_PART and is_free_view()
+			if free and d.length() < PAN_THRESHOLD:
+				return
+			if not free and (absf(d.x) < PAN_THRESHOLD or absf(d.x) < absf(d.y)):
 				if absf(d.y) >= PAN_THRESHOLD:
 					_tracking = false  # a vertical swipe: the screen scrolls
+					if d.y < 0.0 and covered <= 0.0 and is_free_view():
+						_pulled = true
 				return
 			_panning = true
 		# Dragging right moves the world right (the camera goes left).
 		var world_per_px := camera.size / maxf(size.x if full else size.y, 1.0)
 		_pan_target = _press_pan - d.x * world_per_px * 1.1
+		if is_free_view():
+			# Up and down moves over the ground, which the camera sees at a slant;
+			# the turned camera also shifts it a little sideways.
+			var v := view()
+			var dz := d.y * world_per_px / 0.62
+			_pan_z_target = clampf(_press_pan_z - dz * 0.9, v["z"].x - v["pos"].z, v["z"].y - v["pos"].z)
+			_pan_target = clampf(_pan_target - dz * 0.42, -v["pan"], v["pan"])
 		get_viewport().set_input_as_handled()
+
+
+## Share of the height, from the top, where a vertical swipe moves the map;
+## below it a swipe up opens the drawer as on any screen.
+const FREE_PART := 0.72
+
+
+## Two fingers, the wheel or a trackpad pinch change the size of the picture.
+func _zoom_input(event: InputEvent) -> bool:
+	if not is_free_view() or covered > 0.0:
+		return false
+	if event is InputEventScreenTouch:
+		if event.pressed and get_global_rect().has_point(event.position) and not _modal_open():
+			_fingers[event.index] = event.position
+		else:
+			_fingers.erase(event.index)
+		_pinch = 0.0
+	elif event is InputEventScreenDrag and _fingers.has(event.index):
+		_fingers[event.index] = event.position
+		if _fingers.size() == 2:
+			var f: Array = _fingers.values()
+			var d: float = (f[0] as Vector2).distance_to(f[1])
+			if _pinch > 0.0 and d > 1.0:
+				zoom_by(_pinch / d)
+			_pinch = d
+	elif event is InputEventMagnifyGesture:
+		zoom_by(1.0 / maxf(event.factor, 0.1))
+		return true
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not _modal_open():
+		zoom_by(0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.11)
+		return true
+	if _fingers.size() >= 2:  # no pan and no tap while pinching
+		_tracking = false
+		_panning = true
+		get_viewport().set_input_as_handled()
+		return true
+	return false
 
 
 func is_panning() -> bool:

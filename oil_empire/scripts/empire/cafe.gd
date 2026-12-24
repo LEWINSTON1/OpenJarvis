@@ -13,6 +13,7 @@ const R_MAX := "max_level"
 const R_NO_CASH := Economy.R_NO_CASH
 const R_FULL := "no_space"
 const R_UNKNOWN := "unknown"
+const R_NO_PLOT := Land.R_NO_PLOT
 
 
 static func empty() -> Dictionary:
@@ -93,23 +94,31 @@ static func set_price(state: GameState, cfg: GameConfig, id: String, ratio: floa
 
 # --- Building ---------------------------------------------------------------
 
+## Price of the next size, for a new cafe with the land it still needs.
+static func next_cost(state: GameState, cfg: GameConfig) -> float:
+	return float(level_def(cfg, level(state) + 1).get("cost", 0.0)) + maxf(0.0, Land.land_cost(state, cfg, Land.CAFE))
+
+
 static func check_upgrade(state: GameState, cfg: GameConfig) -> String:
 	if not Progression.has_feature(state, cfg, "cafe"):
 		return R_LOCKED
 	if level(state) >= max_level(cfg):
 		return R_MAX
-	if state.cash + Economy.EPS < float(level_def(cfg, level(state) + 1)["cost"]):
+	if Land.land_cost(state, cfg, Land.CAFE) < 0.0:
+		return R_NO_PLOT
+	if state.cash + Economy.EPS < next_cost(state, cfg):
 		return R_NO_CASH
 	return R_OK
 
 
 ## Opens the cafe or makes it one size bigger. New ingredients arrive with
 ## a first delivery.
-static func upgrade(state: GameState, cfg: GameConfig) -> Dictionary:
+static func upgrade(state: GameState, cfg: GameConfig, plot_id: String = "") -> Dictionary:
 	var reason := check_upgrade(state, cfg)
 	if reason != R_OK:
 		return {"ok": false, "reason": reason}
 	Economy.spend(state, float(level_def(cfg, level(state) + 1)["cost"]))
+	Land.settle(state, cfg, Land.CAFE, plot_id)
 	state.cafe["level"] = level(state) + 1
 	for i in used_ingredients(state, cfg):
 		state.cafe["stock"][i["id"]] = maxf(stock(state, i["id"]), stock_capacity(state, cfg) * 0.5)

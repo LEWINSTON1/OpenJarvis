@@ -231,8 +231,13 @@ func test_sideways_swipe_pans_the_world_not_the_screen() -> void:
 	assert_eq(scroll.scroll_vertical, 0, "the screen did not scroll")
 	assert_false(main.game_screen.is_drawer_open())
 	# A swipe up on the picture pulls the drawer out, a swipe down puts it back.
+	var z_before := window.camera.global_position.z
 	await _vertical(at, -300.0)
-	assert_true(main.game_screen.is_drawer_open(), "a swipe up opens the drawer")
+	await wait_frames(20)
+	assert_false(main.game_screen.is_drawer_open(), "a swipe up in the middle moves over the land")
+	assert_true(window.camera.global_position.z > z_before + 1.0, "southwards")
+	await _vertical(Vector2(at.x, window.get_global_rect().position.y + window.size.y * 0.8), -300.0)
+	assert_true(main.game_screen.is_drawer_open(), "a swipe up near the dock opens the drawer")
 	await wait_frames(30)
 	await _vertical(Vector2(at.x, 330), 120.0)
 	assert_false(main.game_screen.is_drawer_open(), "a swipe down closes it")
@@ -265,3 +270,108 @@ func test_actors_do_not_pile_up() -> void:
 	assert_le(hub.actors.size(), start + 40, "passing cars leave the world")
 	for c in hub.actors:
 		assert_true(is_instance_valid(c.node), "every actor has its model")
+
+
+# --- 2.1: buying and building by touch on the home map ---
+
+
+func _home() -> GameScreen:
+	main.show_screen(main.SCREEN_HOME)
+	GameManager.state.cash = 1e6
+	GameManager.state.player["level"] = 12
+	GameManager.state.player["bonus_xp"] = Player.xp_for(GameManager.config, 12)
+	GameManager.state.brand["reputation"] = 80.0
+	return main.game_screen
+
+
+func test_buy_land_preview_and_build() -> void:
+	var home := _home()
+	await wait_frames(3)
+	var lot := _hub().service
+	assert_eq(ServiceLot.plot_state("a2"), "sale")
+	var at := home.world_view.camera.unproject_position(ServiceLot.center("a2"))
+	home._on_world_tapped(at)
+	assert_eq(home.tab, "plot", "a tap on the ground opens the plot")
+	assert_eq(home.plot_box.plot_id, "a2")
+	home.plot_box.buy_button.pressed.emit()
+	assert_true(Land.owned(GameManager.state, "a2"))
+	assert_eq(ServiceLot.plot_state("a2"), "site")
+	await wait_frames(4)
+	home.plot_box.choose_buttons["cafe"].pressed.emit()
+	assert_true(lot.ghost_shown(), "the cafe is shown before it is paid")
+	assert_eq(Cafe.level(GameManager.state), 0)
+	await wait_frames(4)
+	home.plot_box.build_button.pressed.emit()
+	assert_eq(Land.plot_of(GameManager.state, "cafe"), "a2")
+	assert_false(lot.ghost_shown())
+	await wait_frames(4)
+	assert_true(lot.has_building("cafe"))
+	home.close_drawer()
+	assert_true(home.world_view._focus.is_empty(), "the camera is free again")
+
+
+func test_shop_and_wash_get_their_plots_and_visitors() -> void:
+	var home := _home()
+	GameManager.buy_plot("a2")
+	GameManager.buy_plot("a3")
+	assert_true(GameManager.build_on("shop", "a3"))
+	assert_true(GameManager.build_on("wash", "a2"))
+	await wait_frames(3)
+	var hub := _hub()
+	assert_true(hub.service.has_building("shop") and hub.service.has_building("wash"))
+	GameManager.running = true
+	var seen := {}
+	for i in 1500:
+		hub.service.tick(0.1)
+		hub.highway.tick(0.1)
+		for a in hub.actors.duplicate():
+			if not is_instance_valid(a.node) or not a.update(0.1):
+				hub.remove_actor(a)
+		for id in ["shop", "wash"]:
+			if hub.service.visitors(id) > 0:
+				seen[id] = true
+	assert_eq(seen.size(), 2, "both have customers")
+	assert_true(hub.service.visitors("shop") <= ServiceLot.SPOTS * 2, "a few parked, a few driving off")
+	assert_true(hub.highway.count() < 45, "motorway traffic stays bounded")
+	assert_true(GameManager.move_building("shop", "a2") == false, "taken")
+	home.refresh()
+
+
+func test_camera_pans_zooms_and_is_remembered() -> void:
+	var home := _home()
+	await wait_frames(3)
+	var w := home.world_view
+	var width := w.camera.size
+	w.zoom_by(1.7)
+	await wait_seconds(0.8)
+	assert_true(w.camera.size > width * 1.4, "zoomed out")
+	assert_true(w.is_moved())
+	for i in 20:
+		w.zoom_by(0.5)
+	assert_true(w._zoom_target * w.view()["size"] > 16.0, "never too close")
+	var kept := w.camera_state()
+	w.reset_camera()
+	w.restore_camera(kept)
+	assert_eq(w.camera_state(), kept)
+	w.restore_camera(["x", null])
+	assert_eq(w.camera_state(), kept, "a broken setting is ignored")
+	w.reset_camera()
+
+
+func test_vehicles_keep_their_distance() -> void:
+	var hub := _hub()
+	var a := Actors.Vehicle.new(Highway.vehicle(1, 0.0), Vector3(0, 0, 400))
+	var b := Actors.Vehicle.new(Highway.vehicle(2, 0.0), Vector3(-6, 0, 400))
+	hub.add_actor(a)
+	hub.add_actor(b)
+	a.speed = 3.0
+	b.speed = 12.0
+	a.go([Vector3(60, 0, 400)])
+	b.go([Vector3(60, 0, 400)])
+	for i in 100:
+		hub._keep_distance()
+		a.update(0.05)
+		b.update(0.05)
+		assert_true(a.node.position.x - b.node.position.x > 1.8, "no overlap at step %d" % i)
+	hub.remove_actor(a)
+	hub.remove_actor(b)

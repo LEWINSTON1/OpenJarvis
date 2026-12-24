@@ -10,6 +10,7 @@ const R_LOCKED := "stage_locked"
 const R_REPUTATION := "low_reputation"
 const R_MAX := "max_level"
 const R_FULL := "staff_full"
+const R_NO_PLOT := Land.R_NO_PLOT
 const R_NO_CASH := Economy.R_NO_CASH
 
 
@@ -45,10 +46,18 @@ static func workers(state: GameState, id: String) -> int:
 
 
 static func places(state: GameState, id: String) -> int:
-	return level(state, id) + 1 if level(state, id) > 0 else 0
+	if level(state, id) < 1:
+		return 0
+	return level(state, id) + 1
 
 
 static func cost(state: GameState, cfg: GameConfig, id: String) -> float:
+	var d := get_def(cfg, id)
+	return build_cost(state, cfg, id) + maxf(0.0, Land.land_cost(state, cfg, id))
+
+
+## The same without the land.
+static func build_cost(state: GameState, cfg: GameConfig, id: String) -> float:
 	var d := get_def(cfg, id)
 	return Economy.upgrade_cost(float(d["build_cost"]), float(d["growth"]), level(state, id))
 
@@ -68,15 +77,19 @@ static func check_upgrade(state: GameState, cfg: GameConfig, id: String) -> Stri
 		return R_REPUTATION
 	if level(state, id) >= int(cfg.emp("sites")["max_level"]):
 		return R_MAX
+	if Land.land_cost(state, cfg, id) < 0.0:
+		return R_NO_PLOT
 	return R_OK if state.cash + Economy.EPS >= cost(state, cfg, id) else R_NO_CASH
 
 
-## Builds the object (with its first worker) or raises its level.
-static func upgrade(state: GameState, cfg: GameConfig, id: String) -> Dictionary:
+## Builds the object (with its first worker) or raises its level. A new one
+## goes on `plot_id`, or by itself on the best plot (see Land.best_plot).
+static func upgrade(state: GameState, cfg: GameConfig, id: String, plot_id: String = "") -> Dictionary:
 	var reason := check_upgrade(state, cfg, id)
 	if reason != R_OK:
 		return {"ok": false, "reason": reason}
-	Economy.spend(state, cost(state, cfg, id))
+	Economy.spend(state, build_cost(state, cfg, id))
+	Land.settle(state, cfg, id, plot_id)
 	if level(state, id) == 0:
 		state.sites[id] = {"level": 1, "workers": 1, "open": true}
 		state.add_stat("objects_opened", 1.0)
@@ -126,6 +139,17 @@ static func flow(state: GameState, cfg: GameConfig, id: String, over: Dictionary
 	out["goods"] = out["served"] * float(d["unit_cost"])
 	out["costs"] = (men * float(d["wage"]) + float(d["upkeep"]) * lv) * cfg.cost_factor(["running_costs"])
 	out["profit"] = out["revenue"] - out["goods"] - out["costs"]
+	return out
+
+
+## Bonuses of the objects that serve the company itself (office, warehouse...).
+static func modifiers(state: GameState, cfg: GameConfig) -> Dictionary:
+	var out := {}
+	for id in state.sites:
+		var d := get_def(cfg, id)
+		if d.has("mods") and workers(state, id) > 0 and state.sites[id]["open"]:
+			for stat in d["mods"]:
+				out[stat] = float(out.get(stat, 0.0)) + float(d["mods"][stat]) * level(state, id)
 	return out
 
 

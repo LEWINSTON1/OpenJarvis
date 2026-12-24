@@ -157,7 +157,7 @@ func _serve(_plot: int, tr_state: Dictionary, dt: float) -> void:
 				if hub.active_view == "stations":
 					AudioManager.play_sfx("ding")
 				hub.coin(spot + Vector3(0, 2.0, 0))
-				v.go([spot + Vector3(4.0, 0, 0), Vector3(spot.x + 7.0, 0, WorldHub.LANE_IN), Vector3(WorldHub.X_MAX, 0, WorldHub.LANE_IN)], true)
+				v.go([spot + Vector3(4.0, 0, 0), Vector3(spot.x + 7.0, 0, WorldHub.LANE_IN)] + Highway.way_out(), true)
 		keep.append(c)
 	# Leaving cars no longer hold a pump.
 	tr_state["cars"] = keep.filter(func(c: Dictionary) -> bool: return not (c["v"] as Actors.Vehicle).leaving)

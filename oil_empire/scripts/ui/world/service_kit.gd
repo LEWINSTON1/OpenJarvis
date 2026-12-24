@@ -140,6 +140,37 @@ static func bus() -> Node3D:
 	return n
 
 
+## A lorry with a box body, facing +X.
+static func box_truck(color: Color) -> Node3D:
+	var n := Node3D.new()
+	Kit.box(n, Vector3(7.0, 0.3, 1.4), Toon.METAL_DARK, Vector3(-0.3, 0.7, 0))
+	Kit.box(n, Vector3(5.0, 2.5, 2.1), Toon.WHITE, Vector3(-1.3, 2.1, 0))
+	Kit.box(n, Vector3(5.04, 0.7, 2.14), color, Vector3(-1.3, 1.6, 0))
+	Kit.box(n, Vector3(1.6, 1.8, 1.9), color, Vector3(2.35, 1.7, 0))
+	Kit.box(n, Vector3(0.1, 0.8, 1.6), Toon.GLASS, Vector3(3.16, 2.1, 0))
+	Kit.box(n, Vector3(0.8, 0.7, 1.94), Toon.GLASS, Vector3(2.6, 2.1, 0))
+	for x in [2.4, -1.4, -2.7]:
+		for z in [-0.85, 0.85]:
+			Kit.cyl(n, 0.48, 0.34, Toon.BLACK, Vector3(x, 0.48, z), Vector3(90, 0, 0), -1.0, 10)
+	return n
+
+
+static func van(color: Color) -> Node3D:
+	var n := Node3D.new()
+	Kit.box(n, Vector3(3.0, 1.5, 1.6), color, Vector3(-0.4, 1.15, 0))
+	Kit.box(n, Vector3(1.0, 0.8, 1.55), color, Vector3(1.5, 0.8, 0))
+	Kit.box(n, Vector3(0.7, 0.6, 1.62), Toon.GLASS, Vector3(0.75, 1.5, 0))
+	Kit.box(n, Vector3(1.7, 0.4, 1.64), Toon.WHITE, Vector3(-0.8, 1.2, 0))
+	for x in [-1.1, 1.3]:
+		for z in [-0.72, 0.72]:
+			Kit.cyl(n, 0.38, 0.28, Toon.BLACK, Vector3(x, 0.38, z), Vector3(90, 0, 0), -1.0, 10)
+	return n
+
+
+static func _lit(p: Node3D, size: Vector3, at: Vector3, color: Color = GLOW) -> void:
+	Kit.part(p, Kit.box_mesh(size), color, at, Vector3.ZERO, false, true)
+
+
 static func brush() -> Node3D:
 	var b := Node3D.new()
 	for i in 6:
@@ -232,4 +263,124 @@ static func site(id: String, size: int) -> Node3D:
 			Kit.box(n, Vector3(1.6, 2.0, 0.14), Toon.DOOR, Vector3(0, 1.2, 2.34))
 			_planter(n, Vector3(-3.6, 0.2, 3.2))
 			_planter(n, Vector3(3.6, 0.2, 3.2))
+		"rest":
+			Kit.box(n, Vector3(11.0, 0.12, 10.0), Toon.GRASS_LIGHT, Vector3(0, 0.08, 0))
+			Kit.box(n, Vector3(11.0, 0.14, 1.6), Toon.SIDEWALK, Vector3(0, 0.1, 2.6))
+			Kit.box(n, Vector3(1.6, 0.14, 7.0), Toon.SIDEWALK, Vector3(0, 0.1, -0.6))
+			# A fountain, a pavilion, picnic tables and trees.
+			Kit.cyl(n, 1.5, 0.5, Toon.CONCRETE, Vector3(0, 0.3, -1.4), Vector3.ZERO, -1.0, 16)
+			Kit.cyl(n, 1.25, 0.12, Toon.WATER, Vector3(0, 0.55, -1.4), Vector3.ZERO, -1.0, 16)
+			Kit.cyl(n, 0.2, 1.3, Toon.WHITE, Vector3(0, 0.9, -1.4), Vector3.ZERO, 0.35, 10)
+			for i in size + 1:
+				_table(n, Vector3(-4.0 + i * 2.7, 0.15, 0.9), [Toon.ROOF_GREEN, Toon.BRAND, Toon.ROOF_BLUE, Toon.RED][i])
+			if size > 1:
+				for x in [2.6, 5.0]:
+					for z in [-4.0, -2.0]:
+						Kit.box(n, Vector3(0.2, 2.4, 0.2), Toon.WHITE, Vector3(x, 1.3, z))
+				Kit.part(n, Kit.cyl_mesh(0.1, 2.3, 1.2, 4), Toon.ROOF_RED, Vector3(3.8, 3.1, -3.0), Vector3(0, 45, 0))
+			if size > 2:
+				Kit.box(n, Vector3(1.6, 0.16, 0.6), Toon.YELLOW, Vector3(-4.0, 1.2, -1.6), Vector3(0, 0, -32))
+				Kit.box(n, Vector3(0.7, 1.6, 0.7), Toon.ROOF_BLUE, Vector3(-4.9, 0.9, -1.6))
+			for at in [Vector3(-4.4, 0, -3.8), Vector3(-2.4, 0, -4.0), Vector3(4.8, 0, 0.2)]:
+				var t := Kit.tree(int(at.x * 3.0), 0.9)
+				t.position = at
+				n.add_child(t)
+		"office":
+			Kit.box(n, Vector3(11.0, 0.2, 10.0), Toon.SIDEWALK, Vector3(0, 0.1, 0.5))
+			var floors := 1 + size * 2
+			for f in floors:
+				Kit.box(n, Vector3(6.4, 1.9, 5.0), Color("#2F5FA8"), Vector3(-1.2, 1.15 + f * 2.0, -1.0))
+				Kit.box(n, Vector3(6.6, 0.18, 5.2), Toon.WHITE, Vector3(-1.2, 2.15 + f * 2.0, -1.0))
+				for i in 4:
+					Kit.box(n, Vector3(1.2, 1.2, 0.1), Toon.GLASS if (i * 3 + f) % 4 else GLOW, Vector3(-3.6 + i * 1.6, 1.2 + f * 2.0, 1.53))
+					Kit.box(n, Vector3(0.1, 1.2, 0.9), Toon.GLASS, Vector3(2.03, 1.2 + f * 2.0, -2.8 + i * 1.15))
+			var top := 0.3 + floors * 2.0
+			_sign(n, Vector3(-1.2, top + 0.8, 1.2), Toon.BRAND, Vector2(3.6, 1.1))
+			Kit.box(n, Vector3(3.2, 2.2, 3.6), Toon.WHITE, Vector3(3.6, 1.3, -0.4))
+			Kit.box(n, Vector3(3.5, 0.3, 3.9), Toon.BRAND, Vector3(3.6, 2.5, -0.4))
+			Kit.box(n, Vector3(2.2, 1.5, 0.1), Toon.GLASS, Vector3(3.6, 1.2, 1.43))
+			for i in size:
+				Kit.box(n, Vector3(0.08, 4.0, 0.08), Toon.METAL, Vector3(-4.8 + i * 0.9, 2.2, 3.4))
+				Kit.box(n, Vector3(0.7, 0.5, 0.05), [Toon.BRAND, Toon.ROOF_BLUE, Toon.RED][i], Vector3(-4.4 + i * 0.9, 3.9, 3.4))
+			_planter(n, Vector3(1.4, 0.2, 2.6))
+		"warehouse":
+			Kit.box(n, Vector3(15.0, 0.2, 11.0), Toon.CONCRETE, Vector3(0, 0.1, 0))
+			var w := 8.0 + size * 1.8
+			Kit.box(n, Vector3(w, 3.8, 4.6), Color("#D8E2EC"), Vector3(0, 2.1, -2.9))
+			Kit.part(n, Kit.prism_mesh(Vector3(w + 0.5, 1.4, 5.1)), Color("#C4552F"), Vector3(0, 4.7, -2.9))
+			for i in 1 + size:
+				var x := -w / 2.0 + (i + 0.5) * w / (1 + size)
+				Kit.box(n, Vector3(2.0, 2.5, 0.12), Toon.BRAND, Vector3(x, 1.5, -0.58))
+				for k in 4:
+					Kit.box(n, Vector3(2.0, 0.06, 0.16), Toon.BRAND_DARK, Vector3(x, 0.7 + k * 0.55, -0.58))
+				Kit.box(n, Vector3(2.2, 0.5, 1.0), Toon.METAL_DARK, Vector3(x, 0.4, -0.1))
+			for i in size * 2:
+				Kit.box(n, Vector3(0.9, 0.9, 0.9), Color("#E9A23B") if i % 2 else Color("#B9804A"), Vector3(6.2 - (i / 2) * 1.0, 0.65 + (i % 2) * 0.9, 3.8))
+			# A fork lift.
+			Kit.box(n, Vector3(1.2, 0.7, 0.8), Toon.YELLOW, Vector3(-6.0, 0.7, 2.6))
+			Kit.box(n, Vector3(0.1, 1.9, 0.7), Toon.METAL_DARK, Vector3(-5.3, 1.2, 2.6))
+		"restaurant":
+			Kit.box(n, Vector3(11.0, 0.2, 10.0), Toon.SIDEWALK, Vector3(0, 0.1, 0.3))
+			_house(n, Vector3(8.6, 3.2, 5.0), Color("#F4E3D0"), Color("#7A2F3A"), 3)
+			if size > 1:
+				Kit.box(n, Vector3(6.4, 2.2, 3.6), Color("#F4E3D0"), Vector3(-0.6, 4.8, -0.5))
+				_windows(n, 5.6, 4.9, 1.35, 3)
+				Kit.part(n, Kit.prism_mesh(Vector3(7.0, 1.5, 4.2)), Color("#7A2F3A"), Vector3(-0.6, 6.6, -0.5))
+			_awning(n, 8.6, Vector3(0, 2.8, 1.7), Color("#7A2F3A"))
+			# Knife, plate and fork on the roof.
+			var y := 4.9 if size < 2 else 8.0
+			Kit.cyl(n, 0.9, 0.2, Toon.WHITE, Vector3(0, y, 1.6), Vector3(90, 0, 0), -1.0, 18)
+			Kit.cyl(n, 0.6, 0.24, Color("#E9C46A"), Vector3(0, y, 1.6), Vector3(90, 0, 0), -1.0, 18)
+			for x in [-1.4, 1.4]:
+				Kit.box(n, Vector3(0.22, 1.8, 0.18), Toon.METAL, Vector3(x, y, 1.6))
+			for i in 1 + size:
+				_table(n, Vector3(-3.6 + i * 2.5, 0.2, 3.1), Color("#7A2F3A") if i % 2 == 0 else Color("#E9C46A"))
+			_bulbs(n, 9.4, Vector3(0, 3.3, 3.4))
+		"dispatch":
+			Kit.box(n, Vector3(11.0, 0.2, 10.0), Toon.CONCRETE, Vector3(0, 0.1, 0.3))
+			Kit.box(n, Vector3(6.6, 2.8, 4.2), Toon.WHITE, Vector3(1.0, 1.6, -1.6))
+			Kit.box(n, Vector3(7.0, 0.3, 4.6), Color("#17A7A3"), Vector3(1.0, 3.1, -1.6))
+			_windows(n, 0.0 + 5.6, 1.7, 0.53, 3)
+			# The control tower with its glass room and radar.
+			var h := 4.0 + size * 1.6
+			Kit.box(n, Vector3(2.2, h, 2.2), Color("#DCEBFA"), Vector3(-3.6, h / 2.0 + 0.2, -1.6))
+			Kit.part(n, Kit.cyl_mesh(2.0, 1.5, 1.5, 8), Toon.GLASS, Vector3(-3.6, h + 0.95, -1.6))
+			Kit.cyl(n, 2.2, 0.3, Color("#17A7A3"), Vector3(-3.6, h + 1.85, -1.6), Vector3.ZERO, -1.0, 8)
+			Kit.box(n, Vector3(0.12, 1.6, 0.12), Toon.METAL_DARK, Vector3(-3.6, h + 2.7, -1.6))
+			_lit(n, Vector3(0.3, 0.3, 0.3), Vector3(-3.6, h + 3.5, -1.6), Color("#FF5A4A"))
+			for i in size:
+				Kit.part(n, Kit.cyl_mesh(0.9, 0.1, 0.4, 12), Toon.WHITE, Vector3(-0.6 + i * 1.8, 3.8, -1.8), Vector3(40, 0, 0))
+		"tankfarm":
+			Kit.box(n, Vector3(15.4, 0.2, 11.4), Toon.CONCRETE, Vector3(0, 0.1, 0))
+			for i in 2 + size:
+				var t := Kit.storage_tank(1.65, 2.6 + 0.5 * size, Toon.WHITE)
+				t.position = Vector3(-5.4 + (i % 4) * 3.7, 0.15, -3.2 if i < 4 else 0.6)
+				n.add_child(t)
+			Kit.cyl(n, 0.16, 13.6, Toon.YELLOW, Vector3(0, 0.7, -0.9), Vector3(0, 0, 90), -1.0, 8)
+			for i in 5:
+				Kit.box(n, Vector3(0.2, 0.7, 0.2), Toon.METAL_DARK, Vector3(-6.0 + i * 3.0, 0.4, -0.9))
+			for s in [Vector3(0, 0.45, -5.5)]:
+				Kit.box(n, Vector3(15.2, 0.6, 0.3), Toon.METAL, s)
+			for x in [-7.5, 7.5]:
+				Kit.box(n, Vector3(0.3, 0.6, 5.6), Toon.METAL, Vector3(x, 0.45, -2.8))
+			# The filling arm for tankers.
+			for x in [-3.4, 1.4]:
+				Kit.box(n, Vector3(0.3, 4.2, 0.3), Toon.RED, Vector3(x, 2.2, 1.4))
+			Kit.box(n, Vector3(5.6, 0.3, 1.6), Toon.RED, Vector3(-1.0, 4.3, 1.8))
+		"terminal":
+			Kit.box(n, Vector3(15.6, 0.2, 11.6), Toon.ROAD, Vector3(0, 0.1, 0))
+			# Loading gantry, a tower crane and stacked containers.
+			for x in [-7.0, -2.4, 2.2]:
+				for z in [-1.4, 3.6]:
+					Kit.box(n, Vector3(0.35, 4.6, 0.35), Toon.WHITE, Vector3(x, 2.4, z))
+			Kit.box(n, Vector3(10.4, 0.5, 6.2), Color("#22406E"), Vector3(-2.4, 4.8, 1.1))
+			Kit.box(n, Vector3(10.5, 0.24, 6.3), Toon.BRAND, Vector3(-2.4, 4.65, 1.1))
+			for i in 3 + size * 2:
+				Kit.box(n, Vector3(4.4, 1.5, 1.7), [Toon.RED, Toon.ROOF_BLUE, Toon.BRAND, Toon.ROOF_GREEN][i % 4], Vector3(-5.0 + (i % 3) * 4.7, 0.95 + (i / 3) * 1.55, -4.4))
+			Kit.box(n, Vector3(0.7, 9.0, 0.7), Toon.YELLOW, Vector3(5.6, 4.7, -1.4))
+			Kit.box(n, Vector3(0.6, 0.6, 8.0), Toon.YELLOW, Vector3(5.6, 9.2, 0.4))
+			Kit.box(n, Vector3(0.08, 3.4, 0.08), Toon.BLACK, Vector3(5.6, 7.4, 3.6))
+			Kit.box(n, Vector3(3.0, 1.2, 1.4), Toon.ROOF_BLUE, Vector3(5.6, 5.2, 3.6))
+			for x in [-4.7, -0.1]:
+				_lit(n, Vector3(2.4, 0.08, 0.5), Vector3(x, 4.5, 1.1))
 	return n

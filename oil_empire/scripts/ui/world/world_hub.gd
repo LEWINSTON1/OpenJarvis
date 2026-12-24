@@ -1,8 +1,9 @@
 class_name WorldHub
 extends SubViewport
-## The one 3D world of the game: a road running through every location of
-## the company (gas stations, the garage, the truck depot, oil fields, the
-## refinery) with nature, animals and traffic around them.
+## The one 3D world of the game. In the background runs the motorway
+## (Highway); a slip road leads down to the access road, along which lie the
+## gas stations, the garage, the truck depot, the oil fields and the
+## refinery; south of it is the player's own land (ServiceLot).
 ##
 ## The hub owns the world and its actors; screens look at it through
 ## WorldWindow cameras that share this viewport's World3D. It mirrors game
@@ -18,13 +19,10 @@ const X_MAX := 160.0
 ## Camera presets: centre on the ground, ortho height, how far the finger may
 ## pan along the road from the centre.
 const VIEWS := {
-	"menu": {"pos": Vector3(-12, 0, -1.0), "size": 22.0, "pan": 6.0, "width": 26.0, "full_pos": Vector3(-12, 0, 1.0)},
-	"home": {"pos": Vector3(-12.5, 0, -2.0), "size": 16.0, "pan": 14.0, "width": 21.0, "full_pos": Vector3(-12.0, 0, 0.0)},
+	"menu": {"pos": Vector3(-12, 0, -1.0), "size": 22.0, "pan": 6.0, "width": 26.0, "full_pos": Vector3(-12, 0, -4.0)},
+	# "z": how far north and south the finger may pan, "zoom": least and most width.
+	"home": {"pos": Vector3(-12.5, 0, -2.0), "size": 16.0, "pan": 46.0, "width": 29.0, "full_pos": Vector3(-11.0, 0, -5.0), "z": Vector2(-32, 64), "zoom": Vector2(17, 54)},
 	"intro": {"pos": Vector3(-13, 0, -0.5), "size": 21.0, "pan": 0.0, "width": 23.0, "full_pos": Vector3(-13, 0, 8.0)},
-	# The home view once the service area across the road is open.
-	"home_wide": {"pos": Vector3(-12.5, 0, 3.0), "size": 24.0, "pan": 24.0, "width": 26.0, "full_pos": Vector3(-12.5, 0, 6.0)},
-	"home_full": {"pos": Vector3(-10.5, 0, 8.0), "size": 31.0, "pan": 24.0, "width": 31.0, "full_pos": Vector3(-10.5, 0, 9.0)},
-	"cafe": {"pos": Vector3(-13, 0, 15.5), "size": 13.0, "pan": 26.0},
 	"stations": {"pos": Vector3(-60, 0, -2.5), "size": 20.0, "pan": 22.0, "width": 34.0},
 	"industry": {"pos": Vector3(64, 0, -3.0), "size": 27.0, "pan": 36.0, "width": 40.0},
 	"refinery": {"pos": Vector3(80, 0, -3.0), "size": 20.0, "pan": 10.0, "width": 30.0},
@@ -43,6 +41,11 @@ var floaters: Array[Dictionary] = []
 ## Refuelling gauges drawn over the cars this frame: {node, progress (0..1),
 ## height}. Rebuilt every frame by the areas (see gauge()).
 var gauges: Array[Dictionary] = []
+## What the player looks at along the road, and how far to both sides
+## (WorldWindow); the motorway traffic keeps to it.
+var focus_x := -11.0
+var _beat := 0
+var focus_reach := 45.0
 ## The view the player is looking at (set by the visible WorldWindow), so
 ## local sounds play only where they can be seen.
 var active_view := ""
@@ -54,10 +57,10 @@ var _env: Environment
 var stations: StationsArea
 var industry: IndustryArea
 var fleet: FleetArea
+var highway: Highway
 ## While the main menu shows, customers come and go at the garage on their
 ## own (the game is not running yet).
 var attract := false
-var _traffic_timer := 0.0
 var _live := true
 
 
@@ -89,8 +92,11 @@ func _ready() -> void:
 	while lamp_x < X_MAX:
 		glows.append(Vector3(lamp_x, 9.0, ROAD_Z - 3.4))
 		lamp_x += 26.0
-	for at in [Vector3(-10, 9, 0.5), Vector3(-17, 7, -3), Vector3(-13, 11, 18), Vector3(-60, 14, -2), Vector3(-38, 12, -2), Vector3(-82, 12, -2), Vector3(15, 10, -1), Vector3(80, 20, -3)]:
+	for at in [Vector3(-10, 9, 0.5), Vector3(-17, 7, -3), Vector3(-60, 14, -2), Vector3(-38, 12, -2), Vector3(-82, 12, -2), Vector3(15, 10, -1), Vector3(80, 20, -3)]:
 		glows.append(at)
+	for x in Highway.lamp_x():
+		glows.append(Vector3(x, 17.0, -24.5))
+		glows.append(Vector3(x, 17.0, -35.5))
 	sky = WorldSky.new(sun, _env, glows)
 	world_root.add_child(sky)
 	if _live:
@@ -128,6 +134,9 @@ func _build_areas() -> void:
 	industry = IndustryArea.new(self)
 	fleet = FleetArea.new(self)
 	service = ServiceLot.new(self)
+	if highway == null:
+		highway = Highway.new(self)
+		world_root.add_child(highway)
 	for area in [garage, stations, industry, fleet, service]:
 		world_root.add_child(area)
 
@@ -145,14 +154,15 @@ func _apply_brand() -> void:
 
 ## Camera preset for a window; the home view widens as the business grows.
 static func view_of(id: String) -> Dictionary:
-	if ServiceLot.PLACES.has(id):  # one object of the service area
-		return {"pos": ServiceLot.PLACES[id], "size": 13.0, "pan": 0.0}
+	if ServiceLot.KINDS.has(id):  # one business of the player's land
+		return {"pos": ServiceLot.place_of(id), "size": 13.0, "pan": 26.0 if id == "cafe" else 0.0}
 	if id == "home" and GameManager.booted:
-		var st: GameState = GameManager.state
-		if Sites.level(st, "truckpark") > 0 or Sites.level(st, "hotel") > 0:
-			return VIEWS["home_full"]
-		if Cafe.level(st) > 0 or not st.sites.is_empty():
-			return VIEWS["home_wide"]
+		var rows := ServiceLot.rows_owned()
+		if rows > 0:
+			var v: Dictionary = VIEWS["home"].duplicate()
+			v["width"] = [0.0, 31.0, 34.0, 38.0, 42.0][rows]
+			v["full_pos"] = Vector3(-11.0, 0, [0.0, -1.0, 3.0, 8.0, 14.0][rows])
+			return v
 	return VIEWS.get(id, VIEWS["home"])
 
 
@@ -178,8 +188,46 @@ func world_3d_shared() -> World3D:
 func add_actor(actor: Actors.Actor, parent: Node3D = null) -> Actors.Actor:
 	if actor.node and actor.node.get_parent() == null:
 		(parent if parent else world_root).add_child(actor.node)
+	if actor is Actors.Vehicle:
+		(actor as Actors.Vehicle).half = _half_length(actor.node)
 	actors.append(actor)
 	return actor
+
+
+static func _half_length(node: Node3D) -> float:
+	var out := 1.2
+	for m in node.find_children("*", "MeshInstance3D", true, false) + [node]:
+		if m is MeshInstance3D and m.mesh:
+			out = maxf(out, m.get_aabb().size.x / 2.0)
+	return minf(out, 4.0)
+
+
+## Vehicles keep their distance: one waits while another drives (or waits in
+## the same line) right in front of it. Each is looked at every fourth frame.
+func _keep_distance() -> void:
+	_beat = (_beat + 1) % 4
+	var cars: Array[Actors.Vehicle] = []
+	for a in actors:
+		if a is Actors.Vehicle and is_instance_valid(a.node):
+			cars.append(a)
+	for i in range(_beat, cars.size(), 4):
+		var me := cars[i]
+		me.held = false
+		if me.is_stopped():
+			continue
+		var pos := me.node.position
+		var ahead := me.node.basis.x
+		for other in cars:
+			if other == me or other.is_stopped():
+				continue
+			var d := other.node.position - pos
+			var gap := me.half + other.half + 0.7
+			if absf(d.x) > gap or absf(d.z) > gap or absf(d.y) > 2.0:
+				continue
+			var along := d.x * ahead.x + d.z * ahead.z
+			if along > 0.3 and along < gap and absf(d.x * ahead.z - d.z * ahead.x) < 1.3 and ahead.dot(other.node.basis.x) > 0.3:
+				me.held = true
+				break
 
 
 func remove_actor(actor: Actors.Actor) -> void:
@@ -218,6 +266,7 @@ func float_text(at: Vector3, text: String, color: Color) -> void:
 func _process(delta: float) -> void:
 	# A long pause (app in background) must not make things jump.
 	var dt := minf(delta, 0.1)
+	_keep_distance()
 	for a in actors.duplicate():
 		# A model replaced meanwhile (e.g. an upgrade rebuilt it) ends its actor.
 		if not is_instance_valid(a.node) or a.node.is_queued_for_deletion() or not a.update(dt):
@@ -226,10 +275,7 @@ func _process(delta: float) -> void:
 		f["t"] += dt
 	floaters = floaters.filter(func(f: Dictionary) -> bool: return f["t"] < 1.5)
 	gauges.clear()
-	_traffic_timer -= dt
-	if _traffic_timer <= 0.0:
-		_traffic_timer = (1.6 + randf() * 2.2) / road_life()
-		_spawn_traffic()
+	highway.tick(dt)
 	garage.tick(dt)
 	stations.tick(dt)
 	industry.tick(dt)
@@ -242,19 +288,6 @@ func _process(delta: float) -> void:
 ## weather and the events make it fuller or emptier.
 func road_life() -> float:
 	return clampf(1.0 + GameManager.config.mod("demand") * 1.4, 0.45, 2.2) if _live and GameManager.booted else 1.0
-
-
-## Passing cars in both directions (not customers: they never stop).
-func _spawn_traffic() -> void:
-	var east := randf() < 0.5
-	var seed_value := randi()
-	var car := Kit.baked("car|%d|%d" % [seed_value % Toon.CAR.size(), seed_value % 3],
-		func() -> Node3D: return Kit.car(Toon.CAR[seed_value % Toon.CAR.size()], seed_value % 3))
-	var lane := LANE_IN + 0.0 if east else LANE_OUT
-	var v := Actors.Vehicle.new(car, Vector3(X_MIN if east else X_MAX, 0, lane), 0.0 if east else 180.0)
-	v.speed = 11.0 + randf() * 5.0
-	v.go([Vector3(X_MAX if east else X_MIN, 0, lane)], true)
-	add_actor(v)
 
 
 # --- Environment ------------------------------------------------------------
@@ -302,15 +335,15 @@ func _build_scenery() -> void:
 	world_root.add_child(s)
 	var ground := Node3D.new()
 	# Base grass with darker and lighter patches.
-	Kit.ground(ground, Vector2(X_MAX - X_MIN + 60, 140), Toon.GRASS, Vector3((X_MIN + X_MAX) / 2.0, -0.02, 0), 0.2)
+	Kit.ground(ground, Vector2(X_MAX - X_MIN + 100, 240), Toon.GRASS, Vector3((X_MIN + X_MAX) / 2.0, -0.02, 0), 0.2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for i in 70:
+	for i in 120:
 		var c: Color = Toon.GRASS_DARK if i % 2 == 0 else Toon.GRASS_LIGHT
 		var w := 4.0 + rng.randf() * 9.0
 		var x := rng.randf_range(X_MIN, X_MAX)
-		var z := rng.randf_range(-45, 45)
-		if absf(z - ROAD_Z) < 8.0:
+		var z := rng.randf_range(-85, 90)
+		if absf(z - ROAD_Z) < 8.0 or absf(z - Highway.Z) < 20.0:
 			continue
 		var tile := Kit.ground(ground, Vector2(w, w * (0.5 + rng.randf() * 0.6)), c, Vector3(x, 0.0, z), 0.04)
 		tile.rotation_degrees.y = rng.randf() * 90.0
@@ -325,11 +358,13 @@ func _build_scenery() -> void:
 		Kit.ground(ground, Vector2(2.2, 0.22), Toon.ROAD_LINE, Vector3(x, 0.09, ROAD_Z), 0.1)
 		x += 5.0
 	# Pond with a little beach, south of the road.
-	Kit.ground(ground, Vector2(26, 14), Toon.SAND, Vector3(-40, 0.02, 24), 0.08)
-	Kit.ground(ground, Vector2(23, 11), Toon.WATER, Vector3(-40, 0.04, 24), 0.08)
+	Kit.ground(ground, Vector2(26, 14), Toon.SAND, Vector3(-68, 0.02, 24), 0.08)
+	Kit.ground(ground, Vector2(23, 11), Toon.WATER, Vector3(-68, 0.04, 24), 0.08)
 	# Sea for the offshore field, far south-east.
 	Kit.ground(ground, Vector2(110, 30), Toon.SAND, Vector3(95, 0.02, 40), 0.08)
 	Kit.ground(ground, Vector2(110, 26), Toon.WATER, Vector3(95, 0.04, 43), 0.08)
+	var decor := Node3D.new()
+	Highway.build(ground, decor)
 	var baked := MeshInstance3D.new()
 	baked.name = "Ground"
 	baked.mesh = Kit.bake_mesh(ground)
@@ -339,7 +374,6 @@ func _build_scenery() -> void:
 
 	# Static decoration is merged into chunks along the road: one draw call
 	# per chunk instead of one per tree (chunks out of view are still culled).
-	var decor := Node3D.new()
 	_build_nature(decor, rng)
 	_build_neighbours(decor, rng)
 	_merge_chunks(decor, s)
@@ -357,7 +391,8 @@ func _merge_chunks(decor: Node3D, into: Node3D) -> void:
 	for child in decor.get_children():
 		var n := child as Node3D
 		if n is MeshInstance3D and n.get_child_count() == 0:
-			var k := int(floor((n.position.x - X_MIN) / CHUNK))
+			# Two rows of chunks: the motorway side and the rest.
+			var k := int(floor((n.position.x - X_MIN) / CHUNK)) * 2 + int(n.position.z > -15.0)
 			if not chunks.has(k):
 				chunks[k] = Node3D.new()
 			decor.remove_child(n)
@@ -380,16 +415,20 @@ func _build_nature(s: Node3D, rng: RandomNumberGenerator) -> void:
 		Rect2(-24, -10, 26, 13),   # garage
 		Rect2(4, -10, 22, 13),     # depot
 		Rect2(26, -18, 76, 21),    # oil fields and refinery
-		Rect2(-56, 16, 27, 17),    # pond
-		Rect2(-30, 10, 54, 23),    # cafe and the other service objects
+		Rect2(-83, 15, 30, 18),    # pond
+		Rect2(-46, 10, 70, 64),    # the player's land
+		Rect2(X_MIN - 40, -43.5, X_MAX - X_MIN + 80, 27),  # motorway
+		Rect2(-70, -18, 34, 22),   # slip roads and bridge
+		Rect2(2, -18, 26, 20),
+		Rect2(-52, -72, 40, 30),
 		Rect2(40, 26, 120, 40),    # sea
 		Rect2(X_MIN - 40, ROAD_Z - 5.5, X_MAX - X_MIN + 80, 11),  # road and sidewalks
 	]
 	var placed := 0
 	var tries := 0
-	while placed < 150 and tries < 2000:
+	while placed < 230 and tries < 3000:
 		tries += 1
-		var p := Vector2(rng.randf_range(X_MIN - 10, X_MAX + 10), rng.randf_range(-44, 44))
+		var p := Vector2(rng.randf_range(X_MIN - 10, X_MAX + 10), rng.randf_range(-80, 88))
 		var blocked := false
 		for r in keep_out:
 			if r.has_point(p):
@@ -429,7 +468,7 @@ func _build_neighbours(s: Node3D, rng: RandomNumberGenerator) -> void:
 	for i in 14:
 		var seed_value := i
 		var h := Kit.baked("house|%d" % (i % 8), func() -> Node3D: return Kit.house(seed_value % 8))
-		h.position = Vector3(X_MIN + 12 + i * 20 + rng.randf_range(-3, 3), 0, -26 - rng.randf_range(0, 8))
+		h.position = Vector3(X_MIN + 12 + i * 20 + rng.randf_range(-3, 3), 0, -52 - rng.randf_range(0, 14))
 		h.rotation_degrees.y = rng.randf_range(-15, 15)
 		s.add_child(h)
 		var f := Kit.baked("fence|10", func() -> Node3D: return Kit.fence(10.0))
@@ -437,7 +476,7 @@ func _build_neighbours(s: Node3D, rng: RandomNumberGenerator) -> void:
 		s.add_child(f)
 	var mill := Node3D.new()
 	mill.name = "Windmill"
-	mill.position = Vector3(-30, 0, -20)
+	mill.position = Vector3(-24, 0, -50)
 	var tower := Kit.baked("mill_tower", _mill_tower)
 	mill.add_child(tower)
 	var blades := Node3D.new()
@@ -457,7 +496,7 @@ func _build_life(s: Node3D, rng: RandomNumberGenerator) -> void:
 		var c := Kit.baked("cloud|%d" % (i % 4), func() -> Node3D: return Kit.cloud(seed_value % 4))
 		# Over the far background, so they never hide the lots; their
 		# shadows drift over the neighbourhood.
-		c.position = Vector3(rng.randf_range(X_MIN, X_MAX), 13 + rng.randf() * 4, rng.randf_range(-62, -44))
+		c.position = Vector3(rng.randf_range(X_MIN, X_MAX), 13 + rng.randf() * 4, rng.randf_range(-92, -70))
 		c.scale = Vector3.ONE * (0.8 + rng.randf() * 0.6)
 		add_actor(Actors.Drifter.new(c, Vector3(1.2 + rng.randf() * 0.8, 0, 0), Vector2(X_MIN - 20, X_MAX + 20)), s)
 	for flock in [Vector3(-20, 9, -4), Vector3(50, 11, -8), Vector3(-75, 10, 10)]:
@@ -467,12 +506,12 @@ func _build_life(s: Node3D, rng: RandomNumberGenerator) -> void:
 	# Ducks on the pond.
 	for k in 5:
 		var d := Kit.baked("duck", _duck, false)
-		var w := Actors.Walker.new(d, Rect2(-49, 20, 18, 8), 0.7, 0.04)
+		var w := Actors.Walker.new(d, Rect2(-77, 20, 18, 8), 0.7, 0.04)
 		w.hop = 0.02
 		add_actor(w, s)
 	# A dog and its owner walking by the garage.
 	add_actor(Actors.Walker.new(Kit.baked("dog|1", func() -> Node3D: return Kit.dog(1)), Rect2(-24, 9.6, 24, 1.2), 2.2), s)
-	add_actor(Actors.Walker.new(Kit.baked("dog|2", func() -> Node3D: return Kit.dog(2)), Rect2(-54, 12, 20, 3), 1.8), s)
+	add_actor(Actors.Walker.new(Kit.baked("dog|2", func() -> Node3D: return Kit.dog(2)), Rect2(-82, 12, 20, 3), 1.8), s)
 	# Pedestrians on both sidewalks.
 	for k in 10:
 		var seed_value := k
@@ -486,18 +525,18 @@ func _build_life(s: Node3D, rng: RandomNumberGenerator) -> void:
 	for k in 6:
 		var seed_value := k
 		var sh := Kit.baked("sheep|%d" % (k % 3), func() -> Node3D: return Kit.sheep(seed_value % 3))
-		var w := Actors.Walker.new(sh, Rect2(-26, 34, 30, 7), 0.6)
+		var w := Actors.Walker.new(sh, Rect2(-82, 38, 30, 9), 0.6)
 		w.graze = true
 		w.hop = 0.04
 		add_actor(w, s)
 	for k in 6:
 		var seed_value := k
 		var ch := Kit.baked("chicken|%d" % (k % 2), func() -> Node3D: return Kit.chicken(seed_value % 2))
-		var w := Actors.Walker.new(ch, Rect2(16, -30, 14, 6), 1.0)
+		var w := Actors.Walker.new(ch, Rect2(16, -58, 14, 6), 1.0)
 		w.graze = true
 		add_actor(w, s)
 	var fence := Kit.baked("fence|22", func() -> Node3D: return Kit.fence(22.0))
-	fence.position = Vector3(-11, 0, 41.5)
+	fence.position = Vector3(-67, 0, 48.0)
 	s.add_child(fence)
 	# Cows grazing on the pasture by the prairie field.
 	for k in 5:

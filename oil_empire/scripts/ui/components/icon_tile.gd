@@ -10,6 +10,7 @@ const TINTS := {
 	"xp": "#6B46D6", "perk": "#6B46D6", "research": "#6B46D6", "star": "#7A4BD0", "trophy": "#B5492F", "token": "#6B46D6", "level": "#2F6FD1",
 	"gift": "#7A4BD0", "event": "#3B4FC4", "boost": "#3B4FC4", "staff": "#2A7FB8", "worker": "#2A7FB8", "car": "#2A7FB8",
 	"cafe": "#8A5230", "food": "#8A5230", "shop": "#2A9D8F", "wash": "#38A7D8", "hotel": "#7A4BD0", "ev": "#2F6FD1", "map": "#2A7FB8", "globe": "#3B4FC4",
+	"rest": "#2F9E58", "office": "#2F6FD1", "restaurant": "#A83A4A", "dispatch": "#1E8F86", "warehouse": "#B9702A", "tankfarm": "#C9661C", "terminal": "#3F4FA8",
 	"missions": "#C73E72", "calendar": "#C73E72", "industry": "#D98A1A", "refinery": "#4C5FB8", "truck": "#1E8F86", "company": "#D98A1A",
 }
 const DEFAULT := "#3F64A8"

@@ -199,7 +199,9 @@ func _items() -> Dictionary:
 	}
 	for lv in range(1, 6):
 		out["cafe_%d" % lv] = func() -> Node3D: return _group([[ServiceKit.cafe(lv), Vector3.ZERO]])
-	for id in ServiceLot.PLACES:
+	for id in ServiceLot.KINDS:
+		if id == Land.CAFE:
+			continue
 		out["site_" + id] = func() -> Node3D: return _group([[ServiceKit.site(id, 2), Vector3.ZERO]])
 	for n in [1, 2, 4]:
 		out["station_%d" % n] = func() -> Node3D: return _group([[Kit.gas_station(n), Vector3.ZERO], [Kit.car(Toon.CAR[n], n), Vector3(0.5, 0, 5.0)]], PAD)

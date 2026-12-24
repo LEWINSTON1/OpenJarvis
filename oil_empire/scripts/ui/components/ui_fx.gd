@@ -130,7 +130,8 @@ static func _scale_to(node: Control, s: float, duration: float) -> void:
 
 
 const ART_FOR := {"garage": "garage", "station": "station_2", "cafe": "cafe_3", "shop": "site_shop", "wash": "site_wash", "service": "site_service", "ev": "site_ev",
-	"truckpark": "site_truckpark", "hotel": "site_hotel", "pumpjack": "pumpjack", "refinery": "refinery", "truck": "truck", "warehouse": "depot", "company": "office",
+	"truckpark": "site_truckpark", "hotel": "site_hotel", "pumpjack": "pumpjack", "refinery": "refinery", "truck": "truck", "warehouse": "site_warehouse", "company": "office", "rest": "site_rest", "office": "site_office", "restaurant": "site_restaurant",
+	"dispatch": "site_dispatch", "tankfarm": "site_tankfarm", "terminal": "site_terminal",
 	"city": "city_metro", "house": "city_suburb", "factory": "city_industrial", "port": "city_port", "bank": "city_finance", "barrel": "crude_tanks", "tank": "tank", "gasoline": "barrels"}
 
 

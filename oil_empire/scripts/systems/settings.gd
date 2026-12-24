@@ -14,6 +14,7 @@ const DEFAULTS := {
 	"sfx_on": true,
 	"vibration": true,
 	"analytics_consent": false,
+	"home_camera": [],         # where the map was left: pan, pan, zoom
 	"graphics_high": true,     # shadows and smooth edges in the 3D world
 }
 
