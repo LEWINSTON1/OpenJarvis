@@ -699,7 +699,7 @@ no administrator rights, into `%LOCALAPPDATA%\Programs\JARVIS`.
    not exist yet; existing settings, memory and keys are kept.
 
 The Fish Audio key, Google and Telegram are connected after installation, as
-before (`jarvis assistant secrets fish-set`, `calendar connect`, …).
+before (`setx FISH_AUDIO_API_KEY …` then `jarvis assistant secrets fish-import`; `jarvis assistant calendar connect`, …).
 
 Silent install (for testing): `JARVIS-Setup-1.0.0.exe /VERYSILENT
 /MERGETASKS=!autostart,!desktopicon /DIR=C:\Some\Folder`.
