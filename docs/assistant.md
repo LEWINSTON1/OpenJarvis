@@ -680,3 +680,58 @@ voice commands:
   phrase detector, the real Whisper model and a separate core whose queue
   shows what would run — nothing is executed. `--live` also opens and closes
   Character Map (charmap.exe) and starts Discord if it is not running.
+
+## Stage 12: Windows installer and updates
+
+### Installing
+
+`JARVIS-Setup-<version>.exe` installs J.A.R.V.I.S. for the current user, with
+no administrator rights, into `%LOCALAPPDATA%\Programs\JARVIS`.
+
+1. Run the setup and choose what you want: a Start-menu shortcut, a desktop
+   shortcut, start at Windows logon, and Ollama with `qwen3.5:4b` (about
+   3.4 GB; only if it is not installed yet).
+2. At the end, setup downloads the program's libraries (`uv sync`, 5–20 min,
+   needs the internet). With an NVIDIA card, speech recognition is set up to
+   run on it. The progress is in a minimized PowerShell window and in
+   `%LOCALAPPDATA%\Programs\JARVIS\install.log`.
+3. Settings are created only if `%USERPROFILE%\.openjarvis\config.toml` does
+   not exist yet; existing settings, memory and keys are kept.
+
+The Fish Audio key, Google and Telegram are connected after installation, as
+before (`jarvis assistant secrets fish-set`, `calendar connect`, …).
+
+Silent install (for testing): `JARVIS-Setup-1.0.0.exe /VERYSILENT
+/MERGETASKS=!autostart,!desktopicon /DIR=C:\Some\Folder`.
+
+### Autostart
+
+Choose «Запускать J.A.R.V.I.S. при входе в Windows» in the setup, or later in
+the window (Настройки → «Запускать J.A.R.V.I.S. при входе в Windows»), or run
+`jarvis app autostart on|off|status`. It is the `JarvisAssistant` value under
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; Jarvis starts hidden in
+the tray and shows «Готов к работе» when its checks pass.
+
+### Updating
+
+Window → ИИ → Обновления → «Проверить обновления» (or `jarvis app update`)
+compares the installed commit with the newest one on GitHub; «Обновить»
+(`jarvis app update --apply`) closes Jarvis, downloads the new code, swaps it
+in, runs `uv sync` and starts Jarvis again. If anything fails, the previous
+version is put back. Your data is never touched. A git checkout (a developer
+copy) is only told that an update exists.
+
+### Uninstalling
+
+Windows Settings → Apps → J.A.R.V.I.S. → Uninstall. It quits Jarvis (only the
+installed copy), removes the program, its libraries, shortcuts and autostart.
+`%USERPROFILE%\.openjarvis` (settings, memory, logs) and the keys in Windows
+Credential Manager are kept; delete them yourself to remove everything.
+
+### Building the installer
+
+    winget install -e --id JRSoftware.InnoSetup --scope user
+    uv run python installer/build.py [--ref <commit>] [--version 1.0.1]
+
+The payload is taken from a git commit only (never uncommitted edits); the
+result is `installer/Output/JARVIS-Setup-<version>.exe`.
