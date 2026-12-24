@@ -1,0 +1,48 @@
+{
+ "_comment": "Offers of the day: 'count' of them are picked per calendar day; each can be taken once. cost_min = minutes of the company's profit (at least floor).",
+ "count": 3,
+ "floor": 60,
+ "offers": [
+  {
+   "id": "fuel",
+   "icon": "fuel",
+   "kind": "fuel",
+   "discount": 0.35
+  },
+  {
+   "id": "crowd",
+   "icon": "car",
+   "kind": "boost",
+   "boost": "crowd",
+   "cost_min": 2.0
+  },
+  {
+   "id": "sales",
+   "icon": "cash",
+   "kind": "boost",
+   "boost": "sales",
+   "cost_min": 3.0
+  },
+  {
+   "id": "course",
+   "icon": "staff",
+   "kind": "xp",
+   "xp": 60,
+   "cost_min": 3.0
+  },
+  {
+   "id": "cleaning",
+   "icon": "clean",
+   "kind": "clean",
+   "rep": 4,
+   "cost_min": 0.7
+  },
+  {
+   "id": "barrel",
+   "icon": "barrel",
+   "kind": "token",
+   "tokens": 1,
+   "cost_min": 10.0
+  }
+ ]
+}

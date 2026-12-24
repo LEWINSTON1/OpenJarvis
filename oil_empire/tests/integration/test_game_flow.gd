@@ -55,6 +55,10 @@ func test_new_game_plays_and_earns() -> void:
 
 
 func test_buy_upgrade_save_and_reload() -> void:
+	# Saving and loading may fall into different seconds: hold the clock.
+	var was: Callable = GameManager.clock
+	var frozen: int = was.call()
+	GameManager.clock = func() -> int: return frozen
 	GameManager.start_new_game()
 	GameManager.running = false
 	var purchased := []
@@ -74,6 +78,7 @@ func test_buy_upgrade_save_and_reload() -> void:
 	GameManager.running = false
 	GameManager.state.stats["best_capitalization"] = 0.0
 	assert_eq(JSON.stringify(GameManager.state.to_dict()), snapshot.replace('"stats":{"auto_restocks":0.0,', '"stats":{"auto_restocks":0.0,"best_capitalization":0.0,'), "state restored exactly")
+	GameManager.clock = was
 
 
 func test_failed_action_emits_reason() -> void:

@@ -9,7 +9,7 @@ const NAME_MAX := 18
 
 
 static func empty() -> Dictionary:
-	return {"name": "", "logo": "drop", "color": "#FF8A1E", "reputation": 50.0, "clean": 1.0}
+	return {"name": "", "logo": "drop", "color": "#FF8A1E", "shape": "circle", "color2": "#FFFFFF", "reputation": 50.0, "clean": 1.0}
 
 
 static func parse(raw: Variant) -> Dictionary:
@@ -19,6 +19,8 @@ static func parse(raw: Variant) -> Dictionary:
 	out["clean"] = clampf(out["clean"], 0.0, 1.0)
 	if not Color.html_is_valid(out["color"]):
 		out["color"] = "#FF8A1E"
+	if not Color.html_is_valid(out["color2"]):
+		out["color2"] = "#FFFFFF"
 	return out
 
 
@@ -40,6 +42,15 @@ static func set_look(state: GameState, cfg: GameConfig, company_name: String, lo
 	state.brand["name"] = clean_name(company_name)
 	state.brand["logo"] = logo
 	state.brand["color"] = hex
+	return true
+
+
+## The shape behind the emblem and the colour of the emblem.
+static func set_logo(state: GameState, cfg: GameConfig, shape: String, second: String) -> bool:
+	if not shape in data(cfg)["shapes"] or not second in data(cfg)["colors"]:
+		return false
+	state.brand["shape"] = shape
+	state.brand["color2"] = second
 	return true
 
 
@@ -78,7 +89,7 @@ static func target(state: GameState, cfg: GameConfig) -> float:
 	for k in p:
 		total += float(w[k])
 		sum += float(w[k]) * float(p[k])
-	return 100.0 * sum / maxf(0.001, total)
+	return clampf(100.0 * (sum / maxf(0.001, total) + cfg.mod("reputation")), 0.0, 100.0)
 
 
 static func has_cleaner(state: GameState) -> bool:

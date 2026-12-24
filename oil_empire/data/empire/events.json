@@ -1,7 +1,10 @@
 {
- "_comment": "Random events. The next one starts first_s..., then every interval_s [min,max] of play. Events with options wait decide_s for the player, then the last option (doing nothing) applies. cost_min = minutes of current profit (at least cost_floor). mods act for duration_s. 'fuel_l' options sell that much fuel from the garage tank at 'pays' times the retail price. Events do not start while the game is closed; running ones run out.",
+ "_comment": "Events in three groups (station, business, market). The next one starts first_s..., then every interval_s [min,max] of play. Events with options wait decide_s for the player, then the last option applies (it never costs money). Option fields: cost_min / gain_min = minutes of the company's profit (cost at least cost_floor); mods act for duration_s; rep = reputation points; fuel_l sells garage fuel at 'pays' x retail; product+share sells refinery stock at 'pays' x market; fill = fills all tanks at the present price; land = a plot at that share of its price; raise/talent = the person's salary and skill; check 'clean' = passes when the stations are at least clean_pass clean. away_min = minutes of profit the event brings or costs when it happens while the game is closed (one per away_every_s, at most away_max).",
  "first_s": 240,
- "interval_s": [ 300, 540 ],
+ "interval_s": [
+  300,
+  540
+ ],
  "decide_s": 90,
  "cost_floor": 40,
  "events": [
@@ -12,7 +15,11 @@
    "weight": 3,
    "good": true,
    "duration_s": 180,
-   "mods": { "demand": 0.35 }
+   "mods": {
+    "demand": 0.35
+   },
+   "group": "station",
+   "away_min": 2.0
   },
   {
    "id": "oil_drop",
@@ -21,7 +28,10 @@
    "weight": 2,
    "good": false,
    "duration_s": 240,
-   "mods": { "market_crude": -0.25 }
+   "mods": {
+    "market_crude": -0.25
+   },
+   "group": "market"
   },
   {
    "id": "breakdown",
@@ -31,12 +41,19 @@
    "good": false,
    "duration_s": 240,
    "options": [
-    { "id": "repair", "cost_min": 1.5 },
+    {
+     "id": "repair",
+     "cost_min": 1.5
+    },
     {
      "id": "wait",
-     "mods": { "service_speed": -0.35 }
+     "mods": {
+      "service_speed": -0.35
+     }
     }
-   ]
+   ],
+   "group": "station",
+   "away_min": -1.0
   },
   {
    "id": "rival_promo",
@@ -49,13 +66,18 @@
     {
      "id": "answer",
      "cost_min": 2.0,
-     "mods": { "demand": 0.1 }
+     "mods": {
+      "demand": 0.1
+     }
     },
     {
      "id": "ignore",
-     "mods": { "demand": -0.18 }
+     "mods": {
+      "demand": -0.18
+     }
     }
-   ]
+   ],
+   "group": "station"
   },
   {
    "id": "transport_up",
@@ -64,7 +86,10 @@
    "weight": 2,
    "good": false,
    "duration_s": 300,
-   "mods": { "transport_costs": -0.5 }
+   "mods": {
+    "transport_costs": -0.5
+   },
+   "group": "market"
   },
   {
    "id": "special_order",
@@ -74,9 +99,17 @@
    "good": true,
    "duration_s": 1,
    "options": [
-    { "id": "deliver", "fuel_l": 100, "pays": 1.8 },
-    { "id": "refuse" }
-   ]
+    {
+     "id": "deliver",
+     "fuel_l": 100,
+     "pays": 1.8
+    },
+    {
+     "id": "refuse"
+    }
+   ],
+   "group": "station",
+   "away_min": 1.5
   },
   {
    "id": "city_demand",
@@ -86,7 +119,372 @@
    "good": true,
    "duration_s": 300,
    "needs": "city",
-   "mods": { "city_demand": 0.5 }
+   "mods": {
+    "city_demand": 0.5
+   },
+   "group": "market",
+   "away_min": 2.0
+  },
+  {
+   "id": "fuel_shortage",
+   "group": "station",
+   "icon": "tank",
+   "level": 4,
+   "weight": 3,
+   "good": false,
+   "duration_s": 300,
+   "options": [
+    {
+     "id": "stock",
+     "fill": true
+    },
+    {
+     "id": "wait",
+     "mods": {
+      "supply_discount": -0.25
+     }
+    }
+   ]
+  },
+  {
+   "id": "inspection",
+   "group": "station",
+   "icon": "report",
+   "level": 4,
+   "weight": 2,
+   "good": true,
+   "duration_s": 300,
+   "options": [
+    {
+     "id": "prepare",
+     "cost_min": 0.8,
+     "rep": 4
+    },
+    {
+     "id": "as_is",
+     "check": "clean",
+     "pass": {
+      "rep": 4
+     },
+     "fail": {
+      "rep": -3,
+      "mods": {
+       "demand": -0.08
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "tour_bus",
+   "group": "station",
+   "icon": "cafe",
+   "level": 6,
+   "weight": 2,
+   "good": true,
+   "duration_s": 240,
+   "needs": "cafe",
+   "away_min": 1.5,
+   "options": [
+    {
+     "id": "treat",
+     "cost_min": 0.5,
+     "rep": 2,
+     "mods": {
+      "cafe_speed": 0.2,
+      "hot_drinks": 0.4,
+      "cold_drinks": 0.4
+     }
+    },
+    {
+     "id": "usual",
+     "mods": {
+      "hot_drinks": 0.15,
+      "cold_drinks": 0.15
+     }
+    }
+   ]
+  },
+  {
+   "id": "rival_opens",
+   "group": "station",
+   "icon": "station",
+   "level": 7,
+   "weight": 2,
+   "good": false,
+   "duration_s": 360,
+   "options": [
+    {
+     "id": "cards",
+     "cost_min": 2.0,
+     "mods": {
+      "demand": 0.08
+     }
+    },
+    {
+     "id": "discount",
+     "mods": {
+      "station_price": -0.04,
+      "demand": 0.03
+     }
+    },
+    {
+     "id": "ignore",
+     "mods": {
+      "demand": -0.12
+     }
+    }
+   ]
+  },
+  {
+   "id": "supplier_discount",
+   "group": "business",
+   "icon": "handshake",
+   "level": 4,
+   "weight": 3,
+   "good": true,
+   "duration_s": 480,
+   "options": [
+    {
+     "id": "sign",
+     "cost_min": 1.0,
+     "mods": {
+      "supply_discount": 0.18
+     }
+    },
+    {
+     "id": "decline"
+    }
+   ]
+  },
+  {
+   "id": "staff_raise",
+   "group": "business",
+   "icon": "staff",
+   "level": 6,
+   "weight": 2,
+   "good": false,
+   "duration_s": 300,
+   "needs": "staff",
+   "options": [
+    {
+     "id": "raise",
+     "raise": 0.12,
+     "talent": 0.05
+    },
+    {
+     "id": "bonus",
+     "cost_min": 1.5
+    },
+    {
+     "id": "refuse",
+     "mods": {
+      "service_speed": -0.08
+     }
+    }
+   ]
+  },
+  {
+   "id": "neighbour_plot",
+   "group": "business",
+   "icon": "map",
+   "level": 8,
+   "weight": 2,
+   "good": true,
+   "duration_s": 1,
+   "needs": "land",
+   "options": [
+    {
+     "id": "buy",
+     "land": 0.55
+    },
+    {
+     "id": "pass"
+    }
+   ]
+  },
+  {
+   "id": "roof_leak",
+   "group": "business",
+   "icon": "build",
+   "level": 5,
+   "weight": 2,
+   "good": false,
+   "duration_s": 420,
+   "away_min": -0.8,
+   "options": [
+    {
+     "id": "fix",
+     "cost_min": 1.5
+    },
+    {
+     "id": "patch",
+     "cost_min": 0.4,
+     "mods": {
+      "running_costs": -0.08
+     }
+    },
+    {
+     "id": "leave",
+     "mods": {
+      "running_costs": -0.18
+     }
+    }
+   ]
+  },
+  {
+   "id": "partnership",
+   "group": "business",
+   "icon": "car",
+   "level": 5,
+   "weight": 3,
+   "good": true,
+   "duration_s": 480,
+   "options": [
+    {
+     "id": "taxi",
+     "mods": {
+      "demand": 0.22,
+      "station_price": -0.05
+     }
+    },
+    {
+     "id": "premium",
+     "cost_min": 1.5,
+     "mods": {
+      "station_price": 0.05
+     }
+    },
+    {
+     "id": "decline"
+    }
+   ]
+  },
+  {
+   "id": "festival",
+   "group": "business",
+   "icon": "star",
+   "level": 5,
+   "weight": 2,
+   "good": true,
+   "duration_s": 240,
+   "options": [
+    {
+     "id": "sponsor",
+     "cost_min": 1.5,
+     "rep": 6,
+     "mods": {
+      "demand": 0.12
+     }
+    },
+    {
+     "id": "small",
+     "cost_min": 0.5,
+     "rep": 2
+    },
+    {
+     "id": "pass"
+    }
+   ]
+  },
+  {
+   "id": "oil_rally",
+   "group": "market",
+   "icon": "exchange",
+   "level": 10,
+   "weight": 2,
+   "good": true,
+   "duration_s": 240,
+   "needs": "oil",
+   "away_min": 2.0,
+   "mods": {
+    "market_crude": 0.3
+   }
+  },
+  {
+   "id": "gas_demand",
+   "group": "market",
+   "icon": "gasoline",
+   "level": 11,
+   "weight": 2,
+   "good": true,
+   "duration_s": 300,
+   "needs": "refinery",
+   "away_min": 2.0,
+   "mods": {
+    "market_gasoline": 0.3,
+    "market_diesel": 0.2
+   }
+  },
+  {
+   "id": "export_order",
+   "group": "market",
+   "icon": "port",
+   "level": 12,
+   "weight": 3,
+   "good": true,
+   "duration_s": 1,
+   "needs": "refinery",
+   "options": [
+    {
+     "id": "ship",
+     "product": "gasoline",
+     "share": 0.3,
+     "pays": 1.6
+    },
+    {
+     "id": "refuse"
+    }
+   ]
+  },
+  {
+   "id": "pump_wear",
+   "group": "business",
+   "icon": "pumpjack",
+   "level": 10,
+   "weight": 2,
+   "good": false,
+   "duration_s": 300,
+   "needs": "oil",
+   "away_min": -1.0,
+   "options": [
+    {
+     "id": "service",
+     "cost_min": 1.2
+    },
+    {
+     "id": "slow",
+     "mods": {
+      "well_output": -0.25
+     }
+    }
+   ]
+  },
+  {
+   "id": "refinery_rush",
+   "group": "business",
+   "icon": "refinery",
+   "level": 12,
+   "weight": 2,
+   "good": true,
+   "duration_s": 360,
+   "needs": "refinery",
+   "options": [
+    {
+     "id": "full",
+     "cost_min": 0.8,
+     "mods": {
+      "refinery_capacity": 0.35,
+      "refinery_yield": 0.02
+     }
+    },
+    {
+     "id": "steady"
+    }
+   ]
   }
- ]
+ ],
+ "clean_pass": 0.6,
+ "away_every_s": 5400,
+ "away_max": 4
 }

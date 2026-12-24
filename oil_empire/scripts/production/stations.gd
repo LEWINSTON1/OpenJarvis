@@ -63,7 +63,7 @@ static func pump_rate(cfg: GameConfig, station: Dictionary, override: Dictionary
 
 static func arrival_interval(cfg: GameConfig, station: Dictionary, override: Dictionary = {}) -> float:
 	return float(type_def(cfg, station).get("customer_interval_s", 1.0)) \
-		/ (1.0 + effect(cfg, station, "arrival_rate_bonus", override) + cfg.mod("station_traffic")) \
+		/ (1.0 + effect(cfg, station, "arrival_rate_bonus", override) + cfg.mod("station_traffic") + StationManagers.traffic(cfg, station)) \
 		/ maxf(0.05, 1.0 + cfg.mod("demand"))
 
 
@@ -87,7 +87,7 @@ static func operating_cost_per_second(cfg: GameConfig, station: Dictionary, over
 	var t := type_def(cfg, station)
 	return (float(t.get("operating_cost_per_min", 0.0))
 		+ float(t.get("operating_cost_per_pump_min", 0.0)) * pumps(cfg, station, override)) / 60.0 \
-		* cfg.cost_factor(["running_costs"])
+		* cfg.cost_factor(["running_costs"]) + StationManagers.salary(cfg, station) / 60.0
 
 
 ## Retail price with research and reputation bonuses.
@@ -101,7 +101,7 @@ static func retail_price(cfg: GameConfig, station: Dictionary) -> float:
 static func margin_per_liter(cfg: GameConfig, station: Dictionary) -> float:
 	if own_supply(station):
 		return retail_price(cfg, station)
-	return retail_price(cfg, station) - cfg.num("wholesale_price_per_l")
+	return retail_price(cfg, station) - cfg.wholesale()
 
 
 static func own_supply(station: Dictionary) -> bool:
@@ -165,7 +165,7 @@ static func buy(state: GameState, cfg: GameConfig, type_id: String) -> Dictionar
 	if reason != R_OK:
 		return {"ok": false, "reason": reason, "index": -1}
 	Economy.spend(state, float(cfg.get_station_type(type_id)["price"]))
-	var st := {"type": type_id, "levels": {}, "fuel_l": 0.0, "cust_acc": 0.0, "status": STATUS_OK, "own_supply": false}
+	var st := {"type": type_id, "levels": {}, "fuel_l": 0.0, "cust_acc": 0.0, "status": STATUS_OK, "own_supply": false, "manager": {}, "auto": false}
 	st["fuel_l"] = floorf(tank_capacity(cfg, st) * OPENING_STOCK)
 	state.stations.append(st)
 	return {"ok": true, "reason": R_OK, "index": state.stations.size() - 1}
@@ -211,7 +211,7 @@ static func step(state: GameState, cfg: GameConfig, dt: float) -> float:
 	if not is_finite(dt) or dt <= 0.0:
 		return 0.0
 	var revenue := 0.0
-	var wholesale := cfg.num("wholesale_price_per_l")
+	var wholesale := cfg.wholesale()
 	for st in state.stations:
 		var t := type_def(cfg, st)
 		if t.is_empty():

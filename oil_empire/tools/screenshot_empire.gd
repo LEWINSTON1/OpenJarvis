@@ -41,6 +41,8 @@ func _ready() -> void:
 		await _missions()
 	if part in ["0", "5"]:
 		await _pages()
+	if part in ["0", "7"]:
+		await _v2()
 	if part.begins_with("store"):
 		await _store(part.trim_prefix("store_"))
 	get_tree().quit()
@@ -171,6 +173,46 @@ func _world() -> void:
 	await _settle(10)
 	await _shot("55_cafe_menu_ru")
 	_close_all()
+
+
+## The screens of version 2.0.
+func _v2() -> void:
+	var st: GameState = GameManager.state
+	for k in 24:
+		st.corp["history"].append({"t": k * 480.0, "worth": 4e5 * pow(1.22, k) * (0.9 if k % 5 == 4 else 1.0), "profit": 900.0 * (k + 1), "n": 2 + k / 3})
+	st.max_seen_unix = int(Time.get_unix_time_from_datetime_string("2026-12-24T12:00:00"))
+	Season.ensure(st, GameManager.config, 0)
+	GameManager.hire_station_manager(0)
+	GameManager.set_station_auto(0, true)
+	GameManager.set_brand("Северный баррель", "tower", "#1F4E9C")
+	GameManager.set_logo("shield", "#FFB321" if "#FFB321" in Brand.data(GameManager.config)["colors"] else Brand.data(GameManager.config)["colors"][0])
+	var n := 90
+	for make in [func() -> Control: return InvestSheet.new(), func() -> Control: return StrategySheet.new(), func() -> Control: return GrowthSheet.new(), func() -> Control: return BonusSheet.new()]:
+		main.open_dialog(make.call())
+		await _settle(40)
+		await _shot("%d_v2_ru" % n)
+		n += 1
+		if n == 94:
+			(main.top_dialog() as Sheet).scroll.scroll_vertical = 900
+			await _settle(10)
+			await _shot("94_v2_ru")
+		_close_all()
+	main.show_screen("company")
+	main.company_screen.show_page("enterprises")
+	main.company_screen.get_child(0).scroll_vertical = 330
+	await _settle(20)
+	await _shot("95_v2_ru")
+	main.show_screen("map")
+	n = 96
+	for m in ["profit", "rivals", "invest"]:
+		main.map_screen.set_mode(m)
+		await _settle(10)
+		await _shot("%d_v2_ru" % n)
+		n += 1
+	main.show_screen("stations")
+	main.stations_screen.get_child(0).scroll_vertical = 330
+	await _settle(20)
+	await _shot("99_v2_ru")
 
 
 ## Pictures for the store page: --part=store_en | store_ru, at 1080x1920.

@@ -168,7 +168,7 @@ static func refinery_capacity(state: GameState, cfg: GameConfig, override: Dicti
 static func yields(state: GameState, cfg: GameConfig, override: Dictionary = {}) -> Array[float]:
 	var g := cfg.ind_sub("refinery", "gasoline_yield")
 	var d := cfg.ind_sub("refinery", "diesel_yield")
-	var total := minf(g + d + _ref_effect(state, cfg, "yield_bonus", override), cfg.ind_sub("refinery", "max_total_yield"))
+	var total := minf(g + d + _ref_effect(state, cfg, "yield_bonus", override) + cfg.mod("refinery_yield"), cfg.ind_sub("refinery", "max_total_yield"))
 	var k := total / (g + d)
 	return [g * k, d * k]
 

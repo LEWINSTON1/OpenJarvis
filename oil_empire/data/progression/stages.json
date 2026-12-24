@@ -61,7 +61,8 @@
       ],
       "unlocks": [
         "industry",
-        "oil"
+        "oil",
+        "research"
       ],
       "reward": {
         "xp": 80,
@@ -119,7 +120,6 @@
       ],
       "unlocks": [
         "logistics",
-        "research",
         "company"
       ],
       "reward": {

@@ -26,7 +26,7 @@ static func step(state: GameState, cfg: GameConfig, dt: float, with_cities: bool
 ## Garage profit per minute with fuel in the tank.
 static func garage_profit(state: GameState, cfg: GameConfig) -> float:
 	var per_min := 60.0 / maxf(Economy.arrival_interval(state, cfg), Economy.service_time(state, cfg)) * Economy.average_demand(cfg)
-	return per_min * (Economy.retail_price(cfg) - cfg.num("wholesale_price_per_l")) - (Staff.wage_per_second(cfg) * 60.0 if Staff.is_hired(state, cfg) else 0.0)
+	return per_min * (Economy.retail_price(cfg) - cfg.wholesale()) - (Staff.wage_per_second(cfg) * 60.0 if Staff.is_hired(state, cfg) else 0.0)
 
 
 ## Every enterprise: {category, icon, name_key, city (name key or ""), level,
@@ -41,7 +41,7 @@ static func enterprises(state: GameState, cfg: GameConfig) -> Array[Dictionary]:
 		for u in st["levels"]:
 			lv += int(st["levels"][u])
 		out.append(_row("stations", "station", Stations.type_def(cfg, st).get("name_key", ""), Stations.profit_per_minute(cfg, st),
-			Stations.operating_cost_per_second(cfg, st) * 60.0, lv, Stations.pumps(cfg, st) + 1, st.get("status", "ok"), ["stations"]))
+			Stations.operating_cost_per_second(cfg, st) * 60.0, lv, Stations.pumps(cfg, st) + 1 + int(not StationManagers.of(st).is_empty()), st.get("status", "ok"), ["stations"]))
 	if Cafe.level(state) > 0:
 		var f := Cafe.flow(state, cfg)
 		out.append(_row("service", "cafe", "FEAT_CAFE", f["profit"], f["wages"] + f["upkeep"], Cafe.level(state),
@@ -199,3 +199,81 @@ static func chain(state: GameState, cfg: GameConfig) -> Array[Dictionary]:
 	out.append({"id": "own", "icon": "station", "name_key": "CHAIN_OWN", "value": own_l, "unit": "l", "open": fleet and own_l > 0.0, "off": fleet})
 	out.append({"id": "sales", "icon": "car", "name_key": "CHAIN_SALES", "value": garage_l + station_l + city_l, "unit": "l", "open": true})
 	return out
+
+
+## What every link of the chain earns per minute: {wells, refine, trucks,
+## sales, cities}. Each link is paid the market price for what it passes on,
+## so the sum is the profit of the whole way.
+static func chain_profit(state: GameState, cfg: GameConfig) -> Dictionary:
+	var out := {"wells": 0.0, "refine": 0.0, "trucks": 0.0, "sales": garage_profit(state, cfg), "cities": 0.0}
+	if not cfg.industry.is_empty():
+		var bbl := Industry.price(cfg, "crude")
+		var crude := Industry.crude_rate(state, cfg) * 60.0
+		out["wells"] = crude * bbl - Industry.wells_cost_per_second(state, cfg) * 60.0
+		if Industry.refinery_built(state):
+			var refined := minf(crude, Industry.refinery_capacity(state, cfg) * 60.0)
+			out["refine"] = refined * (Industry.refined_value_per_bbl(state, cfg) - bbl) - Industry.refinery_cost_per_second(cfg) * 60.0
+	for st in state.stations:
+		var bought := st.duplicate()
+		bought["own_supply"] = false
+		out["sales"] += Stations.profit_per_minute(cfg, bought)
+		if Stations.own_supply(st):
+			out["trucks"] += Stations.liters_per_second(cfg, st) * 60.0 * (cfg.wholesale() - Industry.price(cfg, "gasoline"))
+	if not cfg.logistics.is_empty():
+		out["trucks"] -= Logistics.cost_per_second(state, cfg) * 60.0
+	for id in state.cities:
+		out["cities"] += Cities.flow(state, cfg, id)["profit"]
+	return out
+
+
+## Liters a minute the fleet can bring to the stations with full trucks.
+static func fleet_throughput(state: GameState, cfg: GameConfig) -> float:
+	if Logistics.trucks(state).is_empty():
+		return 0.0
+	return Logistics.fleet_capacity(state, cfg) / maxf(1.0, Logistics.trip_time(state, cfg, 1.0)) * 60.0
+
+
+## Where the chain loses money: [{id (link), key (translation), lost (USD per
+## minute), params}], the largest loss first. Empty when all links match.
+static func bottlenecks(state: GameState, cfg: GameConfig) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var bbl := Industry.price(cfg, "crude") if not cfg.industry.is_empty() else 0.0
+	var crude := Industry.crude_rate(state, cfg) * 60.0
+	if Industry.refinery_built(state):
+		var cap := Industry.refinery_capacity(state, cfg) * 60.0
+		var worth := maxf(0.0, Industry.refined_value_per_bbl(state, cfg) - bbl)
+		if crude > cap * 1.05:
+			out.append({"id": "refine", "key": "NECK_REFINE", "lost": (crude - cap) * worth, "params": {"n": roundi(crude - cap)}})
+		elif cap > crude * 1.05:
+			out.append({"id": "wells", "key": "NECK_WELLS", "lost": (cap - crude) * worth, "params": {"pct": roundi(100.0 * crude / cap)}})
+		var y := Industry.yields(state, cfg)
+		var gasoline := minf(crude, cap) * cfg.ind("liters_per_barrel") * y[0]
+		var need := 0.0
+		var bought := 0.0
+		for st in state.stations:
+			var l := Stations.liters_per_second(cfg, st) * 60.0
+			need += l
+			if not Stations.own_supply(st):
+				bought += l
+		var saving := maxf(0.0, cfg.wholesale() - Industry.price(cfg, "gasoline"))
+		if Progression.has_feature(state, cfg, "logistics") and need > 0.0:
+			var trucks_l := fleet_throughput(state, cfg)
+			if trucks_l < minf(need, gasoline) * 0.95:
+				out.append({"id": "trucks", "key": "NECK_TRUCKS", "lost": (minf(need, gasoline) - trucks_l) * saving, "params": {"pct": roundi(100.0 * trucks_l / minf(need, gasoline))}})
+			elif bought > 1.0:
+				out.append({"id": "own", "key": "NECK_OWN", "lost": minf(bought, gasoline) * saving, "params": {}})
+	var queue := 0.0
+	for st in state.stations:
+		var come := 1.0 / Stations.arrival_interval(cfg, st)
+		var served := Stations.customers_per_second(cfg, st)
+		if come > served * 1.02:
+			queue += (come - served) * 60.0 * float(Stations.type_def(cfg, st)["avg_demand_l"]) * Stations.margin_per_liter(cfg, st)
+	var g_come := 60.0 / Economy.arrival_interval(state, cfg)
+	var g_served := 60.0 / maxf(Economy.arrival_interval(state, cfg), Economy.service_time(state, cfg))
+	queue += maxf(0.0, g_come - g_served) * Economy.average_demand(cfg) * (Economy.retail_price(cfg) - cfg.wholesale())
+	if queue > 1.0:
+		out.append({"id": "sales", "key": "NECK_SALES", "lost": queue, "params": {}})
+	if state.fuel_l < 1.0 or state.stations.any(func(st: Dictionary) -> bool: return st.get("status", "ok") == Stations.STATUS_NO_FUEL):
+		out.append({"id": "buy", "key": "NECK_FUEL", "lost": garage_profit(state, cfg) if state.fuel_l < 1.0 else 1.0, "params": {}})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["lost"] > b["lost"])
+	return out.filter(func(n: Dictionary) -> bool: return n["lost"] >= 0.5)

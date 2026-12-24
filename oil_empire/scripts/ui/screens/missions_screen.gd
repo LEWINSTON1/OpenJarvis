@@ -21,6 +21,11 @@ var _tutorial_box: VBoxContainer
 var _achievement_box: VBoxContainer
 var _goals_box: VBoxContainer
 var _daily_box: VBoxContainer
+var season_cards: Array[MissionCard] = []
+var season_button: Button
+var _season_box: VBoxContainer
+var _season_head: Dictionary
+var _season_bar: ProgressBar
 
 
 func _init() -> void:
@@ -63,6 +68,21 @@ func _init() -> void:
 		var card := MissionCard.new("", false, MissionCard.KIND_DAILY)
 		daily_cards.append(card)
 		_daily_box.add_child(card)
+
+	_season_box = VBoxContainer.new()
+	_season_box.add_theme_constant_override("separation", 12)
+	_col.add_child(_season_box)
+	var plate := GameCard.new("glass", Color("#1F6FA8"), 14.0)
+	_season_box.add_child(plate)
+	var sc := UIKit.vbox(plate, 8)
+	_season_head = UIKit.head(sc, "calendar", " ", " ", 84)
+	_season_bar = UIKit.bar(sc, 18)
+	_season_bar.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.GOLD))
+	season_button = UIKit.button(sc, "", func() -> void: GameManager.claim_season_chest(), "GoldButton", 76)
+	for i in 3:
+		var card := MissionCard.new("", false, MissionCard.KIND_DAILY)
+		season_cards.append(card)
+		_season_box.add_child(card)
 
 	_weekly_box = _section("WEEKLY_TITLE", "calendar", UITheme.VIOLET)
 	weekly_reset_label = UIFx.label("", "CaptionLabel")
@@ -130,6 +150,26 @@ func _notification(what: int) -> void:
 		refresh()
 
 
+func _season(st: GameState, cfg: GameConfig) -> void:
+	_season_box.visible = Season.is_running(st)
+	var picks: Array = st.season.get("picks", []) if _season_box.visible else []
+	for i in season_cards.size():
+		season_cards[i].mission_id = str(picks[i]) if i < picks.size() else ""
+		season_cards[i].refresh()
+	if not _season_box.visible:
+		return
+	var d := Season.get_def(cfg, st.season["id"])
+	var now := Season.current(st, cfg, GameManager.tz_bias_min)
+	_season_head["title"].text = tr("SEASON_TITLE").format({"name": tr(d["name_key"])})
+	_season_head["caption"].text = tr(d["desc_key"]) + "\n" + tr("SEASON_LEFT").format({"n": int(now.get("days_left", 1))}) + "\n" \
+		+ tr("SEASON_CHEST").format({"t": int(d["chest"]["tokens"]), "x": int(d["chest"]["xp"])})
+	var list := Season.tasks(st, cfg)
+	_season_bar.value = float(list.filter(func(t: Dictionary) -> bool: return Daily.is_complete(st, t)).size()) / maxf(1.0, list.size())
+	var reason := Season.check_chest(st, cfg)
+	season_button.disabled = reason != Season.R_OK
+	season_button.text = tr({Season.R_OK: "SEASON_CHEST_TAKE", Season.R_CLAIMED: "SEASON_CHEST_DONE"}.get(reason, "SEASON_CHEST_WAIT"))
+
+
 func refresh() -> void:
 	var st: GameState = GameManager.state
 	var cfg: GameConfig = GameManager.config
@@ -142,6 +182,7 @@ func refresh() -> void:
 	for i in daily_cards.size():
 		daily_cards[i].mission_id = str(picks[i]) if i < picks.size() else ""
 		daily_cards[i].refresh()
+	_season(st, cfg)
 	var week: Array = st.weekly.get("picks", [])
 	_weekly_box.visible = not week.is_empty()
 	for i in weekly_cards.size():

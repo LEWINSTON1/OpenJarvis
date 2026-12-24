@@ -239,6 +239,24 @@ static func flow(state: GameState, cfg: GameConfig) -> Dictionary:
 	return out
 
 
+## What the next level brings once it has goods and staff: 60 % of the new
+## visitors served at the average margin, less upkeep and one more salary.
+static func potential_gain(state: GameState, cfg: GameConfig) -> float:
+	var next := level_def(cfg, level(state) + 1)
+	if next.is_empty():
+		return 0.0
+	var margin := 0.0
+	var weight := 0.0
+	for p in data(cfg)["products"]:
+		if int(p.get("level", 1)) <= level(state) + 1:
+			margin += float(p["popularity"]) * (float(p["price"]) - unit_cost(cfg, p))
+			weight += float(p["popularity"])
+	var now := level_def(cfg, level(state)) if level(state) > 0 else {}
+	var visitors := (float(next["visitors"]) - float(now.get("visitors", 0.0))) * (1.0 + cfg.mod("demand"))
+	var upkeep := (float(next["upkeep"]) - float(now.get("upkeep", 0.0))) * cfg.cost_factor(["running_costs"])
+	return visitors * 0.6 * margin / maxf(0.01, weight) - upkeep - float(Personnel.role_def(cfg, "barista").get("salary", 0.0))
+
+
 ## 0..1: how well the cafe serves (for reputation).
 static func quality(state: GameState, cfg: GameConfig) -> float:
 	var f := flow(state, cfg)

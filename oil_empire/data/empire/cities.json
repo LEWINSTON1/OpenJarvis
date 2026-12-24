@@ -7,18 +7,73 @@
  "upgrade_factor": 0.55,
  "upgrade_growth": 1.55,
  "types": [
-  { "id": "suburb", "icon": "house" },
-  { "id": "industrial", "icon": "factory" },
-  { "id": "megacity", "icon": "city" },
-  { "id": "oil", "icon": "pumpjack" },
-  { "id": "port", "icon": "port" },
-  { "id": "finance", "icon": "bank" }
+  {
+   "id": "suburb",
+   "icon": "house"
+  },
+  {
+   "id": "highway",
+   "icon": "road"
+  },
+  {
+   "id": "industrial",
+   "icon": "factory"
+  },
+  {
+   "id": "megacity",
+   "icon": "city"
+  },
+  {
+   "id": "oil",
+   "icon": "pumpjack"
+  },
+  {
+   "id": "port",
+   "icon": "port"
+  },
+  {
+   "id": "finance",
+   "icon": "bank"
+  },
+  {
+   "id": "hub",
+   "icon": "truck"
+  }
  ],
  "kinds": [
-  { "id": "station", "icon": "station", "cost": 10000, "cost_min": 90, "staff": 4, "capacity_l": 900 },
-  { "id": "cafe", "icon": "cafe", "cost": 9000, "cost_min": 40, "staff": 3, "income": 170 },
-  { "id": "warehouse", "icon": "warehouse", "cost": 16000, "cost_min": 50, "staff": 3, "fuel_discount": 0.04, "storage": 0.05 },
-  { "id": "depot", "icon": "truck", "cost": 28000, "cost_min": 120, "staff": 6, "income": 420 },
+  {
+   "id": "station",
+   "icon": "station",
+   "cost": 10000,
+   "cost_min": 90,
+   "staff": 4,
+   "capacity_l": 900
+  },
+  {
+   "id": "cafe",
+   "icon": "cafe",
+   "cost": 9000,
+   "cost_min": 40,
+   "staff": 3,
+   "income": 170
+  },
+  {
+   "id": "warehouse",
+   "icon": "warehouse",
+   "cost": 16000,
+   "cost_min": 50,
+   "staff": 3,
+   "fuel_discount": 0.04,
+   "storage": 0.05
+  },
+  {
+   "id": "depot",
+   "icon": "truck",
+   "cost": 28000,
+   "cost_min": 120,
+   "staff": 6,
+   "income": 420
+  },
   {
    "id": "rig",
    "icon": "pumpjack",
@@ -26,7 +81,9 @@
    "cost_min": 150,
    "staff": 5,
    "crude_bbl": 12,
-   "types": [ "oil" ]
+   "types": [
+    "oil"
+   ]
   },
   {
    "id": "refinery",
@@ -35,7 +92,11 @@
    "cost_min": 700,
    "staff": 12,
    "income": 2900,
-   "types": [ "industrial", "oil", "port" ],
+   "types": [
+    "industrial",
+    "oil",
+    "port"
+   ],
    "feature": "refinery"
   },
   {
@@ -46,7 +107,10 @@
    "staff": 8,
    "income": 1500,
    "export": 0.02,
-   "types": [ "port" ],
+   "types": [
+    "port",
+    "hub"
+   ],
    "feature": "trade"
   },
   {
@@ -57,19 +121,252 @@
    "staff": 10,
    "pull": 0.12,
    "contract": 0.01,
-   "types": [ "megacity", "finance" ]
+   "types": [
+    "megacity",
+    "finance"
+   ]
   }
  ],
  "cities": [
-  { "id": "greenhill", "type": "suburb", "country": "home", "x": 0.24, "y": 0.3, "level": 7, "open_cost": 5000, "population_k": 40, "demand_l_min": 3000, "diesel_share": 0.15, "rivals_weight": 2.4, "land_price": 3000, "build_mult": 1.0, "price_per_l": 1.5, "oil": 1.0, "trade": 0.0, "plots": 6, "name_key": "CITY_GREENHILL" },
-  { "id": "ironford", "type": "industrial", "country": "home", "x": 0.52, "y": 0.2, "level": 8, "open_cost": 14000, "population_k": 180, "demand_l_min": 5200, "diesel_share": 0.55, "rivals_weight": 3.0, "land_price": 5000, "build_mult": 1.1, "price_per_l": 1.55, "oil": 1.0, "trade": 0.0, "plots": 6, "name_key": "CITY_IRONFORD" },
-  { "id": "blackwell", "type": "oil", "country": "home", "x": 0.8, "y": 0.33, "level": 9, "open_cost": 25000, "population_k": 90, "demand_l_min": 4000, "diesel_share": 0.4, "rivals_weight": 2.6, "land_price": 4500, "build_mult": 1.1, "price_per_l": 1.45, "oil": 1.6, "trade": 0.0, "plots": 6, "name_key": "CITY_BLACKWELL" },
-  { "id": "riverton", "type": "suburb", "country": "home", "x": 0.17, "y": 0.55, "level": 10, "open_cost": 30000, "population_k": 75, "demand_l_min": 6000, "diesel_share": 0.2, "rivals_weight": 2.8, "land_price": 6000, "build_mult": 1.1, "price_per_l": 1.55, "oil": 1.0, "trade": 0.0, "plots": 6, "name_key": "CITY_RIVERTON" },
-  { "id": "northgate", "type": "megacity", "country": "home", "x": 0.47, "y": 0.44, "level": 11, "open_cost": 60000, "population_k": 1200, "demand_l_min": 16000, "diesel_share": 0.2, "rivals_weight": 5.0, "land_price": 16000, "build_mult": 1.4, "price_per_l": 1.7, "oil": 1, "trade": 0, "plots": 8, "name_key": "CITY_NORTHGATE" },
-  { "id": "seaport", "type": "port", "country": "home", "x": 0.24, "y": 0.76, "level": 12, "open_cost": 80000, "population_k": 420, "demand_l_min": 11000, "diesel_share": 0.4, "rivals_weight": 3.6, "land_price": 12000, "build_mult": 1.3, "price_per_l": 1.6, "oil": 1, "trade": 0.35, "plots": 6, "name_key": "CITY_SEAPORT" },
-  { "id": "goldbridge", "type": "finance", "country": "home", "x": 0.52, "y": 0.67, "level": 15, "open_cost": 200000, "population_k": 900, "demand_l_min": 18000, "diesel_share": 0.15, "rivals_weight": 4.6, "land_price": 30000, "build_mult": 1.7, "price_per_l": 1.85, "oil": 1, "trade": 0.2, "plots": 8, "name_key": "CITY_GOLDBRIDGE" },
-  { "id": "emirata", "type": "oil", "country": "intl", "x": 0.86, "y": 0.58, "level": 17, "open_cost": 600000, "population_k": 600, "demand_l_min": 30000, "diesel_share": 0.3, "rivals_weight": 4.2, "land_price": 60000, "build_mult": 2.2, "price_per_l": 1.5, "oil": 2.4, "trade": 0.2, "plots": 6, "name_key": "CITY_EMIRATA" },
-  { "id": "kaido", "type": "port", "country": "intl", "x": 0.79, "y": 0.8, "level": 18, "open_cost": 900000, "population_k": 3500, "demand_l_min": 45000, "diesel_share": 0.35, "rivals_weight": 5.0, "land_price": 90000, "build_mult": 2.6, "price_per_l": 1.75, "oil": 1, "trade": 0.6, "plots": 8, "name_key": "CITY_KAIDO" },
-  { "id": "londra", "type": "finance", "country": "intl", "x": 0.62, "y": 0.9, "level": 20, "open_cost": 1800000, "population_k": 6000, "demand_l_min": 80000, "diesel_share": 0.2, "rivals_weight": 6.0, "land_price": 160000, "build_mult": 3.2, "price_per_l": 1.95, "oil": 1, "trade": 0.5, "plots": 10, "name_key": "CITY_LONDRA" }
+  {
+   "id": "greenhill",
+   "type": "suburb",
+   "country": "home",
+   "x": 0.24,
+   "y": 0.3,
+   "level": 7,
+   "open_cost": 5000,
+   "population_k": 40,
+   "demand_l_min": 3000,
+   "diesel_share": 0.15,
+   "rivals_weight": 2.4,
+   "land_price": 3000,
+   "build_mult": 1.0,
+   "price_per_l": 1.5,
+   "oil": 1.0,
+   "trade": 0.0,
+   "plots": 6,
+   "name_key": "CITY_GREENHILL"
+  },
+  {
+   "id": "ironford",
+   "type": "industrial",
+   "country": "home",
+   "x": 0.52,
+   "y": 0.2,
+   "level": 8,
+   "open_cost": 14000,
+   "population_k": 180,
+   "demand_l_min": 5200,
+   "diesel_share": 0.55,
+   "rivals_weight": 3.0,
+   "land_price": 5000,
+   "build_mult": 1.1,
+   "price_per_l": 1.55,
+   "oil": 1.0,
+   "trade": 0.0,
+   "plots": 6,
+   "name_key": "CITY_IRONFORD"
+  },
+  {
+   "id": "blackwell",
+   "type": "oil",
+   "country": "home",
+   "x": 0.8,
+   "y": 0.33,
+   "level": 9,
+   "open_cost": 25000,
+   "population_k": 90,
+   "demand_l_min": 4000,
+   "diesel_share": 0.4,
+   "rivals_weight": 2.6,
+   "land_price": 4500,
+   "build_mult": 1.1,
+   "price_per_l": 1.45,
+   "oil": 1.6,
+   "trade": 0.0,
+   "plots": 6,
+   "name_key": "CITY_BLACKWELL"
+  },
+  {
+   "id": "crossway",
+   "type": "highway",
+   "country": "home",
+   "x": 0.38,
+   "y": 0.09,
+   "level": 9,
+   "open_cost": 20000,
+   "population_k": 12,
+   "demand_l_min": 7500,
+   "diesel_share": 0.45,
+   "rivals_weight": 3.4,
+   "land_price": 7000,
+   "build_mult": 1.15,
+   "price_per_l": 1.62,
+   "oil": 1.0,
+   "trade": 0.1,
+   "plots": 4,
+   "name_key": "CITY_CROSSWAY"
+  },
+  {
+   "id": "riverton",
+   "type": "suburb",
+   "country": "home",
+   "x": 0.17,
+   "y": 0.55,
+   "level": 10,
+   "open_cost": 30000,
+   "population_k": 75,
+   "demand_l_min": 6000,
+   "diesel_share": 0.2,
+   "rivals_weight": 2.8,
+   "land_price": 6000,
+   "build_mult": 1.1,
+   "price_per_l": 1.55,
+   "oil": 1.0,
+   "trade": 0.0,
+   "plots": 6,
+   "name_key": "CITY_RIVERTON"
+  },
+  {
+   "id": "northgate",
+   "type": "megacity",
+   "country": "home",
+   "x": 0.47,
+   "y": 0.44,
+   "level": 11,
+   "open_cost": 60000,
+   "population_k": 1200,
+   "demand_l_min": 16000,
+   "diesel_share": 0.2,
+   "rivals_weight": 5.0,
+   "land_price": 16000,
+   "build_mult": 1.4,
+   "price_per_l": 1.7,
+   "oil": 1,
+   "trade": 0,
+   "plots": 8,
+   "name_key": "CITY_NORTHGATE"
+  },
+  {
+   "id": "seaport",
+   "type": "port",
+   "country": "home",
+   "x": 0.24,
+   "y": 0.76,
+   "level": 12,
+   "open_cost": 80000,
+   "population_k": 420,
+   "demand_l_min": 11000,
+   "diesel_share": 0.4,
+   "rivals_weight": 3.6,
+   "land_price": 12000,
+   "build_mult": 1.3,
+   "price_per_l": 1.6,
+   "oil": 1,
+   "trade": 0.35,
+   "plots": 6,
+   "name_key": "CITY_SEAPORT"
+  },
+  {
+   "id": "unionhub",
+   "type": "hub",
+   "country": "home",
+   "x": 0.72,
+   "y": 0.47,
+   "level": 13,
+   "open_cost": 110000,
+   "population_k": 260,
+   "demand_l_min": 9000,
+   "diesel_share": 0.6,
+   "rivals_weight": 3.0,
+   "land_price": 14000,
+   "build_mult": 1.25,
+   "price_per_l": 1.58,
+   "oil": 1.0,
+   "trade": 0.55,
+   "plots": 6,
+   "name_key": "CITY_UNIONHUB"
+  },
+  {
+   "id": "goldbridge",
+   "type": "finance",
+   "country": "home",
+   "x": 0.52,
+   "y": 0.67,
+   "level": 15,
+   "open_cost": 200000,
+   "population_k": 900,
+   "demand_l_min": 18000,
+   "diesel_share": 0.15,
+   "rivals_weight": 4.6,
+   "land_price": 30000,
+   "build_mult": 1.7,
+   "price_per_l": 1.85,
+   "oil": 1,
+   "trade": 0.2,
+   "plots": 8,
+   "name_key": "CITY_GOLDBRIDGE"
+  },
+  {
+   "id": "emirata",
+   "type": "oil",
+   "country": "intl",
+   "x": 0.86,
+   "y": 0.58,
+   "level": 17,
+   "open_cost": 600000,
+   "population_k": 600,
+   "demand_l_min": 30000,
+   "diesel_share": 0.3,
+   "rivals_weight": 4.2,
+   "land_price": 60000,
+   "build_mult": 2.2,
+   "price_per_l": 1.5,
+   "oil": 2.4,
+   "trade": 0.2,
+   "plots": 6,
+   "name_key": "CITY_EMIRATA"
+  },
+  {
+   "id": "kaido",
+   "type": "port",
+   "country": "intl",
+   "x": 0.79,
+   "y": 0.8,
+   "level": 18,
+   "open_cost": 900000,
+   "population_k": 3500,
+   "demand_l_min": 45000,
+   "diesel_share": 0.35,
+   "rivals_weight": 5.0,
+   "land_price": 90000,
+   "build_mult": 2.6,
+   "price_per_l": 1.75,
+   "oil": 1,
+   "trade": 0.6,
+   "plots": 8,
+   "name_key": "CITY_KAIDO"
+  },
+  {
+   "id": "londra",
+   "type": "finance",
+   "country": "intl",
+   "x": 0.62,
+   "y": 0.9,
+   "level": 20,
+   "open_cost": 1800000,
+   "population_k": 6000,
+   "demand_l_min": 80000,
+   "diesel_share": 0.2,
+   "rivals_weight": 6.0,
+   "land_price": 160000,
+   "build_mult": 3.2,
+   "price_per_l": 1.95,
+   "oil": 1,
+   "trade": 0.5,
+   "plots": 10,
+   "name_key": "CITY_LONDRA"
+  }
  ]
 }

@@ -66,7 +66,7 @@ static func free_tank_space(state: GameState, cfg: GameConfig) -> float:
 
 ## Whole liters that can be bought right now, limited by tank space and cash.
 static func max_buyable_fuel(state: GameState, cfg: GameConfig) -> float:
-	var price := cfg.num("wholesale_price_per_l")
+	var price := cfg.wholesale()
 	if price <= 0.0:
 		return 0.0
 	var by_cash := floorf(state.cash / price + EPS)
@@ -85,7 +85,7 @@ static func buy_fuel(state: GameState, cfg: GameConfig, requested_l: float) -> D
 	var liters := minf(floorf(requested_l + EPS), max_buyable_fuel(state, cfg))
 	if liters < 1.0:
 		return {"ok": false, "reason": R_NO_CASH, "liters": 0.0, "cost": 0.0}
-	var price := cfg.num("wholesale_price_per_l")
+	var price := cfg.wholesale()
 	var cost := snappedf(liters * price, 0.01)
 	if not spend(state, cost):
 		return {"ok": false, "reason": R_NO_CASH, "liters": 0.0, "cost": 0.0}
@@ -99,7 +99,7 @@ static func buy_fuel(state: GameState, cfg: GameConfig, requested_l: float) -> D
 
 ## Cost to fill the tank completely (whole liters), ignoring available cash.
 static func fill_tank_cost(state: GameState, cfg: GameConfig) -> float:
-	return snappedf(floorf(free_tank_space(state, cfg) + EPS) * cfg.num("wholesale_price_per_l"), 0.01)
+	return snappedf(floorf(free_tank_space(state, cfg) + EPS) * cfg.wholesale(), 0.01)
 
 
 ## Garage retail price: standard price x your price level (Market) x the

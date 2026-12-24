@@ -83,8 +83,11 @@ static func _new_tasks(state: GameState, cfg: GameConfig, data: Dictionary, curr
 	return {"day": n, "picks": picks, "baseline": baseline, "stage": state.stage, "claimed": []}
 
 
-## The task set a template belongs to: weekly ids start with "w_".
+## The task set a template belongs to: weekly ids start with "w_", those of
+## a season with "s_".
 static func box(state: GameState, id: String) -> Dictionary:
+	if id.begins_with("s_"):
+		return state.season
 	return state.weekly if id.begins_with("w_") else state.daily
 
 
@@ -92,6 +95,11 @@ static func template(cfg: GameConfig, id: String) -> Dictionary:
 	for t in cfg.daily.get("templates", []) + cfg.weekly.get("templates", []):
 		if t["id"] == id:
 			return t
+	if id.begins_with("s_"):
+		for s in cfg.seasons:
+			for t in s["templates"]:
+				if t["id"] == id:
+					return t
 	return {}
 
 
@@ -140,15 +148,15 @@ static func _picked(cfg: GameConfig, tasks: Dictionary) -> Array[Dictionary]:
 
 static func claimable_count(state: GameState, cfg: GameConfig) -> int:
 	var n := 0
-	for t in todays(state, cfg) + this_week(state, cfg):
+	for t in todays(state, cfg) + this_week(state, cfg) + Season.tasks(state, cfg):
 		if not is_claimed(state, t["id"]) and is_complete(state, t):
 			n += 1
-	return n
+	return n + int(Season.check_chest(state, cfg) == Season.R_OK)
 
 
 ## Returns {ok, reason, cash}.
 static func claim(state: GameState, cfg: GameConfig, id: String) -> Dictionary:
-	if not id in box(state, id).get("picks", []) or template(cfg, id).is_empty():
+	if (id.begins_with("s_") and not Season.is_running(state)) or not id in box(state, id).get("picks", []) or template(cfg, id).is_empty():
 		return {"ok": false, "reason": R_UNKNOWN, "cash": 0.0}
 	if is_claimed(state, id):
 		return {"ok": false, "reason": R_CLAIMED, "cash": 0.0}
@@ -158,7 +166,7 @@ static func claim(state: GameState, cfg: GameConfig, id: String) -> Dictionary:
 	var cash := reward(state, t)
 	box(state, id)["claimed"].append(id)
 	Economy.add_cash(state, cash)
-	state.add_stat("weekly_claimed" if id.begins_with("w_") else "daily_claimed", 1.0)
+	state.add_stat({"w_": "weekly_claimed", "s_": "season_claimed"}.get(id.left(2), "daily_claimed"), 1.0)
 	Missions.pay_extras(state, t)
 	state.add_stat("mission_rewards", cash)
 	return {"ok": true, "reason": R_OK, "cash": cash}

@@ -649,6 +649,13 @@ func _connect_empire() -> void:
 		notify("NOTIFY_PROFILE", {"name": Profile.name_of(GameManager.state)}, "player"))
 	GameManager.level_up.connect(_on_level_up)
 	GameManager.event_changed.connect(_on_event)
+	GameManager.event_result.connect(func(r: Dictionary) -> void: notify("NOTIFY_TEXT", {"text": EventCard.result_text(r)}, "event"))
+	GameManager.station_managed.connect(func(i: int, id: String, _c: float) -> void:
+		var cfg: GameConfig = GameManager.config
+		notify("SMAN_DID", {"name": tr(Stations.type_def(cfg, GameManager.state.stations[i])["name_key"]), "up": tr(cfg.get_station_upgrade(id)["name_key"])}, "staff"))
+	GameManager.corporation_level.connect(func(n: int) -> void:
+		AudioManager.play_sfx("reward")
+		notify("CORP_UP", {"n": n}, "company"))
 	GameManager.city_opened.connect(func(id: String) -> void:
 		AudioManager.play_sfx("reward")
 		notify("MAP_OPENED", {"city": tr(Cities.get_def(GameManager.config, id)["name_key"])}, "map"))

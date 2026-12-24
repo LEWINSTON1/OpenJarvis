@@ -19,7 +19,7 @@ const STAT_KEYS: Array[String] = [
 	"weekly_claimed", "objects_opened", "cafes_opened", "cafe_revenue", "cafe_served", "cafe_lost", "cafe_supplies",
 	"site_revenue", "site_served", "cities_opened", "countries_opened", "objects_built", "city_stations", "city_revenue",
 	"staff_hired", "salaries_paid", "events_decided", "companies_bought", "rivals_bought", "dividends", "loans_paid",
-	"best_city_share", "best_total_share", "best_capitalization", "cities_led",
+	"best_city_share", "best_total_share", "best_capitalization", "cities_led", "season_claimed", "offers_taken", "gifts_taken", "station_managers",
 ]
 
 var cash: float = 0.0
@@ -76,6 +76,9 @@ var boosts: Dictionary = {}      # Boosts: running bonuses, daily gift
 var shop: Dictionary = {}        # ShopState: videos watched, purchases paid
 ## Weekly tasks, same format as `daily`.
 var weekly: Dictionary = {}
+## Tasks of the calendar season, see Season.
+var season: Dictionary = {}
+var corp: Dictionary = {}        # Corporation: strategy, history
 
 
 static func new_game(cfg: GameConfig) -> GameState:
@@ -131,6 +134,8 @@ func to_dict() -> Dictionary:
 		"profile": profile.duplicate(true),
 		"boosts": boosts.duplicate(true),
 		"shop": shop.duplicate(true),
+		"season": season.duplicate(true),
+		"corp": corp.duplicate(true),
 	}
 
 
@@ -165,6 +170,8 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 					"cust_acc": clampf(_f(st.get("cust_acc"), 0.0), 0.0, 1.0),
 					"status": "ok",
 					"own_supply": st.get("own_supply") is bool and st["own_supply"],
+					"manager": StationManagers.parse(st.get("manager")),
+					"auto": st.get("auto") is bool and st["auto"],
 				})
 	s.daily = _parse_tasks(d.get("daily"))
 	s.weekly = _parse_tasks(d.get("weekly"))
@@ -189,6 +196,8 @@ static func from_dict(d: Dictionary, cfg: GameConfig) -> GameState:
 	s.profile = Profile.parse(d.get("profile"))
 	s.boosts = Boosts.parse(d.get("boosts"))
 	s.shop = ShopState.parse(d.get("shop"))
+	s.season = Season.parse(d.get("season"))
+	s.corp = Corporation.parse(d.get("corp"))
 	# Saves from before 1.0 belong to someone who knows the garage already.
 	if not d.has("player"):
 		s.player["intro_done"] = true
@@ -255,6 +264,8 @@ func _ensure_defaults() -> void:
 		profile = Profile.empty()
 	if shop.is_empty():
 		shop = ShopState.empty()
+	if corp.is_empty():
+		corp = Corporation.empty()
 	if boosts.is_empty():
 		boosts = Boosts.empty()
 

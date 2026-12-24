@@ -4,6 +4,7 @@ extends Sheet
 
 var gift_button: Button
 var boost_buttons: Dictionary = {}
+var offer_buttons: Dictionary = {}
 var _box: VBoxContainer
 
 
@@ -31,6 +32,7 @@ func _build() -> void:
 	_box.add_child(chest)
 	var col := UIKit.vbox(chest, 12)
 	UIKit.text(col, "GIFT_HINT", "CaptionLabel")
+	_streak(col)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)
@@ -43,6 +45,7 @@ func _build() -> void:
 	gift_button = UIKit.button(col, "GIFT_TAKE" if can else "GIFT_TOMORROW", func() -> void: GameManager.take_gift(), "GoldButton", 92)
 	gift_button.disabled = not can
 
+	_offers()
 	var h := UIKit.hbox(_box)
 	UIKit.text(h, "BOOST_TITLE", "SectionLabel")
 	h.add_child(UIFx.icon_rect("token", 36))
@@ -74,6 +77,50 @@ func _build() -> void:
 			t.autostart = true
 			t.timeout.connect(show)
 			c.add_child(t)
+
+
+## Days in a row on a line, with golden barrels waiting at the marks.
+func _streak(col: Control) -> void:
+	var st: GameState = GameManager.state
+	var cfg: GameConfig = GameManager.config
+	var marks: Array = cfg.emp("boosts").get("streak", {}).get("marks", [])
+	var n := Boosts.streak_on(st, GameManager.today())
+	if GameManager.can_take_gift():
+		n -= 1
+	UIKit.text(col, tr("STREAK_TITLE").format({"n": n}), "SectionLabel").add_theme_color_override("font_color", UITheme.GOLD)
+	UIKit.text(col, tr("STREAK_HINT").format({"v": "+%d%%" % roundi(Boosts.streak_bonus(cfg, maxi(1, n)) * 100.0), "b": int(st.boosts["best_streak"])}), "CaptionLabel")
+	var row := UIKit.hbox(col, 8)
+	var from := 0
+	for m in marks:
+		var cell := UIKit.vbox(row, 2)
+		var to := int(m["day"])
+		var b := UIKit.bar(cell, 16)
+		b.value = clampf(float(n - from) / float(to - from), 0.0, 1.0)
+		b.add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.GOLD))
+		from = to
+		var h := UIKit.hbox(cell, 3)
+		h.alignment = BoxContainer.ALIGNMENT_END
+		h.add_child(UIFx.icon_rect("check" if n >= to else "token", 30))
+		h.add_child(UIFx.label(("" if n >= to else "%d · " % int(m["tokens"])) + tr("STREAK_MARK").format({"n": to}), "CaptionLabel"))
+
+
+func _offers() -> void:
+	var st: GameState = GameManager.state
+	var cfg: GameConfig = GameManager.config
+	offer_buttons.clear()
+	var today: int = GameManager.today()
+	UIKit.section(_box, "OFFERS_TITLE", "handshake", UITheme.ACCENT)
+	UIKit.text(_box, "OFFERS_HINT", "CaptionLabel")
+	for o in Offers.todays(cfg, today):
+		var id: String = o["id"]
+		var card := GameCard.new("paper", Color(IconTile.TINTS.get(o["icon"], "#E0702A")), 13.0)
+		_box.add_child(card)
+		var key := "OFFER_DAY_" + id.to_upper()
+		var head := UIKit.head(card, o["icon"], key, UIKit.tr_key(key + "_DESC").format({"v": "%d%%" % roundi(float(o.get("discount", 0.0)) * 100.0), "n": int(o.get("xp", o.get("rep", 0)))}), 66)
+		var taken := Offers.is_taken(st, id, today)
+		var b := UIKit.side_button(head["row"], "OFFER_TAKEN" if taken else NumberFormat.money_short(Offers.cost(st, cfg, o)), func() -> void: GameManager.take_offer(id), "BuyButton", 150)
+		b.disabled = Offers.check(st, cfg, id, today) != Offers.R_OK
+		offer_buttons[id] = b
 
 
 func _gift(grid: Control, i: int, now: int, can: bool) -> void:

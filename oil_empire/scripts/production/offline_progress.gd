@@ -85,7 +85,7 @@ static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dicti
 		"customers_served": 0.0, "customers_lost": 0.0, "net_cash": 0.0,
 		"garage": {}, "stations": [], "station_revenue": 0.0, "industry": {},
 		"cafe_revenue": 0.0, "site_revenue": 0.0, "city_revenue": 0.0, "industry_revenue": 0.0, "salaries": 0.0,
-		"deliveries": 0.0, "contracts": 0.0, "dividends": 0.0, "problems": [],
+		"deliveries": 0.0, "contracts": 0.0, "dividends": 0.0, "problems": [], "events": [], "news": [],
 	}
 	var cap := max_seconds(cfg)
 	var t := clampf(seconds if is_finite(seconds) else 0.0, 0.0, cap)
@@ -93,7 +93,7 @@ static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dicti
 		return result
 	result["seconds"] = t
 	var retail := Economy.retail_price(cfg)
-	var wholesale := cfg.num("wholesale_price_per_l")
+	var wholesale := cfg.wholesale()
 
 	# Garage
 	var demand := Economy.average_demand(cfg)
@@ -205,6 +205,15 @@ static func _compute(state: GameState, cfg: GameConfig, seconds: float) -> Dicti
 			result["salaries"] = scratch.stat("salaries_paid")
 			result["problems"] = _problems(state, cfg, scratch, g)
 
+	if empire:
+		# The manager dealt with a few events; their money is part of the report.
+		for ev in Events.while_away(state, cfg, t, (cash - state.cash) / (t / 60.0)):
+			result["events"].append(ev)
+			var sum := float(ev["cash"])
+			result["revenue" if sum > 0.0 else "operating_costs"] += absf(sum)
+			result["profit"] += maxf(0.0, sum)
+			cash = maxf(0.0, cash + sum)
+
 	result["fuel_cost"] = result["fuel_bought_l"] * wholesale
 	result["net_cash"] = cash - state.cash
 	return result
@@ -281,7 +290,7 @@ static func apply(state: GameState, cfg: GameConfig, r: Dictionary, multiplier: 
 	var g: Dictionary = r.get("garage", {})
 	if not g.is_empty():
 		if float(g["bought"]) > 0.0:
-			state.fuel_avg_cost = cfg.num("wholesale_price_per_l")
+			state.fuel_avg_cost = cfg.wholesale()
 		state.fuel_l = clampf(float(g["fuel_end"]), 0.0, Economy.tank_capacity(state, cfg))
 		state.add_stat("wages_paid", float(g["costs"]))
 	var units: Array = r.get("stations", [])
@@ -318,7 +327,9 @@ static func apply(state: GameState, cfg: GameConfig, r: Dictionary, multiplier: 
 	if not cfg.empire.is_empty():
 		Clockwork.advance(state, cfg, float(r["seconds"]))
 		Events.skip(state, float(r["seconds"]))
-		Companies.advance(state, cfg, float(r["seconds"]))
+		r["news"] = Companies.advance(state, cfg, float(r["seconds"]))
+		state.world["events"]["seq"] = int(state.world["events"]["seq"]) + r.get("events", []).size()
+		StationManagers.work(state, cfg, float(r["seconds"]) / 60.0)
 	# Cars that were waiting at the garage have long gone.
 	state.sim["queue"] = []
 	state.sim["serving"] = {}

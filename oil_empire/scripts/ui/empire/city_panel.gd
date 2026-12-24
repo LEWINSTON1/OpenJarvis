@@ -66,7 +66,7 @@ func build() -> void:
 	_building(c)
 
 
-const TYPE_COLOR := {"suburb": Color("#4FA84A"), "industrial": Color("#C46A3A"), "metro": Color("#3E72D8"), "oil": Color("#B4832A"), "port": Color("#1C93B8"), "finance": Color("#8456D8")}
+const TYPE_COLOR := {"suburb": Color("#4FA84A"), "industrial": Color("#C46A3A"), "metro": Color("#3E72D8"), "oil": Color("#B4832A"), "port": Color("#1C93B8"), "finance": Color("#8456D8"), "highway": Color("#D9722E"), "hub": Color("#4C6FB8")}
 
 
 static func type_color(type: String) -> Color:
@@ -96,8 +96,8 @@ func _market() -> void:
 		var row := UIKit.hbox(col, 10)
 		var d := Companies.get_def(cfg, m["id"])
 		var color: Color = Brand.color(GameManager.state) if m["id"] == "you" else (Color.html(d["color"]) if not d.is_empty() else UITheme.INK_SOFT)
-		var logo: String = str(GameManager.state.brand["logo"]) if m["id"] == "you" else (str(d["logo"]) if not d.is_empty() else "drop")
-		row.add_child(LogoBadge.new(logo, color, 60))
+		var logo: String = str(d["logo"]) if not d.is_empty() else "drop"
+		row.add_child(LogoBadge.own(60) if m["id"] == "you" else LogoBadge.new(logo, color, 60))
 		var texts := UIKit.vbox(row, 0)
 		UIKit.text(texts, m["name_key"], "")
 		var line := UIKit.text(texts, "", "CaptionLabel")

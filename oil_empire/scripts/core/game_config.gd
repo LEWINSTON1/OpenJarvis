@@ -18,15 +18,17 @@ const EXTRA_FILES := {
 	"res://data/research/research.json": ["research", "projects"],
 	"res://data/economy/market.json": ["market", ""],
 	"res://data/missions/weekly.json": ["weekly", ""],
+	"res://data/missions/season.json": ["seasons", "seasons"],
 }
 ## Systems of version 1.0: data/empire/<name>.json, read with emp(name).
-const EMPIRE_FILES: Array[String] = ["levels", "perks", "staff", "cafe", "sites", "cities", "world", "events", "companies", "brand", "boosts"]
+const EMPIRE_FILES: Array[String] = ["levels", "perks", "staff", "cafe", "sites", "cities", "world", "events", "companies", "brand", "boosts", "corporation", "offers"]
 ## Modifier stats that bonuses may change (see mod() and Bonuses).
 const MOD_STATS: Array[String] = [
 	"station_traffic", "station_price", "well_output", "refinery_capacity", "truck_speed",
 	"truck_capacity", "running_costs", "contract_price", "offline_hours", "revenue",
 	"demand", "service_speed", "storage", "production_costs", "transport_costs", "extra_trucks",
 	"city_income", "cafe_speed", "hot_drinks", "cold_drinks", "market_crude", "market_gasoline", "market_diesel",
+	"supply_discount", "salary_costs", "build_costs", "staff_xp", "refinery_yield", "reputation",
 ]
 
 ## Numeric garage keys that must exist and be > 0.
@@ -64,6 +66,8 @@ var stations: Dictionary = {}
 var daily: Dictionary = {}
 ## Weekly tasks, same format as daily.
 var weekly: Dictionary = {}
+## Season tasks by calendar date, see Season.
+var seasons: Array = []
 var achievements: Array[Dictionary] = []
 ## Data of the 1.0 systems by file name; empty in small test configs, where
 ## those systems then stay inert.
@@ -78,6 +82,8 @@ var logistics: Dictionary = {}
 var market: Dictionary = {}
 ## Research projects (tree via "requires").
 var research: Array[Dictionary] = []
+## Directions of the research tree: {id, icon, color}.
+var research_branches: Array = []
 ## Runtime modifiers from research and reputation: stat -> summed bonus.
 ## Not balance data: GameManager sets them from the state with
 ## set_modifiers() whenever research or reputation change, so the pure
@@ -115,6 +121,8 @@ static func load_default() -> GameConfig:
 			extra[field] = data[key]
 		else:
 			cfg.errors.append("%s: missing '%s' array" % [path, key])
+	var tech: Variant = cfg._read_json("res://data/research/research.json")
+	extra["research_branches"] = tech.get("branches", []) if tech is Dictionary else []
 	extra["empire"] = {}
 	for file in EMPIRE_FILES:
 		var data: Variant = cfg._read_json("res://data/empire/%s.json" % file)
@@ -201,6 +209,11 @@ func get_station_upgrade(id: String) -> Dictionary:
 
 func station_num(key: String) -> float:
 	return float(stations.get(key, 0.0))
+
+
+## What a liter costs to buy now: the list price less supplier discounts.
+func wholesale() -> float:
+	return num("wholesale_price_per_l") * clampf(1.0 - mod("supply_discount"), 0.5, 1.6)
 
 
 ## Runtime modifier (research, reputation); 0 when none.
@@ -346,12 +359,14 @@ func _setup(garage_data: Dictionary, upgrade_list: Array, mission_list: Array = 
 	logistics = extra.get("logistics", {})
 	market = extra.get("market", {})
 	research.clear()
+	research_branches = extra.get("research_branches", [])
 	for r in extra.get("research", []):
 		if r is Dictionary:
 			research.append(r)
 	stations = extra.get("stations", {})
 	daily = extra.get("daily", {})
 	weekly = extra.get("weekly", {})
+	seasons = extra.get("seasons", [])
 	empire = extra.get("empire", {})
 	industry = extra.get("industry", {})
 	achievements.clear()
@@ -426,6 +441,8 @@ func _validate() -> void:
 	_validate_stations()
 	_validate_daily(daily)
 	_validate_daily(weekly)
+	for s in seasons:
+		_validate_daily(s)
 	_validate_industry()
 	_validate_logistics()
 	_validate_research()
@@ -722,7 +739,7 @@ func _validate_empire() -> void:
 		if find(emp("cities")["types"], c["type"]).is_empty():
 			errors.append("city %s: unknown type" % c["id"])
 	for e in emp("events")["events"]:
-		for box in [e] + e.get("options", []):
+		for box in [e] + e.get("options", []) + _checked(e):
 			for stat in box.get("mods", {}):
 				if stat != "city_demand":
 					_validate_effect("event " + e["id"], stat, box["mods"][stat])
@@ -737,6 +754,16 @@ func _validate_empire() -> void:
 		for city in (d["cities"].keys() if d.has("cities") else [d["city"]]):
 			if find(emp("cities")["cities"], city).is_empty():
 				errors.append("company %s: unknown city '%s'" % [d["id"], city])
+
+
+## The good and the bad outcome of options that depend on a check.
+static func _checked(e: Dictionary) -> Array:
+	var out: Array = []
+	for o in e.get("options", []):
+		for k in ["pass", "fail"]:
+			if o.has(k):
+				out.append(o[k])
+	return out
 
 
 func _validate_effect(where: String, stat: Variant, value: Variant) -> void:

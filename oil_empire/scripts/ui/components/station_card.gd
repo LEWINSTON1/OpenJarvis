@@ -18,6 +18,10 @@ var fuel_label: Label
 var supply_toggle: CheckButton
 ## upgrade id -> {name, effect, button}
 var rows: Dictionary = {}
+var manager_label: Label
+var manager_button: Button
+var auto_toggle: CheckButton
+var _manager_row: Control
 
 
 func _init(station_index: int) -> void:
@@ -44,6 +48,19 @@ func _init(station_index: int) -> void:
 	supply_toggle.tooltip_text = "STATION_SUPPLY_HINT"
 	supply_toggle.toggled.connect(func(on: bool) -> void: GameManager.set_own_supply(index, on))
 	col.add_child(supply_toggle)
+	_manager_row = UIKit.vbox(col, 6)
+	var m := UIKit.hbox(_manager_row, 12)
+	m.add_child(UIFx.icon_tile("staff", 60))
+	var mt := UIKit.vbox(m, 0)
+	mt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UIKit.text(mt, "SMAN_TITLE", "")
+	manager_label = UIKit.text(mt, "", "CaptionLabel")
+	manager_button = UIKit.side_button(m, "", _manager_pressed, "VioletButton", 150)
+	manager_button.custom_minimum_size.y = 70
+	auto_toggle = CheckButton.new()
+	auto_toggle.text = "SMAN_AUTO"
+	auto_toggle.toggled.connect(func(on: bool) -> void: GameManager.set_station_auto(index, on))
+	_manager_row.add_child(auto_toggle)
 	col.add_child(HSeparator.new())
 	for u in GameManager.config.station_upgrades():
 		var id: String = u["id"]
@@ -61,6 +78,35 @@ func _init(station_index: int) -> void:
 func _ready() -> void:
 	GameManager.resources_changed.connect(refresh)
 	refresh()
+
+
+func _manager_pressed() -> void:
+	if StationManagers.of(GameManager.state.stations[index]).is_empty():
+		GameManager.hire_station_manager(index)
+	else:
+		var d := ConfirmDialog.new("SMAN_DISMISS", "SMAN_DISMISS_ASK", "SMAN_DISMISS")
+		d.confirmed.connect(func() -> void: GameManager.dismiss_station_manager(index))
+		UINav.open(d)
+
+
+func _show_manager(cfg: GameConfig, stt: GameState, st: Dictionary) -> void:
+	_manager_row.visible = Progression.has_feature(stt, cfg, "staff") and not StationManagers.data(cfg).is_empty()
+	var m := StationManagers.of(st)
+	auto_toggle.visible = not m.is_empty()
+	auto_toggle.set_pressed_no_signal(st.get("auto", false))
+	if m.is_empty():
+		var cost := StationManagers.hire_cost(cfg, st)
+		manager_label.text = tr("SMAN_NONE").format({"t": BonusText.amount("demand", float(StationManagers.data(cfg).get("traffic", 0.0)))})
+		manager_button.text = NumberFormat.money_short(cost)
+		manager_button.theme_type_variation = "BuyButton"
+		manager_button.disabled = stt.cash + Economy.EPS < cost
+		return
+	manager_label.text = tr("SMAN_ROW").format({"name": tr("STAFF_NAME_%d" % int(m["name"])), "n": int(m["level"]),
+		"t": BonusText.amount("demand", StationManagers.traffic(cfg, st)), "pay": NumberFormat.money(StationManagers.salary(cfg, st))}) \
+		+ ("\n" + tr("SMAN_AUTO_HINT").format({"pct": roundi(float(StationManagers.data(cfg)["budget"]) * 100.0)}) if st.get("auto", false) else "")
+	manager_button.text = tr("SMAN_DISMISS")
+	manager_button.theme_type_variation = "GhostButton"
+	manager_button.disabled = false
 
 
 func _notification(what: int) -> void:
@@ -88,6 +134,7 @@ func refresh() -> void:
 	status_label.add_theme_color_override("font_color", UITheme.SUCCESS if status == Stations.STATUS_OK else UITheme.DANGER)
 	var cap := Stations.tank_capacity(cfg, st)
 	fuel_bar.value = float(st["fuel_l"]) / maxf(cap, 1.0)
+	_show_manager(cfg, stt, st)
 	supply_toggle.visible = Progression.has_feature(stt, cfg, "logistics")
 	supply_toggle.set_pressed_no_signal(Stations.own_supply(st))
 	supply_toggle.text = tr("STATION_SUPPLY_OWN") if Stations.own_supply(st) else tr("STATION_SUPPLY_MARKET")

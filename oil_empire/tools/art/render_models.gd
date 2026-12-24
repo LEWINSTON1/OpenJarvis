@@ -193,6 +193,8 @@ func _items() -> Dictionary:
 		"city_metro": func() -> Node3D: return _group([[_tower(3.2, 11, Color("#2F5FA8")), Vector3(-2.5, 0, -2.5)], [_tower(3.0, 7.5, Color("#EE7B3B")), Vector3(2.2, 0, -2.8)], [_tower(2.8, 5.2, Color("#8A63D2")), Vector3(-2.6, 0, 2.2)], [_tower(2.6, 8.4, Color("#1FA7A0")), Vector3(2.2, 0, 1.8)]], Toon.ROAD),
 		"city_oil": func() -> Node3D: return _group([[Kit.pumpjack(), Vector3(-4, 0, -2)], [Kit.pumpjack(Toon.RED), Vector3(4.5, 0, -1)], [Kit.house(3), Vector3(0, 0, 4.6)]], DUNE),
 		"city_port": func() -> Node3D: return _group([[_ship(), Vector3(1.5, 0, 0)], [_crane(), Vector3(-3.0, 0, -1), 90.0]], Toon.WATER),
+		"city_highway": func() -> Node3D: return _group([[Kit.gas_station(2), Vector3(-1.6, 0, -2.4)], [Kit.car(Toon.CAR[0], 0), Vector3(-3.4, 0, 3.2), 90.0], [Kit.car(Toon.CAR[2], 1), Vector3(1.2, 0, 4.6), -90.0], [Kit.tanker(), Vector3(3.6, 0, 1.0), 90.0]], Toon.ROAD),
+		"city_hub": func() -> Node3D: return _group([[Kit.house(2), Vector3(-4, 0, -3)], [Kit.tanker(), Vector3(-1.5, 0, 0.5)], [Kit.tanker(), Vector3(1.8, 0, 0.5)], [Kit.tanker(), Vector3(5.1, 0, 0.5)], [_crane(), Vector3(2.5, 0, -4.5), 90.0]], PAD),
 		"city_finance": func() -> Node3D: return _group([[_tower(3.2, 13, Color("#C99A2E"), Color("#FFF3C4")), Vector3(-1.8, 0, -1.8)], [_tower(3.2, 9.5, Color("#22406E")), Vector3(2.4, 0, -1.2)], [_tower(3.0, 6.5, Color("#E9EEF6"), Color("#5EC3E8")), Vector3(-0.8, 0, 2.6)]], PAD),
 	}
 	for lv in range(1, 6):

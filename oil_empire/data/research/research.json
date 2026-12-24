@@ -1,179 +1,466 @@
 {
-  "_comment": "Research tree (stage 5+). One project at a time; it costs cash up front and takes time_s of game time (offline time counts). Effects are summed per stat and applied as modifiers (see Research.modifiers and GameConfig.mod).",
-  "projects": [
-    {
-      "id": "r_marketing",
-      "name_key": "TECH_MARKETING",
-      "desc_key": "TECH_MARKETING_DESC",
-      "cost": 50000,
-      "time_s": 300,
-      "requires": [],
-      "stage": 5,
-      "effect": {
-        "stat": "station_traffic",
-        "value": 0.1
-      }
-    },
-    {
-      "id": "r_drill",
-      "name_key": "TECH_DRILL",
-      "desc_key": "TECH_DRILL_DESC",
-      "cost": 80000,
-      "time_s": 600,
-      "requires": [],
-      "stage": 5,
-      "effect": {
-        "stat": "well_output",
-        "value": 0.15
-      }
-    },
-    {
-      "id": "r_routes",
-      "name_key": "TECH_ROUTES",
-      "desc_key": "TECH_ROUTES_DESC",
-      "cost": 60000,
-      "time_s": 600,
-      "requires": [],
-      "stage": 5,
-      "effect": {
-        "stat": "truck_speed",
-        "value": 0.15
-      }
-    },
-    {
-      "id": "r_catalyst",
-      "name_key": "TECH_CATALYST",
-      "desc_key": "TECH_CATALYST_DESC",
-      "cost": 120000,
-      "time_s": 900,
-      "requires": [],
-      "stage": 5,
-      "effect": {
-        "stat": "refinery_capacity",
-        "value": 0.2
-      }
-    },
-    {
-      "id": "r_loyalty",
-      "name_key": "TECH_LOYALTY",
-      "desc_key": "TECH_LOYALTY_DESC",
-      "cost": 150000,
-      "time_s": 900,
-      "requires": [
-        "r_marketing"
-      ],
-      "stage": 5,
-      "effect": {
-        "stat": "station_price",
-        "value": 0.05
-      }
-    },
-    {
-      "id": "r_seismic",
-      "name_key": "TECH_SEISMIC",
-      "desc_key": "TECH_SEISMIC_DESC",
-      "cost": 250000,
-      "time_s": 1200,
-      "requires": [
-        "r_drill"
-      ],
-      "stage": 5,
-      "effect": {
-        "stat": "well_output",
-        "value": 0.2
-      }
-    },
-    {
-      "id": "r_tankers",
-      "name_key": "TECH_TANKERS",
-      "desc_key": "TECH_TANKERS_DESC",
-      "cost": 200000,
-      "time_s": 1200,
-      "requires": [
-        "r_routes"
-      ],
-      "stage": 5,
-      "effect": {
-        "stat": "truck_capacity",
-        "value": 0.25
-      }
-    },
-    {
-      "id": "r_hydro",
-      "name_key": "TECH_HYDRO",
-      "desc_key": "TECH_HYDRO_DESC",
-      "cost": 300000,
-      "time_s": 1500,
-      "requires": [
-        "r_catalyst"
-      ],
-      "stage": 5,
-      "effect": {
-        "stat": "refinery_capacity",
-        "value": 0.25
-      }
-    },
-    {
-      "id": "r_lean",
-      "name_key": "TECH_LEAN",
-      "desc_key": "TECH_LEAN_DESC",
-      "cost": 200000,
-      "time_s": 1200,
-      "requires": [
-        "r_marketing",
-        "r_drill"
-      ],
-      "stage": 5,
-      "effect": {
-        "stat": "running_costs",
-        "value": 0.1
-      }
-    },
-    {
-      "id": "r_trading",
-      "name_key": "TECH_TRADING",
-      "desc_key": "TECH_TRADING_DESC",
-      "cost": 250000,
-      "time_s": 1500,
-      "requires": [
-        "r_routes"
-      ],
-      "stage": 5,
-      "effect": {
-        "stat": "contract_price",
-        "value": 0.1
-      }
-    },
-    {
-      "id": "r_automation",
-      "name_key": "TECH_AUTOMATION",
-      "desc_key": "TECH_AUTOMATION_DESC",
-      "cost": 400000,
-      "time_s": 1800,
-      "requires": [
-        "r_lean"
-      ],
-      "stage": 5,
-      "effect": {
-        "stat": "offline_hours",
-        "value": 4
-      }
-    },
-    {
-      "id": "r_brand",
-      "name_key": "TECH_BRAND",
-      "desc_key": "TECH_BRAND_DESC",
-      "cost": 1000000,
-      "time_s": 3600,
-      "requires": [
-        "r_loyalty",
-        "r_trading"
-      ],
-      "stage": 6,
-      "effect": {
-        "stat": "station_price",
-        "value": 0.1
-      }
-    }
-  ]
+ "_comment": "Technology tree in five branches; opens with stage 3. One project at a time; it costs cash up front and takes time_s of game time (offline time counts). 'x' is the column 0..2 in the drawing, the row follows from 'requires'. Effects are summed per stat and applied as modifiers (see Research, Bonuses).",
+ "projects": [
+  {
+   "id": "r_pumps",
+   "name_key": "TECH_PUMPS",
+   "desc_key": "TECH_PUMPS_DESC",
+   "cost": 12000,
+   "time_s": 240,
+   "requires": [],
+   "stage": 3,
+   "effect": {
+    "stat": "service_speed",
+    "value": 0.08
+   },
+   "branch": "fuel",
+   "x": 1
+  },
+  {
+   "id": "r_quality",
+   "name_key": "TECH_QUALITY",
+   "desc_key": "TECH_QUALITY_DESC",
+   "cost": 25000,
+   "time_s": 420,
+   "requires": [
+    "r_pumps"
+   ],
+   "stage": 3,
+   "effect": {
+    "stat": "station_price",
+    "value": 0.03
+   },
+   "branch": "fuel",
+   "x": 0
+  },
+  {
+   "id": "r_supply",
+   "name_key": "TECH_SUPPLY",
+   "desc_key": "TECH_SUPPLY_DESC",
+   "cost": 45000,
+   "time_s": 600,
+   "requires": [
+    "r_pumps"
+   ],
+   "stage": 4,
+   "effect": {
+    "stat": "supply_discount",
+    "value": 0.06
+   },
+   "branch": "fuel",
+   "x": 2
+  },
+  {
+   "id": "r_tank",
+   "name_key": "TECH_TANK",
+   "desc_key": "TECH_TANK_DESC",
+   "cost": 70000,
+   "time_s": 900,
+   "requires": [
+    "r_quality"
+   ],
+   "stage": 4,
+   "effect": {
+    "stat": "storage",
+    "value": 0.15
+   },
+   "branch": "fuel",
+   "x": 0
+  },
+  {
+   "id": "r_additives",
+   "name_key": "TECH_ADDITIVES",
+   "desc_key": "TECH_ADDITIVES_DESC",
+   "cost": 220000,
+   "time_s": 1500,
+   "requires": [
+    "r_quality",
+    "r_supply"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "station_price",
+    "value": 0.04
+   },
+   "branch": "fuel",
+   "x": 1
+  },
+  {
+   "id": "r_routes",
+   "name_key": "TECH_ROUTES",
+   "desc_key": "TECH_ROUTES_DESC",
+   "cost": 60000,
+   "time_s": 600,
+   "requires": [],
+   "stage": 5,
+   "effect": {
+    "stat": "truck_speed",
+    "value": 0.15
+   },
+   "branch": "logistics",
+   "x": 1
+  },
+  {
+   "id": "r_tankers",
+   "name_key": "TECH_TANKERS",
+   "desc_key": "TECH_TANKERS_DESC",
+   "cost": 200000,
+   "time_s": 1200,
+   "requires": [
+    "r_routes"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "truck_capacity",
+    "value": 0.25
+   },
+   "branch": "logistics",
+   "x": 0
+  },
+  {
+   "id": "r_dispatch",
+   "name_key": "TECH_DISPATCH",
+   "desc_key": "TECH_DISPATCH_DESC",
+   "cost": 180000,
+   "time_s": 1200,
+   "requires": [
+    "r_routes"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "transport_costs",
+    "value": 0.15
+   },
+   "branch": "logistics",
+   "x": 2
+  },
+  {
+   "id": "r_trading",
+   "name_key": "TECH_TRADING",
+   "desc_key": "TECH_TRADING_DESC",
+   "cost": 250000,
+   "time_s": 1500,
+   "requires": [
+    "r_routes"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "contract_price",
+    "value": 0.1
+   },
+   "branch": "logistics",
+   "x": 1
+  },
+  {
+   "id": "r_convoy",
+   "name_key": "TECH_CONVOY",
+   "desc_key": "TECH_CONVOY_DESC",
+   "cost": 700000,
+   "time_s": 2400,
+   "requires": [
+    "r_tankers",
+    "r_dispatch"
+   ],
+   "stage": 6,
+   "effect": {
+    "stat": "extra_trucks",
+    "value": 2
+   },
+   "branch": "logistics",
+   "x": 1
+  },
+  {
+   "id": "r_drill",
+   "name_key": "TECH_DRILL",
+   "desc_key": "TECH_DRILL_DESC",
+   "cost": 20000,
+   "time_s": 360,
+   "requires": [],
+   "stage": 3,
+   "effect": {
+    "stat": "well_output",
+    "value": 0.15
+   },
+   "branch": "production",
+   "x": 0
+  },
+  {
+   "id": "r_catalyst",
+   "name_key": "TECH_CATALYST",
+   "desc_key": "TECH_CATALYST_DESC",
+   "cost": 60000,
+   "time_s": 600,
+   "requires": [],
+   "stage": 4,
+   "effect": {
+    "stat": "refinery_capacity",
+    "value": 0.2
+   },
+   "branch": "production",
+   "x": 2
+  },
+  {
+   "id": "r_seismic",
+   "name_key": "TECH_SEISMIC",
+   "desc_key": "TECH_SEISMIC_DESC",
+   "cost": 250000,
+   "time_s": 1200,
+   "requires": [
+    "r_drill"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "well_output",
+    "value": 0.2
+   },
+   "branch": "production",
+   "x": 0
+  },
+  {
+   "id": "r_losses",
+   "name_key": "TECH_LOSSES",
+   "desc_key": "TECH_LOSSES_DESC",
+   "cost": 160000,
+   "time_s": 1200,
+   "requires": [
+    "r_catalyst"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "refinery_yield",
+    "value": 0.03
+   },
+   "branch": "production",
+   "x": 1
+  },
+  {
+   "id": "r_hydro",
+   "name_key": "TECH_HYDRO",
+   "desc_key": "TECH_HYDRO_DESC",
+   "cost": 300000,
+   "time_s": 1500,
+   "requires": [
+    "r_catalyst"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "refinery_capacity",
+    "value": 0.25
+   },
+   "branch": "production",
+   "x": 2
+  },
+  {
+   "id": "r_payroll",
+   "name_key": "TECH_PAYROLL",
+   "desc_key": "TECH_PAYROLL_DESC",
+   "cost": 15000,
+   "time_s": 300,
+   "requires": [],
+   "stage": 3,
+   "effect": {
+    "stat": "salary_costs",
+    "value": 0.1
+   },
+   "branch": "management",
+   "x": 0
+  },
+  {
+   "id": "r_academy",
+   "name_key": "TECH_ACADEMY",
+   "desc_key": "TECH_ACADEMY_DESC",
+   "cost": 30000,
+   "time_s": 480,
+   "requires": [
+    "r_payroll"
+   ],
+   "stage": 3,
+   "effect": {
+    "stat": "staff_xp",
+    "value": 0.3
+   },
+   "branch": "management",
+   "x": 2
+  },
+  {
+   "id": "r_marketing",
+   "name_key": "TECH_MARKETING",
+   "desc_key": "TECH_MARKETING_DESC",
+   "cost": 18000,
+   "time_s": 300,
+   "requires": [],
+   "stage": 3,
+   "effect": {
+    "stat": "station_traffic",
+    "value": 0.1
+   },
+   "branch": "brand",
+   "x": 1
+  },
+  {
+   "id": "r_lean",
+   "name_key": "TECH_LEAN",
+   "desc_key": "TECH_LEAN_DESC",
+   "cost": 200000,
+   "time_s": 1200,
+   "requires": [
+    "r_payroll"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "running_costs",
+    "value": 0.1
+   },
+   "branch": "management",
+   "x": 0
+  },
+  {
+   "id": "r_builders",
+   "name_key": "TECH_BUILDERS",
+   "desc_key": "TECH_BUILDERS_DESC",
+   "cost": 240000,
+   "time_s": 1500,
+   "requires": [
+    "r_academy"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "build_costs",
+    "value": 0.08
+   },
+   "branch": "management",
+   "x": 2
+  },
+  {
+   "id": "r_automation",
+   "name_key": "TECH_AUTOMATION",
+   "desc_key": "TECH_AUTOMATION_DESC",
+   "cost": 400000,
+   "time_s": 1800,
+   "requires": [
+    "r_lean"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "offline_hours",
+    "value": 4
+   },
+   "branch": "management",
+   "x": 0
+  },
+  {
+   "id": "r_directors",
+   "name_key": "TECH_DIRECTORS",
+   "desc_key": "TECH_DIRECTORS_DESC",
+   "cost": 800000,
+   "time_s": 2700,
+   "requires": [
+    "r_builders",
+    "r_lean"
+   ],
+   "stage": 6,
+   "effect": {
+    "stat": "city_income",
+    "value": 0.1
+   },
+   "branch": "management",
+   "x": 1
+  },
+  {
+   "id": "r_loyalty",
+   "name_key": "TECH_LOYALTY",
+   "desc_key": "TECH_LOYALTY_DESC",
+   "cost": 150000,
+   "time_s": 900,
+   "requires": [
+    "r_marketing"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "station_price",
+    "value": 0.05
+   },
+   "branch": "brand",
+   "x": 0
+  },
+  {
+   "id": "r_service",
+   "name_key": "TECH_SERVICE",
+   "desc_key": "TECH_SERVICE_DESC",
+   "cost": 60000,
+   "time_s": 900,
+   "requires": [
+    "r_marketing"
+   ],
+   "stage": 4,
+   "effect": {
+    "stat": "reputation",
+    "value": 0.05
+   },
+   "branch": "brand",
+   "x": 2
+  },
+  {
+   "id": "r_sponsor",
+   "name_key": "TECH_SPONSOR",
+   "desc_key": "TECH_SPONSOR_DESC",
+   "cost": 300000,
+   "time_s": 1800,
+   "requires": [
+    "r_service"
+   ],
+   "stage": 5,
+   "effect": {
+    "stat": "demand",
+    "value": 0.06
+   },
+   "branch": "brand",
+   "x": 2
+  },
+  {
+   "id": "r_brand",
+   "name_key": "TECH_BRAND",
+   "desc_key": "TECH_BRAND_DESC",
+   "cost": 1000000,
+   "time_s": 3600,
+   "requires": [
+    "r_loyalty",
+    "r_trading"
+   ],
+   "stage": 6,
+   "effect": {
+    "stat": "station_price",
+    "value": 0.1
+   },
+   "branch": "brand",
+   "x": 1
+  }
+ ],
+ "branches": [
+  {
+   "id": "fuel",
+   "icon": "fuel",
+   "color": "#F08A24"
+  },
+  {
+   "id": "logistics",
+   "icon": "truck",
+   "color": "#2B8FD6"
+  },
+  {
+   "id": "production",
+   "icon": "refinery",
+   "color": "#8456D8"
+  },
+  {
+   "id": "management",
+   "icon": "staff",
+   "color": "#2E9E62"
+  },
+  {
+   "id": "brand",
+   "icon": "star",
+   "color": "#D9487D"
+  }
+ ]
 }

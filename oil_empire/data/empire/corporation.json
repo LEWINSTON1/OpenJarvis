@@ -1,0 +1,83 @@
+{
+ "_comment": "Corporation level = highest capitalization ever reached; each level adds bonus_revenue to all sales. Strategies: one at a time, may be changed every cooldown_s of play. History: a sample per day of the game clock, at most history_max (older ones are thinned out).",
+ "bonus_revenue": 0.01,
+ "history_max": 48,
+ "feature": "stations",
+ "cooldown_s": 600,
+ "levels": [
+  {
+   "worth": 0,
+   "name_key": "CORP_1"
+  },
+  {
+   "worth": 25000,
+   "name_key": "CORP_2"
+  },
+  {
+   "worth": 100000,
+   "name_key": "CORP_3"
+  },
+  {
+   "worth": 400000,
+   "name_key": "CORP_4"
+  },
+  {
+   "worth": 1500000,
+   "name_key": "CORP_5"
+  },
+  {
+   "worth": 5000000,
+   "name_key": "CORP_6"
+  },
+  {
+   "worth": 20000000,
+   "name_key": "CORP_7"
+  },
+  {
+   "worth": 80000000,
+   "name_key": "CORP_8"
+  },
+  {
+   "worth": 300000000,
+   "name_key": "CORP_9"
+  },
+  {
+   "worth": 1000000000,
+   "name_key": "CORP_10"
+  }
+ ],
+ "strategies": [
+  {
+   "id": "balance",
+   "icon": "company",
+   "mods": {}
+  },
+  {
+   "id": "profit",
+   "icon": "cash",
+   "mods": {
+    "revenue": 0.06,
+    "reputation": -0.06,
+    "demand": -0.03
+   }
+  },
+  {
+   "id": "growth",
+   "icon": "build",
+   "mods": {
+    "build_costs": 0.12,
+    "demand": 0.05,
+    "running_costs": -0.1
+   }
+  },
+  {
+   "id": "quality",
+   "icon": "star",
+   "mods": {
+    "reputation": 0.1,
+    "service_speed": 0.05,
+    "revenue": -0.02
+   }
+  }
+ ]
+}

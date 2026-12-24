@@ -581,13 +581,13 @@ func _badge_number(id: String, n: int) -> void:
 
 func _refresh_fuel(cfg: GameConfig, st: GameState) -> void:
 	prices_label.text = tr("FUEL_PRICES").format({
-		"buy": NumberFormat.money(cfg.num("wholesale_price_per_l")),
+		"buy": NumberFormat.money(cfg.wholesale()),
 		"sell": NumberFormat.money(Economy.retail_price(cfg)),
 	})
 	var batch := cfg.num("buy_batch_l")
 	buy_batch_button.text = "%s\n%s" % [
 		tr("BTN_BUY_FUEL").format({"liters": tr("UNIT_LITERS").format({"value": NumberFormat.compact(batch)})}),
-		NumberFormat.money(batch * cfg.num("wholesale_price_per_l"))]
+		NumberFormat.money(batch * cfg.wholesale())]
 	var free := floorf(Economy.free_tank_space(st, cfg) + Economy.EPS)
 	var buyable := Economy.max_buyable_fuel(st, cfg)
 	buy_batch_button.disabled = buyable < 1.0

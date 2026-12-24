@@ -22,6 +22,11 @@ static func body(r: Dictionary) -> String:
 			out += "\n• " + _t(p)
 	else:
 		out += "\n" + _t("OFF_NO_PROBLEMS")
+	for e in r.get("events", []):
+		out += "\n• " + _t("OFF_EVENT_ROW").format({"name": _t(EventCard.title_of(e["id"])).format({"who": _t("CORP_STAFF")}), "cash": ("+" if float(e["cash"]) >= 0.0 else "") + NumberFormat.money(e["cash"])})
+	var news: Array = r.get("news", [])
+	if not news.is_empty():
+		out += "\n" + _t("OFF_NEWS") + ": " + MarketPage.news_text(news[-1])
 	return out
 
 

@@ -23,7 +23,7 @@ func build() -> void:
 	var top := GameCard.new("glass", Color("#A8392B"), 14.0)
 	add_child(top)
 	var th := UIKit.hbox(top, 14)
-	th.add_child(LogoBadge.new(st.brand["logo"], Brand.color(st), 84))
+	th.add_child(LogoBadge.own(84))
 	var tt := UIKit.vbox(th, 8)
 	tt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var share := UIKit.text(tt, "", "SectionLabel")

@@ -5,9 +5,15 @@
  "train_growth": 1.6,
  "salary_per_level": 0.2,
  "candidates": 3,
- "talent": [ 0.8, 1.3 ],
+ "talent": [
+  0.8,
+  1.3
+ ],
  "names": 24,
- "mark": { "name": 0, "promote_level": 5 },
+ "mark": {
+  "name": 0,
+  "promote_level": 5
+ },
  "roles": [
   {
    "id": "manager",
@@ -17,8 +23,16 @@
    "salary": 8,
    "hire_cost": 400,
    "effects": [
-    { "stat": "service_speed", "base": 0.08, "per_level": 0.02 },
-    { "stat": "demand", "base": 0.02, "per_level": 0.01 }
+    {
+     "stat": "service_speed",
+     "base": 0.08,
+     "per_level": 0.02
+    },
+    {
+     "stat": "demand",
+     "base": 0.02,
+     "per_level": 0.01
+    }
    ]
   },
   {
@@ -29,8 +43,46 @@
    "salary": 10,
    "hire_cost": 900,
    "effects": [
-    { "stat": "running_costs", "base": 0.05, "per_level": 0.015 },
-    { "stat": "cleaning", "base": 1, "per_level": 0 }
+    {
+     "stat": "running_costs",
+     "base": 0.05,
+     "per_level": 0.015
+    },
+    {
+     "stat": "cleaning",
+     "base": 1,
+     "per_level": 0
+    }
+   ]
+  },
+  {
+   "id": "operator",
+   "scope": "company",
+   "feature": "stations",
+   "icon": "dispenser",
+   "salary": 9,
+   "hire_cost": 700,
+   "effects": [
+    {
+     "stat": "station_traffic",
+     "base": 0.05,
+     "per_level": 0.012
+    }
+   ]
+  },
+  {
+   "id": "mechanic",
+   "scope": "company",
+   "feature": "wash",
+   "icon": "service",
+   "salary": 14,
+   "hire_cost": 1800,
+   "effects": [
+    {
+     "stat": "service_speed",
+     "base": 0.05,
+     "per_level": 0.012
+    }
    ]
   },
   {
@@ -41,7 +93,11 @@
    "salary": 16,
    "hire_cost": 2500,
    "effects": [
-    { "stat": "revenue", "base": 0.03, "per_level": 0.006 }
+    {
+     "stat": "revenue",
+     "base": 0.03,
+     "per_level": 0.006
+    }
    ]
   },
   {
@@ -52,7 +108,11 @@
    "salary": 50,
    "hire_cost": 9000,
    "effects": [
-    { "stat": "city_income", "base": 0.08, "per_level": 0.02 }
+    {
+     "stat": "city_income",
+     "base": 0.08,
+     "per_level": 0.02
+    }
    ]
   },
   {
@@ -63,8 +123,16 @@
    "salary": 60,
    "hire_cost": 25000,
    "effects": [
-    { "stat": "truck_speed", "base": 0.1, "per_level": 0.02 },
-    { "stat": "transport_costs", "base": 0.06, "per_level": 0.015 }
+    {
+     "stat": "truck_speed",
+     "base": 0.1,
+     "per_level": 0.02
+    },
+    {
+     "stat": "transport_costs",
+     "base": 0.06,
+     "per_level": 0.015
+    }
    ]
   },
   {
@@ -75,8 +143,16 @@
    "salary": 70,
    "hire_cost": 20000,
    "effects": [
-    { "stat": "well_output", "base": 0.06, "per_level": 0.015 },
-    { "stat": "refinery_capacity", "base": 0.06, "per_level": 0.015 }
+    {
+     "stat": "well_output",
+     "base": 0.06,
+     "per_level": 0.015
+    },
+    {
+     "stat": "refinery_capacity",
+     "base": 0.06,
+     "per_level": 0.015
+    }
    ]
   },
   {
@@ -87,7 +163,11 @@
    "salary": 4,
    "hire_cost": 150,
    "effects": [
-    { "stat": "work", "base": 1, "per_level": 0.12 }
+    {
+     "stat": "work",
+     "base": 1,
+     "per_level": 0.12
+    }
    ]
   },
   {
@@ -98,7 +178,11 @@
    "salary": 3,
    "hire_cost": 120,
    "effects": [
-    { "stat": "work", "base": 1, "per_level": 0.12 }
+    {
+     "stat": "work",
+     "base": 1,
+     "per_level": 0.12
+    }
    ]
   },
   {
@@ -109,7 +193,11 @@
    "salary": 6,
    "hire_cost": 300,
    "effects": [
-    { "stat": "work", "base": 1, "per_level": 0.12 }
+    {
+     "stat": "work",
+     "base": 1,
+     "per_level": 0.12
+    }
    ]
   },
   {
@@ -120,8 +208,22 @@
    "salary": 12,
    "hire_cost": 1500,
    "effects": [
-    { "stat": "cafe_speed", "base": 0.1, "per_level": 0.02 }
+    {
+     "stat": "cafe_speed",
+     "base": 0.1,
+     "per_level": 0.02
+    }
    ]
   }
- ]
+ ],
+ "station_manager": {
+  "hire_factor": 0.3,
+  "salary_factor": 0.0022,
+  "traffic": 0.08,
+  "traffic_per_level": 0.03,
+  "max_level": 5,
+  "xp_per_level": 15,
+  "budget": 0.25,
+  "every_s": 20
+ }
 }

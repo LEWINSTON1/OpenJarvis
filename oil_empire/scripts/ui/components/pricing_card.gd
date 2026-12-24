@@ -134,7 +134,7 @@ func refresh() -> void:
 	effect_label.text = tr(key).format({"pct": absi(pct)})
 	effect_label.add_theme_color_override("font_color",
 		UITheme.SUCCESS if pct > 0 else (UITheme.DANGER if pct < -5 else UITheme.INK))
-	var cost := maxf(st.fuel_avg_cost, cfg.num("wholesale_price_per_l"))
+	var cost := maxf(st.fuel_avg_cost, cfg.wholesale())
 	margin_label.text = tr("PRICE_MARGIN").format({
 		"margin": NumberFormat.money(price - cost), "cost": NumberFormat.money(cost)})
 	var k := Market.period(st, cfg)

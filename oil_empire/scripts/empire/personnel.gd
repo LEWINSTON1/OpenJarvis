@@ -17,7 +17,7 @@ const R_NO_TOKENS := "no_tokens"
 
 
 static func empty() -> Dictionary:
-	return {"list": [{"id": MARK, "role": "manager", "name": 0, "talent": 1.0, "level": 1, "xp": 0.0, "paid": true}],
+	return {"list": [{"id": MARK, "role": "manager", "name": 0, "talent": 1.0, "level": 1, "xp": 0.0, "paid": true, "raise": 0.0}],
 		"seq": 1, "offers": {}}
 
 
@@ -30,7 +30,7 @@ static func parse(raw: Variant) -> Dictionary:
 			continue
 		out["list"].append({"id": p["id"], "role": p["role"], "name": maxi(0, int(SafeParse.num(p.get("name")))),
 			"talent": SafeParse.num(p.get("talent"), 1.0, 0.5, 2.0), "level": maxi(1, int(SafeParse.num(p.get("level"), 1.0))),
-			"xp": SafeParse.num(p.get("xp"), 0.0, 0.0), "paid": true})
+			"xp": SafeParse.num(p.get("xp"), 0.0, 0.0), "paid": true, "raise": SafeParse.num(p.get("raise"), 0.0, 0.0, 2.0)})
 	return out
 
 
@@ -72,7 +72,8 @@ static func salary(cfg: GameConfig, p: Dictionary) -> float:
 	if p["id"] == MARK:
 		return 0.0  # he stays for the love of the business
 	return float(role_def(cfg, p["role"]).get("salary", 0.0)) * float(p["talent"]) \
-		* (1.0 + float(cfg.emp("staff").get("salary_per_level", 0.0)) * (int(p["level"]) - 1))
+		* (1.0 + float(cfg.emp("staff").get("salary_per_level", 0.0)) * (int(p["level"]) - 1)) \
+		* (1.0 + float(p.get("raise", 0.0))) * cfg.cost_factor(["salary_costs"])
 
 
 static func salaries_per_minute(state: GameState, cfg: GameConfig, scope: String = "") -> float:
@@ -125,7 +126,7 @@ static func candidates(state: GameState, cfg: GameConfig, role: String) -> Array
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash("staff:%s:%d:%d" % [role, turn, i])
 		out.append({"id": "", "role": role, "name": 1 + (hash(role) + turn * 3 + i) % (int(d["names"]) - 1),
-			"talent": snappedf(rng.randf_range(span[0], span[1]), 0.05), "level": 1, "xp": 0.0, "paid": true})
+			"talent": snappedf(rng.randf_range(span[0], span[1]), 0.05), "level": 1, "xp": 0.0, "paid": true, "raise": 0.0})
 	return out
 
 
@@ -238,7 +239,7 @@ static func step(state: GameState, cfg: GameConfig, dt: float) -> void:
 		var cost := salary(cfg, p) * dt / 60.0
 		var paid := Economy.spend(state, cost)
 		if paid:
-			p["xp"] = float(p["xp"]) + dt / 60.0
+			p["xp"] = float(p["xp"]) + dt / 60.0 * (1.0 + cfg.mod("staff_xp"))
 			if cost > 0.0:
 				state.add_stat("operating_costs", cost)
 				state.add_stat("salaries_paid", cost)

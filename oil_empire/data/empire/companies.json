@@ -9,11 +9,24 @@
  "value_minutes": 90,
  "value_per_station": 32000,
  "owners": {
-  "tough": { "floor": 1.0, "patience": 2 },
-  "normal": { "floor": 0.88, "patience": 3 },
-  "desperate": { "floor": 0.72, "patience": 4 }
+  "tough": {
+   "floor": 1.0,
+   "patience": 2
+  },
+  "normal": {
+   "floor": 0.88,
+   "patience": 3
+  },
+  "desperate": {
+   "floor": 0.72,
+   "patience": 4
+  }
  },
- "loan": { "down": 0.3, "interest": 0.25, "minutes": 60 },
+ "loan": {
+  "down": 0.3,
+  "interest": 0.25,
+  "minutes": 60
+ },
  "stake_step": 0.25,
  "dividend": 0.5,
  "cooldown_s": 600,
@@ -30,7 +43,15 @@
    "debt": 20000,
    "reputation": 58,
    "owner": "normal",
-   "cities": { "greenhill": 1, "ironford": 1, "northgate": 2, "seaport": 1, "riverton": 1, "londra": 1 }
+   "cities": {
+    "greenhill": 1,
+    "ironford": 1,
+    "northgate": 2,
+    "seaport": 1,
+    "riverton": 1,
+    "londra": 1,
+    "crossway": 1
+   }
   },
   {
    "id": "rocket",
@@ -44,7 +65,15 @@
    "debt": 60000,
    "reputation": 46,
    "owner": "desperate",
-   "cities": { "greenhill": 1, "blackwell": 1, "northgate": 1, "goldbridge": 1, "kaido": 1 }
+   "cities": {
+    "greenhill": 1,
+    "blackwell": 1,
+    "northgate": 1,
+    "goldbridge": 1,
+    "kaido": 1,
+    "crossway": 1,
+    "unionhub": 1
+   }
   },
   {
    "id": "sunny",
@@ -58,7 +87,15 @@
    "debt": 0,
    "reputation": 70,
    "owner": "tough",
-   "cities": { "ironford": 1, "riverton": 1, "northgate": 1, "seaport": 1, "goldbridge": 2, "emirata": 1 }
+   "cities": {
+    "ironford": 1,
+    "riverton": 1,
+    "northgate": 1,
+    "seaport": 1,
+    "goldbridge": 2,
+    "emirata": 1,
+    "unionhub": 1
+   }
   }
  ],
  "targets": [
@@ -69,7 +106,10 @@
    "city": "greenhill",
    "level": 9,
    "assets": [
-    { "kind": "station", "level": 1 }
+    {
+     "kind": "station",
+     "level": 1
+    }
    ],
    "condition": 0.55,
    "debt": 3000,
@@ -84,7 +124,10 @@
    "city": "greenhill",
    "level": 9,
    "assets": [
-    { "kind": "cafe", "level": 2 }
+    {
+     "kind": "cafe",
+     "level": 2
+    }
    ],
    "condition": 0.85,
    "debt": 0,
@@ -99,7 +142,10 @@
    "city": "ironford",
    "level": 10,
    "assets": [
-    { "kind": "warehouse", "level": 2 }
+    {
+     "kind": "warehouse",
+     "level": 2
+    }
    ],
    "condition": 0.7,
    "debt": 8000,
@@ -114,7 +160,10 @@
    "city": "blackwell",
    "level": 11,
    "assets": [
-    { "kind": "rig", "level": 2 }
+    {
+     "kind": "rig",
+     "level": 2
+    }
    ],
    "condition": 0.6,
    "debt": 30000,
@@ -129,9 +178,18 @@
    "city": "riverton",
    "level": 12,
    "assets": [
-    { "kind": "station", "level": 2 },
-    { "kind": "station", "level": 1 },
-    { "kind": "cafe", "level": 1 }
+    {
+     "kind": "station",
+     "level": 2
+    },
+    {
+     "kind": "station",
+     "level": 1
+    },
+    {
+     "kind": "cafe",
+     "level": 1
+    }
    ],
    "condition": 0.75,
    "debt": 20000,
@@ -146,7 +204,10 @@
    "city": "seaport",
    "level": 13,
    "assets": [
-    { "kind": "depot", "level": 2 }
+    {
+     "kind": "depot",
+     "level": 2
+    }
    ],
    "condition": 0.65,
    "debt": 45000,
@@ -161,7 +222,10 @@
    "city": "ironford",
    "level": 14,
    "assets": [
-    { "kind": "refinery", "level": 1 }
+    {
+     "kind": "refinery",
+     "level": 1
+    }
    ],
    "condition": 0.6,
    "debt": 90000,

@@ -125,7 +125,7 @@ static func free_plots(state: GameState, id: String) -> int:
 
 
 static func land_price(state: GameState, cfg: GameConfig, id: String) -> float:
-	return roundf(float(get_def(cfg, id)["land_price"]) * (1.0 + 0.5 * plots(state, id)))
+	return roundf(float(get_def(cfg, id)["land_price"]) * (1.0 + 0.5 * plots(state, id)) * cfg.cost_factor(["build_costs"]))
 
 
 static func check_land(state: GameState, cfg: GameConfig, id: String) -> String:
@@ -152,7 +152,7 @@ static func kinds_for(cfg: GameConfig, id: String) -> Array:
 
 
 static func build_cost(cfg: GameConfig, id: String, kind: String) -> float:
-	return roundf(float(kind_def(cfg, kind)["cost"]) * float(get_def(cfg, id)["build_mult"]))
+	return roundf(float(kind_def(cfg, kind)["cost"]) * float(get_def(cfg, id)["build_mult"]) * cfg.cost_factor(["build_costs"]))
 
 
 static func check_build(state: GameState, cfg: GameConfig, id: String, kind: String) -> String:
@@ -290,7 +290,7 @@ static func flow(state: GameState, cfg: GameConfig, id: String, objs: Variant = 
 	discount = minf(discount, 0.3)
 	var pump_price := (float(d["price_per_l"]) + float(d["diesel_share"]) * float(cfg.emp("cities")["diesel_bonus"])) \
 		* (1.0 + cfg.mod("price_ratio")) * (1.0 + cfg.mod("revenue"))
-	var buy := cfg.num("wholesale_price_per_l") * (1.0 - discount)
+	var buy := cfg.wholesale() * (1.0 - discount)
 	var size_k := pow(float(d["population_k"]) / 40.0, 0.2)
 	for o in list:
 		var k := kind_def(cfg, o["kind"])

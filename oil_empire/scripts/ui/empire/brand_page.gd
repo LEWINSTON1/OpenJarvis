@@ -7,6 +7,8 @@ var name_edit: LineEdit
 var clean_button: Button
 var logo_buttons: Dictionary = {}
 var color_buttons: Dictionary = {}
+var shape_buttons: Dictionary = {}
+var sign_buttons: Dictionary = {}
 
 
 func _init() -> void:
@@ -60,12 +62,14 @@ func _look() -> void:
 	var b: Dictionary = GameManager.state.brand
 	logo_buttons.clear()
 	color_buttons.clear()
+	shape_buttons.clear()
+	sign_buttons.clear()
 	# A signboard in the company's colours, then the choices.
 	var own := Brand.color(GameManager.state)
 	var sign_card := GameCard.new("tint", own, 18.0)
 	add_child(sign_card)
 	var h := UIKit.hbox(sign_card, 16)
-	h.add_child(LogoBadge.new(b["logo"], own.darkened(0.25), 110))
+	h.add_child(LogoBadge.own(118))
 	var col := UIKit.card(self, "", 12)
 	var texts := UIKit.vbox(h, 2)
 	UIKit.text(texts, "BRAND_TITLE", "CaptionLabel")
@@ -88,25 +92,37 @@ func _look() -> void:
 			_apply(name_edit.text, "", ""))
 	col.add_child(name_edit)
 	UIKit.text(col, "BRAND_LOGO", "SectionLabel")
-	var logos := HFlowContainer.new()
-	logos.add_theme_constant_override("h_separation", 10)
-	logos.add_theme_constant_override("v_separation", 10)
-	col.add_child(logos)
+	var logos := _flow(col)
 	for l in Brand.data(cfg)["logos"]:
 		logo_buttons[l] = _pick(logos, l, Brand.color(GameManager.state), l == b["logo"], func() -> void: _apply("", l, ""))
+	var own_sign := Color.html(b["color2"])
+	UIKit.text(col, "BRAND_SHAPE", "SectionLabel")
+	var forms := _flow(col)
+	for f in Brand.data(cfg)["shapes"]:
+		shape_buttons[f] = _pick(forms, b["logo"], own, f == b["shape"], func() -> void: GameManager.set_logo(f, b["color2"]), f, own_sign)
+	UIKit.text(col, "BRAND_COLOR2", "SectionLabel")
+	var signs := _flow(col)
+	for c in Brand.data(cfg)["colors"]:
+		if c != b["color"]:
+			sign_buttons[c] = _pick(signs, b["logo"], own, c == b["color2"], func() -> void: GameManager.set_logo(b["shape"], c), b["shape"], Color.html(c))
 	UIKit.text(col, "BRAND_COLOR", "SectionLabel")
-	var colors := HFlowContainer.new()
-	colors.add_theme_constant_override("h_separation", 10)
-	colors.add_theme_constant_override("v_separation", 10)
-	col.add_child(colors)
+	var colors := _flow(col)
 	for c in Brand.data(cfg)["colors"]:
 		color_buttons[c] = _pick(colors, b["logo"], Color.html(c), c == b["color"], func() -> void: _apply("", "", c))
 
 
-func _pick(parent: Control, logo: String, color: Color, chosen: bool, action: Callable) -> Button:
+func _flow(parent: Control) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 10)
+	f.add_theme_constant_override("v_separation", 10)
+	parent.add_child(f)
+	return f
+
+
+func _pick(parent: Control, logo: String, color: Color, chosen: bool, action: Callable, shape: String = "", sign: Color = Color.WHITE) -> Button:
 	var b := UIFx.button("", "ChipActive" if chosen else "Chip")
 	b.custom_minimum_size = Vector2(68, 68)
-	var badge := LogoBadge.new(logo, color, 50)
+	var badge := LogoBadge.new(logo, color, 50, shape if shape != "" else str(GameManager.state.brand["shape"]), sign)
 	badge.position = Vector2(9, 9)
 	badge.size = Vector2(50, 50)
 	b.add_child(badge)

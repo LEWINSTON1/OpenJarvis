@@ -9,6 +9,12 @@ var reputation_info: Label
 var prestige_info: Label
 var prestige_button: Button
 var research_box: VBoxContainer
+## The research tree: directions as chips, one direction drawn at a time and
+## the card of the chosen project below it.
+var branch := ""
+var project := ""
+var tree: TechTree
+var _tree_box: VBoxContainer
 ## research id -> {card, name, desc, status, bar, button}
 var research_rows: Dictionary = {}
 ## Shown only when a rewarded video is really available.
@@ -64,16 +70,17 @@ func _init() -> void:
 	lock_box = UIKit.vbox(col, 0)
 	var lab: VBoxContainer = pages["lab"]
 	lab.add_theme_constant_override("separation", 14)
-	lab.add_child(_build_prestige())
 	UIKit.section(lab, "RESEARCH_TITLE", "research", UITheme.SKY)
 	lab.add_child(UIFx.label("RESEARCH_HINT", "CaptionLabel", true))
 	rush_button = UIKit.button(lab, "RESEARCH_RUSH", func() -> void: GameManager.rush_research(), "VioletButton", 72)
 	video_button = UIKit.button(lab, "AD_RESEARCH", func() -> void: GameManager.watch_ad("research_skip"), "GoldButton", 72)
 	video_button.icon = UIFx.icon("video")
 	research_lock = UIKit.vbox(lab, 0)
+	_tree_box = UIKit.vbox(lab, 10)
 	research_box = VBoxContainer.new()
 	research_box.add_theme_constant_override("separation", 10)
 	pages["lab"].add_child(research_box)
+	lab.add_child(_build_prestige())
 
 
 func _build_prestige() -> PanelContainer:
@@ -112,6 +119,34 @@ func _show_pages() -> void:
 	rush_button.disabled = int(GameManager.state.player["tokens"]) < 1
 
 
+## Draws the chosen direction and selects a project: the running one, the
+## first that can start, or the first.
+func show_branch(id: String) -> void:
+	branch = id
+	var list: Array = GameManager.config.research.filter(func(r: Dictionary) -> bool: return r["branch"] == id)
+	project = str(list[0]["id"]) if not list.is_empty() else ""
+	for want in [[Research.R_OK, Research.R_NO_CASH], [Research.R_BUSY], [Research.R_STAGE]]:
+		var hit := list.filter(func(r: Dictionary) -> bool: return Research.check_start(GameManager.state, GameManager.config, r["id"]) in want)
+		if not hit.is_empty():
+			project = hit[0]["id"]
+			break
+	var running := Research.current(GameManager.state)
+	if list.any(func(r: Dictionary) -> bool: return r["id"] == running):
+		project = running
+	UIKit.clear(_tree_box)
+	var options: Array = TechTree.branches(GameManager.config).map(func(b: Dictionary) -> Array:
+		return [b["id"], b["icon"], "BRANCH_" + str(b["id"]).to_upper(), Color(b["color"])])
+	UIKit.tabs(_tree_box, options, id, func(v: String) -> void: show_branch.call_deferred(v))
+	tree = TechTree.new(id)
+	var board := GameCard.new("glass", tree.color().darkened(0.35), 12.0)
+	_tree_box.add_child(board)
+	board.add_child(tree)
+	tree.picked.connect(func(v: String) -> void:
+		project = v
+		refresh())
+	refresh()
+
+
 var _shown_key := ""
 
 
@@ -131,8 +166,7 @@ func _notification(what: int) -> void:
 
 
 func _rebuild() -> void:
-	for c in research_box.get_children():
-		c.queue_free()
+	UIKit.clear(research_box)
 	research_rows.clear()
 	for def in GameManager.config.research:
 		var id: String = def["id"]
@@ -150,7 +184,7 @@ func _rebuild() -> void:
 		b.custom_minimum_size.y = 70
 		h["art"].set_state("", false)
 		research_rows[id] = {"card": card, "art": h["art"], "status": status, "bar": bar, "button": b}
-	refresh()
+	show_branch(branch if branch != "" else "fuel")
 
 
 func refresh() -> void:
@@ -162,6 +196,10 @@ func refresh() -> void:
 	if key != _shown_key:
 		_shown_key = key
 		_show_pages()
+	if tree != null and is_instance_valid(tree) and page == "lab":
+		if tree.selected != project:
+			tree.selected = project
+		tree.refresh()
 	var per_point := cfg.sub("prestige", "bonus_per_point")
 	reputation_label.text = tr("COMPANY_REPUTATION").format({"points": int(st.reputation)})
 	reputation_info.text = tr("COMPANY_REPUTATION_BONUS").format({
@@ -181,6 +219,7 @@ func refresh() -> void:
 		var r: Dictionary = research_rows.get(id, {})
 		if r.is_empty():
 			continue
+		r["card"].visible = id == project
 		var running := Research.current(st) == id
 		r["bar"].visible = running
 		r["art"].set_state("", Research.check_start(st, cfg, id) in [Research.R_STAGE, Research.R_REQUIRES])

@@ -50,6 +50,14 @@ func color() -> Color:
 	return COLORS.get(branch, UITheme.VIOLET)
 
 
+func _is_owned(id: String) -> bool:
+	return Perks.owned(GameManager.state, id)
+
+
+func _is_ready(id: String) -> bool:
+	return Perks.check(GameManager.state, GameManager.config, id) == Perks.R_OK
+
+
 func _perks() -> Array:
 	return Perks.all(GameManager.config).filter(func(p: Dictionary) -> bool: return p["branch"] == branch)
 
@@ -70,11 +78,10 @@ func _layout() -> void:
 
 
 func refresh() -> void:
-	var st: GameState = GameManager.state
 	for p in _perks():
 		var id: String = p["id"]
-		var owned := Perks.owned(st, id)
-		var ready := Perks.check(st, GameManager.config, id) == Perks.R_OK
+		var owned := _is_owned(id)
+		var ready := _is_ready(id)
 		var c := color() if owned else (UITheme.SKY if ready else Color("#46597C"))
 		var sb := UISkin.box(c.lightened(0.25), c.darkened(0.15), {"radius": int(NODE * 0.5), "lip": 6, "lip_color": c.darkened(0.5),
 			"rim": Color.WHITE if id == selected else c.lightened(0.45), "rim_w": 6.0 if id == selected else 3.0})
@@ -102,7 +109,7 @@ func _draw() -> void:
 			if not by_id.has(q):
 				continue
 			var a := _center(by_id[q])
-			var on := Perks.owned(GameManager.state, q)
+			var on := _is_owned(q)
 			var mid := b.y - NODE * 0.5 - 16.0
 			var way := PackedVector2Array([a, Vector2(a.x, mid), Vector2(b.x, mid), b])
 			draw_polyline(way, Color("#0A1530"), 18.0, true)
@@ -110,8 +117,8 @@ func _draw() -> void:
 			if on:
 				_flow(way)
 		var id: String = p["id"]
-		if id == selected or Perks.check(GameManager.state, GameManager.config, id) == Perks.R_OK:
-			var glow := color() if Perks.owned(GameManager.state, id) else UITheme.SKY.lightened(0.2)
+		if id == selected or _is_ready(id):
+			var glow := color() if _is_owned(id) else UITheme.SKY.lightened(0.2)
 			for i in 3:
 				draw_circle(b, NODE * 0.5 + 6.0 + i * 6.0 + sin(_time * 3.0) * 2.5, Color(glow, 0.16), true, -1.0, true)
 

@@ -12,7 +12,7 @@ extends RefCounted
 ## Reset: cash, fuel, garage upgrades, stations, oil fields, refinery,
 ## trucks, contracts, stage (back to 1), cafe, service area, cities, staff
 ## (except Mark), bought companies, stakes and loans.
-## Kept: Legacy, player level, skills, brand, research, statistics, achievements and claimed
+## Kept: Legacy, corporation level and history, player level, skills, brand, research, statistics, achievements and claimed
 ## rewards (no reward is paid twice), daily missions, settings.
 
 const R_OK := ""
@@ -80,6 +80,8 @@ static func activate(state: GameState, cfg: GameConfig) -> Dictionary:
 		Personnel.list(state)[0] = mark
 	state.player["mark_promoted"] = false
 	state.world["events"] = Events.empty()
+	state.corp["strategy"] = "balance"
+	state.corp["changed_at"] = -1.0
 	# Research in progress is kept as well (it was paid for).
 	state.run_start = state.stats.duplicate()
 	return {"ok": true, "reason": R_OK, "points": points}

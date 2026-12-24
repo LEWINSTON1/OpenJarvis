@@ -49,6 +49,12 @@ signal city_opened(city_id: String)
 ## Nickname or avatar changed.
 signal profile_changed
 signal guide_requested
+## A station manager improved the station alone.
+signal station_managed(index: int, upgrade_id: String, cost: float)
+## The player's answer to an event and what came of it, see Events.decide.
+signal event_result(result: Dictionary)
+## The company reached a new corporation level.
+signal corporation_level(level: int)
 ## A reward was paid: {cash, xp, tokens, boost?}. For the animation.
 signal reward_given(reward: Dictionary)
 ## A line was added to the journal (see Profile.log_event).
@@ -90,6 +96,7 @@ var _accum := 0.0
 var _autosave_timer := 0.0
 var _check_timer := 0.0
 var _business_acc := 0.0
+var _manager_timer := 0.0
 ## Minutes east of UTC used for the daily reset (injectable for tests).
 var tz_bias_min := Daily.local_bias_minutes()
 var _clock := 0.0
@@ -248,13 +255,20 @@ func _periodic_checks() -> void:
 		daily_refreshed.emit()
 	if Daily.ensure_week(state, config, tz_bias_min):
 		daily_refreshed.emit()
+	if Season.ensure(state, config, tz_bias_min):
+		daily_refreshed.emit()
 	if Progression.has_feature(state, config, "logistics"):
 		Logistics.ensure_board(state, config)
 	var ids := Missions.newly_unlocked_achievements(state, config)
 	if not ids.is_empty():
 		achievements_unlocked.emit(ids)
 	if not config.empire.is_empty():
+		var before := Corporation.level(state, config)
 		Business.record_bests(state, config)
+		var corp := Corporation.level(state, config)
+		if corp > before:
+			log_event("company", "LOG_CORP", {"n": corp, "name": "@" + Corporation.title_key(config, corp)})
+			corporation_level.emit(corp)
 		check_level_up()
 
 
@@ -318,6 +332,13 @@ func _business_tick(dt: float) -> void:
 	var happened := Events.step(state, config, dt)
 	var news := Companies.advance(state, config, dt)
 	var ended := Boosts.step(state, dt)
+	StationManagers.work(state, config, dt / 60.0)
+	Corporation.record(state, config)
+	_manager_timer += dt
+	if _manager_timer >= float(StationManagers.data(config).get("every_s", 20.0)):
+		_manager_timer = 0.0
+		for u in StationManagers.auto_step(state, config):
+			station_managed.emit(u["index"], u["id"], u["cost"])
 	refresh_modifiers()  # reputation, staff, weather and events move them
 	if sky:
 		world_changed.emit()
@@ -417,7 +438,7 @@ func claim_daily(mission_id: String) -> bool:
 		return false
 	AnalyticsManager.track("daily_mission_claimed", {"mission": mission_id})
 	daily_claimed.emit(mission_id, r["cash"])
-	_rewarded("calendar", "LOG_WEEKLY" if mission_id.begins_with("w_") else "LOG_DAILY", {}, _with_cash(Daily.template(config, mission_id), r["cash"]))
+	_rewarded("calendar", {"w_": "LOG_WEEKLY", "s_": "LOG_SEASON_TASK"}.get(mission_id.left(2), "LOG_DAILY"), {}, _with_cash(Daily.template(config, mission_id), r["cash"]))
 	resources_changed.emit()
 	save_now()
 	return true
@@ -822,9 +843,13 @@ func repair_city_object(city: String, index: int) -> bool:
 
 
 func decide_event(option: String) -> bool:
-	var id := str(Events.pending(state).get("id", ""))
-	if not booted or not _empire_action(Events.decide(state, config, option), "event"):
+	if not booted:
 		return false
+	var id := str(Events.pending(state).get("id", ""))
+	var r := Events.decide(state, config, option)
+	if not _empire_action(r, "event"):
+		return false
+	event_result.emit(r)
 	event_changed.emit("decided", id)
 	return true
 
@@ -882,6 +907,64 @@ func repay_loan(id: String) -> bool:
 
 func set_brand(company_name: String, logo: String, hex: String) -> bool:
 	return booted and _empire_action({"ok": Brand.set_look(state, config, company_name, logo, hex), "reason": "invalid"}, "brand")
+
+
+func set_logo(shape: String, second: String) -> bool:
+	return booted and _empire_action({"ok": Brand.set_logo(state, config, shape, second), "reason": "invalid"}, "brand")
+
+
+func set_strategy(id: String) -> bool:
+	if not booted or not _empire_action(Corporation.set_strategy(state, config, id), "strategy"):
+		return false
+	log_event("company", "LOG_STRATEGY", {"name": "@STRATEGY_" + id.to_upper()})
+	return true
+
+
+func hire_station_manager(index: int) -> bool:
+	return booted and _empire_action(StationManagers.hire(state, config, index), "station_staff")
+
+
+func dismiss_station_manager(index: int) -> bool:
+	return booted and _empire_action({"ok": StationManagers.dismiss(state, index), "reason": StationManagers.R_UNKNOWN}, "station_staff")
+
+
+## Lets the station's manager spend money on improvements, or not.
+func set_station_auto(index: int, on: bool) -> void:
+	if booted and index >= 0 and index < state.stations.size() and not StationManagers.of(state.stations[index]).is_empty():
+		state.stations[index]["auto"] = on
+		empire_changed.emit("station_auto")
+		save_now()
+
+
+func take_offer(id: String) -> bool:
+	if not booted:
+		return false
+	var r := Offers.take(state, config, id, today())
+	if not _empire_action(r, "daily_offer"):
+		return false
+	_rewarded("calendar", "LOG_OFFER", {"name": "@OFFER_DAY_" + id.to_upper()}, {"cash": 0.0, "xp": r["xp"], "tokens": r["tokens"]})
+	boosts_changed.emit()
+	return true
+
+
+func claim_season_chest() -> bool:
+	if not booted:
+		return false
+	var r := Season.claim_chest(state, config)
+	if not r["ok"]:
+		action_failed.emit(r["reason"])
+		return false
+	_rewarded("trophy", "LOG_SEASON", {"name": "@" + str(Season.get_def(config, state.season["id"])["name_key"])}, {"cash": 0.0, "xp": r["xp"], "tokens": r["tokens"]})
+	daily_refreshed.emit()
+	resources_changed.emit()
+	save_now()
+	return true
+
+
+## Buys a row of Investments.options().
+func invest(row: Dictionary) -> bool:
+	var act: Array = row["act"]
+	return booted and bool(callv(act[0], act.slice(1)))
 
 
 func clean_up() -> bool:

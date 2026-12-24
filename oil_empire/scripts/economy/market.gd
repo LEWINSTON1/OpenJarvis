@@ -203,7 +203,7 @@ static func best_ratio_hint(state: GameState, cfg: GameConfig) -> float:
 	var base := cfg.num("retail_price_per_l")
 	if e <= 1.0 or base <= 0.0:
 		return 1.0
-	var p := e / (e - 1.0) * maxf(state.fuel_avg_cost, cfg.num("wholesale_price_per_l"))
+	var p := e / (e - 1.0) * maxf(state.fuel_avg_cost, cfg.wholesale())
 	return clampf(p / base, cfg.mk("price_ratio_min"), cfg.mk("price_ratio_max"))
 
 

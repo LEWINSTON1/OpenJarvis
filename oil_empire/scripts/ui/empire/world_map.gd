@@ -8,6 +8,10 @@ signal city_picked(id: String)
 const MARK := 112.0
 
 var selected := ""
+## What the badges show: all | profit | rivals | invest.
+var mode := "all"
+## city id -> {text, color}
+var _marks: Dictionary = {}
 var buttons: Dictionary = {}
 var _time := 0.0
 var _names: Control
@@ -58,7 +62,34 @@ func refresh() -> void:
 		var open := Cities.is_open(st, id)
 		var ready := not open and Cities.check_open(st, cfg, id) in [Cities.R_OK, Cities.R_NO_CASH]
 		buttons[id].self_modulate = Color.WHITE if open or ready else Color(0.58, 0.66, 0.78)
+	_find_marks(st, cfg)
 	queue_redraw()
+
+
+## Works out what the mode shows for every city; called by refresh().
+func _find_marks(st: GameState, cfg: GameConfig) -> void:
+	_marks.clear()
+	for c in Cities.all(cfg):
+		var id: String = c["id"]
+		match mode:
+			"profit":
+				if Cities.objects(st, id).size() > 0:
+					var p := float(Cities.flow(st, cfg, id)["profit"])
+					_marks[id] = {"text": NumberFormat.money_short(p), "color": UITheme.SUCCESS if p >= 0.0 else UITheme.DANGER}
+			"rivals":
+				var best := {}
+				for m in Companies.market(st, cfg, id):
+					if m["id"] != "locals" and (best.is_empty() or m["share"] > best["share"]):
+						best = m
+				if not best.is_empty() and float(best["share"]) > 0.0:
+					var d := Companies.get_def(cfg, best["id"])
+					_marks[id] = {"text": "%d%%" % roundi(float(best["share"]) * 100.0), "color": Brand.color(st) if best["id"] == "you" else Color.html(d.get("color", "#46597C"))}
+			"invest":
+				var b := Investments.best_building(st, cfg, id)
+				if not b.is_empty() and Player.level(st) >= int(c["level"]):
+					var cost := float(b["cost"]) + (0.0 if Cities.free_plots(st, id) > 0 else Cities.land_price(st, cfg, id)) + (0.0 if Cities.is_open(st, id) else float(c["open_cost"]))
+					var minutes := cost / float(b["gain"])
+					_marks[id] = {"text": NumberFormat.duration(minutes * 60.0), "color": UITheme.SUCCESS if minutes < 60.0 else (UITheme.GOLD.darkened(0.25) if minutes < 180.0 else UITheme.DANGER)}
 
 
 func play_opening(id: String) -> void:
@@ -185,6 +216,14 @@ func _draw_names() -> void:
 		var col := UITheme.NAVY if open else Color("#4A5E82")
 		_names.draw_style_box(UISkin.box(col.lightened(0.15), col.darkened(0.2), {"radius": 14, "lip": 0, "rim": Color.WHITE, "rim_w": 2.0}), plate)
 		_names.draw_string(font, plate.position + Vector2(11, 22), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+		if mode != "all":
+			if _marks.has(c["id"]):
+				var m: Dictionary = _marks[c["id"]]
+				var mw := font.get_string_size(m["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 24.0
+				var box := Rect2(clampf(p.x - mw * 0.5, 3, size.x - mw - 3), p.y - 72, mw, 34)
+				_names.draw_style_box(UISkin.box((m["color"] as Color).lightened(0.12), (m["color"] as Color).darkened(0.15), {"radius": 15, "lip": 0, "rim": Color.WHITE, "rim_w": 3.0}), box)
+				_names.draw_string(font, box.position + Vector2(12, 24), m["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
+			continue
 		var badge := ""
 		var badge_color := UITheme.INK
 		if not open and Player.level(st) < int(c["level"]):

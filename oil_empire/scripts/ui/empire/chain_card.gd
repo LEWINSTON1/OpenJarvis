@@ -8,6 +8,7 @@ const ART := {"buy": "for_sale", "wells": "pumpjack", "crude": "crude_tanks", "r
 const COLUMNS := 4
 
 var board: ChainBoard
+var bottleneck_count := 0
 
 
 class ChainBoard:
@@ -42,6 +43,55 @@ class ChainBoard:
 						draw_circle(way[s].lerp(way[s + 1], fposmod((k + _time * 1.3) / n, 1.0)), 5.0, UITheme.GOLD, true, -1.0, true)
 
 
+## Where the profit arises, link by link, and where it is lost.
+func _money(col: Control) -> void:
+	UIKit.text(col, "CHAIN_PROFIT", "SectionLabel")
+	var bars := {}
+	for id in ["wells", "refine", "trucks", "sales", "cities"]:
+		var row := UIKit.hbox(col, 10)
+		UIKit.text(row, "CHAIN_L_" + str(id).to_upper(), "CaptionLabel").custom_minimum_size.x = 150
+		var b := UIKit.bar(row, 18)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 2.0
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var v := UIFx.label("", "SectionLabel")
+		v.custom_minimum_size.x = 120
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(v)
+		bars[id] = [row, b, v]
+	var necks := UIKit.vbox(col, 8)
+	var shown := [""]
+	live(func() -> void:
+		var st: GameState = GameManager.state
+		var cfg: GameConfig = GameManager.config
+		var now := Business.chain_profit(st, cfg)
+		var top := 1.0
+		for id in now:
+			top = maxf(top, absf(now[id]))
+		for id in bars:
+			bars[id][0].visible = absf(now[id]) >= 0.5
+			bars[id][1].value = absf(now[id]) / top
+			bars[id][1].add_theme_stylebox_override("fill", UITheme.bar_fill(UITheme.GREEN if now[id] >= 0.0 else UITheme.DANGER))
+			bars[id][2].text = NumberFormat.money_short(now[id])
+		var list := Business.bottlenecks(st, cfg).slice(0, 2)
+		var key := str(list) + TranslationServer.get_locale()
+		if key == shown[0]:
+			return
+		shown[0] = key
+		UIKit.clear(necks)
+		bottleneck_count = list.size()
+		if list.is_empty():
+			var ok := GameCard.new("tint", UITheme.GREEN, 10.0)
+			necks.add_child(ok)
+			UIKit.text(ok, "CHAIN_FINE", "")
+		for n in list:
+			var c := GameCard.new("tint", UITheme.DANGER, 10.0)
+			necks.add_child(c)
+			var t := UIKit.vbox(c, 0)
+			UIKit.text(t, tr(n["key"]).format(n["params"]), "")
+			UIKit.text(t, tr("CHAIN_LOSS").format({"lost": NumberFormat.money_short(n["lost"])}), "CaptionLabel").add_theme_color_override("font_color", Color.WHITE))
+
+
 func _init() -> void:
 	super(0)
 	rebuild_on = ["none"]
@@ -73,6 +123,7 @@ func build() -> void:
 		l.add_theme_font_size_override("font_size", 16)
 		board.stops.append(cell)
 		cells.append([art, v])
+	_money(col)
 	var place := func() -> void:
 		var w := (board.size.x - 16.0) / COLUMNS
 		for i in board.stops.size():
