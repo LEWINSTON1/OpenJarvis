@@ -32,8 +32,9 @@ class UnsupportedDocument(Exception):
     pass
 
 
-def read_document(path: Path, limit: int = MAX_CHARS) -> str:
-    """The text of *path*; ``UnsupportedDocument`` when it is not one we read."""
+def read_document(path: Path, limit: int = MAX_CHARS, quick: bool = False) -> str:
+    """The text of *path*; ``UnsupportedDocument`` when it is not one we read.
+    *quick* (for searching): only the first PDF pages and table rows."""
     ext = path.suffix.lower()
     if ext not in DOC_EXT:
         raise UnsupportedDocument(f"«{path.suffix or path.name}» я не читаю")
@@ -42,9 +43,9 @@ def read_document(path: Path, limit: int = MAX_CHARS) -> str:
     if ext == ".docx":
         text = _docx(path)
     elif ext == ".pdf":
-        text = _pdf(path)
+        text = _pdf(path, 15 if quick else PDF_PAGES)
     elif ext in (".xlsx", ".xlsm"):
-        text = _xlsx(path)
+        text = _xlsx(path, 150 if quick else SHEET_ROWS)
     elif ext == ".pptx":
         text = _pptx(path)
     elif ext in HTML_EXT:
@@ -87,7 +88,7 @@ def _docx(path: Path) -> str:
     return "\n".join(parts)
 
 
-def _pdf(path: Path) -> str:
+def _pdf(path: Path, max_pages: int = PDF_PAGES) -> str:
     try:
         from pypdf import PdfReader
     except ImportError as exc:
@@ -99,7 +100,7 @@ def _pdf(path: Path) -> str:
         except Exception as exc:  # noqa: BLE001
             raise UnsupportedDocument("PDF защищён паролем") from exc
     pages = []
-    for page in reader.pages[:PDF_PAGES]:
+    for page in reader.pages[:max_pages]:
         try:
             pages.append(page.extract_text() or "")
         except Exception:  # noqa: BLE001
@@ -110,7 +111,7 @@ def _pdf(path: Path) -> str:
     return text
 
 
-def _xlsx(path: Path) -> str:
+def _xlsx(path: Path, rows: int = SHEET_ROWS) -> str:
     try:
         import openpyxl
     except ImportError as exc:
@@ -121,7 +122,7 @@ def _xlsx(path: Path) -> str:
         for ws in wb.worksheets:
             parts.append(f"Лист «{ws.title}»:")
             for i, row in enumerate(ws.iter_rows(values_only=True)):
-                if i >= SHEET_ROWS:
+                if i >= rows:
                     parts.append("…")
                     break
                 cells = ["" if v is None else str(v) for v in row]
@@ -222,7 +223,7 @@ def search_inside(
     seconds: float = 25.0,
     max_files: int = 3000,
     max_depth: int = 5,
-    reader=read_document,
+    reader=None,
     clock=time.monotonic,
 ) -> tuple:
     """Documents whose text contains every word of *query*.
@@ -232,6 +233,7 @@ def search_inside(
     words = [w for w in _norm(query).split() if len(w) > 1]
     if not words:
         return [], True
+    read = reader or _cached_quick_read
     deadline = clock() + seconds
     hits: List[Hit] = []
     looked = 0
@@ -259,10 +261,10 @@ def search_inside(
                         continue
                     if entry.suffix.lower() not in DOC_EXT:
                         continue
-                    if entry.stat().st_size > MAX_BYTES:
+                    if entry.stat().st_size > SEARCH_BYTES:
                         continue
                     looked += 1
-                    text = reader(entry, 200_000)
+                    text = read(entry, 200_000)
                 except (OSError, UnsupportedDocument, zipfile.BadZipFile):
                     continue
                 except Exception:  # noqa: BLE001 - a broken file
@@ -274,6 +276,25 @@ def search_inside(
                     if len(hits) >= limit:
                         return hits, complete
     return hits, complete
+
+
+SEARCH_BYTES = 10 << 20  # the search skips bigger files
+# Text already read in this session, by (path, size, mtime): a second search
+# is fast. Only in memory; nothing is written to disk.
+_CACHE: dict = {}
+_CACHE_MAX = 3000
+
+
+def _cached_quick_read(path: Path, limit: int) -> str:
+    st = path.stat()
+    key = (str(path), st.st_size, st.st_mtime)
+    text = _CACHE.get(key)
+    if text is None:
+        text = read_document(path, limit, quick=True)
+        if len(_CACHE) >= _CACHE_MAX:
+            _CACHE.pop(next(iter(_CACHE)))
+        _CACHE[key] = text
+    return text
 
 
 _SKIP_DIRS = {"node_modules", "appdata", "venv", ".venv", "__pycache__", "steamapps"}

@@ -457,3 +457,23 @@ def test_type_text_not_into_jarvis(tmp_path: Path) -> None:
     api.front = 1
     e.router.windows = WindowControl(api=api, lister=api.list_windows)
     assert "Впереди окно Jarvis" in e.router.handle("напечатай привет")
+
+
+def test_search_uses_quick_cached_reads(tmp_path: Path, files: Path) -> None:
+    docs._CACHE.clear()
+    hits, _ = docs.search_inside("страховку", [files])
+    assert [h.path.name for h in hits] == ["заметки.txt"]
+    cached = len(docs._CACHE)
+    assert cached >= 3  # docx, pdf, xlsx, txt were read once
+    docs.search_inside("арендная", [files])
+    assert len(docs._CACHE) == cached  # the second search reads nothing new
+
+
+def test_report_lists_each_site_once(tmp_path: Path) -> None:
+    results = [
+        Result("a", "https://a.example/1"),
+        Result("b", "https://a.example/2"),
+    ]
+    pages = {"https://a.example/1": "x " * 300, "https://a.example/2": "y " * 300}
+    e = env(tmp_path, web=FakeWeb(results=results, pages=pages))
+    assert "Источники: a.example." in e.router.handle("найди информацию о x")

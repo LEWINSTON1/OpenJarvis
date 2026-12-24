@@ -320,7 +320,7 @@ class KnowledgeCommands:
             self._step(title, steps, 3)  # type: ignore[attr-defined]
             path = self._write_report(query, summary, notes, results)
             self._step(title, steps, len(steps))  # type: ignore[attr-defined]
-            sources = ", ".join(r.site for r, _ in notes)
+            sources = ", ".join(dict.fromkeys(r.site for r, _ in notes))
             tail = f" Источники: {sources}."
             if open_it and path is not None:
                 self.system.open(str(path))  # type: ignore[attr-defined]
