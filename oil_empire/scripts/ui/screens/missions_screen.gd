@@ -19,6 +19,7 @@ var _record_bar: ProgressBar
 var _col: VBoxContainer
 var _tutorial_box: VBoxContainer
 var _achievement_box: VBoxContainer
+var _goals_box: VBoxContainer
 var _daily_box: VBoxContainer
 
 
@@ -80,6 +81,7 @@ func _init() -> void:
 		_tutorial_box.add_child(card)
 
 	var goals := _section("GOALS_TITLE", "globe", UITheme.TURQUOISE)
+	_goals_box = goals
 	goals.add_child(UIFx.label("GOALS_HINT", "CaptionLabel", true))
 	_achievement_box = _section("ACH_TITLE", "trophy", UITheme.GOLD.darkened(0.12))
 	for a in cfg.achievements:
@@ -102,7 +104,25 @@ func _ready() -> void:
 	GameManager.game_started.connect(refresh)
 	GameManager.daily_refreshed.connect(refresh)
 	GameManager.mission_claimed.connect(func(_id: String, _c: float) -> void: refresh())
+	visibility_changed.connect(func() -> void:
+		if visible:
+			_sort())
 	refresh()
+
+
+## When the screen opens: ready to claim first, then the closest, taken last.
+func _sort() -> void:
+	var st: GameState = GameManager.state
+	for pair in [[_achievement_box, achievement_cards], [_goals_box, goal_cards]]:
+		var order: Array = pair[1].duplicate()
+		var rank := {}
+		for c: MissionCard in order:
+			var now := Missions.status(st, Missions.get_def(GameManager.config, c.mission_id))
+			rank[c] = {Missions.State.READY: 300.0, Missions.State.CLAIMED: -100.0}.get(now["state"], 100.0) + float(now["ratio"])
+		order.sort_custom(func(a: MissionCard, b: MissionCard) -> bool: return rank[a] > rank[b])
+		var first: int = pair[0].get_child_count() - order.size()
+		for i in order.size():
+			pair[0].move_child(order[i], first + i)
 
 
 func _notification(what: int) -> void:
@@ -115,8 +135,8 @@ func refresh() -> void:
 	var cfg: GameConfig = GameManager.config
 	portrait.set_level(Player.level(st), Player.progress(st, cfg)["ratio"])
 	name_label.text = Profile.name_of(st)
-	record_label.text = "%s: %d / %d" % [tr("PSTAT_ACHIEVEMENTS"), st.seen_achievements.size(), cfg.achievements.size()]
-	_record_bar.value = float(st.seen_achievements.size()) / maxf(1.0, cfg.achievements.size())
+	record_label.text = "%s: %d / %d" % [tr("PSTAT_ACHIEVEMENTS"), Missions.earned_count(st, cfg), cfg.achievements.size()]
+	_record_bar.value = float(Missions.earned_count(st, cfg)) / maxf(1.0, cfg.achievements.size())
 	var picks: Array = st.daily.get("picks", [])
 	_daily_box.visible = not picks.is_empty()
 	for i in daily_cards.size():

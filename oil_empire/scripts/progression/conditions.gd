@@ -7,6 +7,7 @@ extends RefCounted
 ##   stage           business stage >= target
 ##   stations_owned  number of owned stations >= target
 ##   level           player level >= target
+##   enterprises     enterprises of every kind >= target
 ## Progress is always read from the state, never counted separately.
 
 
@@ -26,6 +27,8 @@ static func progress(state: GameState, cond: Dictionary) -> float:
 			return float(state.stations.size())
 		"level":
 			return float(Player.level(state))
+		"enterprises":
+			return float(Business.enterprise_count(state))
 	return 0.0
 
 

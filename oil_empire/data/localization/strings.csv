@@ -179,8 +179,8 @@ NOTIFY_STAGE_UNLOCKED,Stage {n} open: {name},Открыт этап {n}: {name}
 NOTIFY_STAGE_NOT_READY,Requirements not met yet,Условия ещё не выполнены
 NOTIFY_STATION_BOUGHT,{name} is open!,{name}: открыта!
 NOTIFY_STATION_OWNED,You already own this station,Эта заправка уже ваша
-NOTIFY_ACHIEVEMENT,Achievement: {name},Достижение: {name}
-NOTIFY_ACHIEVEMENTS,{n} achievements unlocked,Открыто достижений: {n}
+NOTIFY_ACHIEVEMENT,Achievement ready to claim: {name},Достижение выполнено: {name}
+NOTIFY_ACHIEVEMENTS,{n} achievements ready to claim,Готово к получению достижений: {n}
 OFFLINE_BODY_BUSINESS,Your business kept working for {time}.,Ваш бизнес работал без вас {time}.
 OFFLINE_OPERATING,Running costs,Расходы на работу
 STATS_OPERATING,Station costs,Расходы заправок
@@ -1255,3 +1255,18 @@ AD_OFFLINE,Watch a video: +{cash},Видео: ещё +{cash}
 AD_BOOST,Watch a video for a sales boost,Бум продаж за видео
 AD_RESEARCH,Watch a video: research 10 min faster,Видео: исследование на 10 мин быстрее
 NOTIFY_AD,Thank you! The reward is yours.,Спасибо! Награда ваша.
+ACH_STATE_0,Locked: requires level {n},Закрыто: нужен уровень {n}
+ACH_STATE_1,In progress: {pct}%,Выполняется: {pct}%
+ACH_STATE_2,"All done, waiting for level {n}","Всё выполнено, ждёт уровня {n}"
+ACH_STATE_3,Ready! Take the reward,Выполнено! Заберите награду
+ACH_STATE_4,Reward received,Награда получена
+ACH_NEED_LEVEL,"Level {n} — you have {now}","Уровень {n} — сейчас {now}"
+ACH_LEVEL_OK,Level {n} reached,Уровень {n} достигнут
+ACH_BTN_LOCKED,Locked,Закрыто
+ACH_BTN_PROGRESS,In progress,В процессе
+ACH_FIRST_EMPIRE,First business empire: 3 enterprises,Первая бизнес-империя: 3 предприятия
+ACH_FULL_CHAIN,Full chain: from the well to the pump,Полный цикл: от скважины до колонки
+SETTINGS_MUSIC_ON,Music on,Включить музыку
+SETTINGS_SFX_ON,Sound effects on,Включить звуки
+NOTIFY_SPENT,-{cash},−{cash}
+HOME_NEXT_LEVEL,"Level {n} opens: {name}","Уровень {n} откроет: {name}"

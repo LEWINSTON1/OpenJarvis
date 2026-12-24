@@ -51,9 +51,25 @@ shim = """<script src="index.data.js"></script>
 path = os.path.join(out, "index.html")
 html = open(path, encoding="utf-8").read()
 html = html.replace('<script src="index.js"></script>', shim + '<script src="index.js"></script>', 1)
+page = "<script>\n" + open("tools/web/pe_page.js", encoding="utf-8").read() + "</script>\n"
+html = html.replace("<body>", "<body>\n" + page, 1)
+assert "peInput" in html
+# Engine sound fixes (Godot 4.7.2): a sound must not depend on the helper
+# that only reports its position, and a looping tune loops without a gap.
+js_path = os.path.join(out, "index.js")
+js = open(js_path, encoding="utf-8").read()
+for old, new in (
+    ("async connectPositionWorklet(start){await GodotAudio.audioPositionWorkletPromise;if(this.isCanceled){return}this._source.connect(this.getPositionWorklet());if(start){this.start()}}",
+     "async connectPositionWorklet(start){try{await GodotAudio.audioPositionWorkletPromise;if(this.isCanceled){return}this._source.connect(this.getPositionWorklet())}catch(e){if(this.isCanceled){return}}if(start){this.start()}}"),
+    ("this._source.buffer=this.getSample().getAudioBuffer();this._addEndedListener();const bus=",
+     "this._source.buffer=this.getSample().getAudioBuffer();if(this.loopMode===\"forward\"){this._source.loop=true}this._addEndedListener();const bus="),
+):
+    assert js.count(old) == 1, "engine code changed: " + old[:60]
+    js = js.replace(old, new)
+open(js_path, "w", encoding="utf-8").write(js)
 html = html.replace('"ensureCrossOriginIsolationHeaders":true', '"ensureCrossOriginIsolationHeaders":false')
 if "claude:search" not in html:
-    html = html.replace("<title>", '<meta name="claude:search" content="Oil Empire, an idle tycoon game: run a small garage gas station, buy fuel, serve cars that queue at the pump and buy upgrades. Minimal isometric look in warm beige, petrol blue and amber. Business simulator, idle clicker.">\n<title>', 1)
+    html = html.replace("<title>", '<meta name="claude:search" content="Petroleum Empire, an idle tycoon game: run a small garage gas station, buy fuel, serve cars that queue at the pump and buy upgrades. Colourful isometric world with navy, cream and orange interface. Business simulator, idle clicker.">\n<title>', 1)
 open(path, "w", encoding="utf-8").write(html)
 PY
 ls -la "$OUT"

@@ -21,7 +21,7 @@ Godot 4.7 · GDScript · GL Compatibility renderer · portrait 720×1280 referen
 │ SaveManager  — atomic/verified/backed-up persistence                              │
 │ LocalizationManager — active language, runtime switching                          │
 │ Settings     — player preferences (separate from progress)                        │
-│ AudioManager — Music/SFX buses, volumes from Settings, SFX pool                   │
+│ AudioManager — plays; buses are in default_bus_layout.tres (not at run time)      │
 │ AnalyticsManager — consent-gated, allow-listed events, pluggable backend          │
 └───────────────▲───────────────────────────────────────┬───────────────────────────┘
                 │ pure function calls                    │

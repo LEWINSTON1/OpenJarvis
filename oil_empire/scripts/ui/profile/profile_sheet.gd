@@ -103,7 +103,7 @@ static func values(st: GameState, cfg: GameConfig) -> Dictionary:
 		"worth": NumberFormat.money_short(Business.capitalization(st, cfg)), "tokens": str(int(st.player["tokens"])),
 		"enterprises": str(Business.enterprise_count(st, cfg)), "stations": str(stations), "cities": str(st.cities.size()),
 		"companies": NumberFormat.compact(st.stat("companies_bought")), "upgrades": NumberFormat.compact(st.stat("upgrades_bought")),
-		"achievements": "%d / %d" % [st.seen_achievements.size(), cfg.achievements.size()],
+		"achievements": "%d / %d" % [Missions.earned_count(st, cfg), cfg.achievements.size()],
 		"tasks": NumberFormat.compact(st.stat("missions_claimed") + st.stat("daily_claimed")),
 		"served": NumberFormat.compact(st.stat("customers_served")), "sold": UIKit.tr_key("UNIT_LITERS").format({"value": NumberFormat.compact(st.stat("liters_sold"))}),
 		"reputation": "%d / 100" % roundi(Brand.reputation(st)), "played": NumberFormat.duration(st.play_time_s), "since": date_text(st.created_at_unix),

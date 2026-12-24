@@ -18,6 +18,8 @@ static func label(cond: Dictionary) -> String:
 			return TranslationServer.translate("COND_STATIONS")
 		"level":
 			return TranslationServer.translate("COND_LEVEL")
+		"enterprises":
+			return TranslationServer.translate("PSTAT_ENTERPRISES")
 	return ""
 
 

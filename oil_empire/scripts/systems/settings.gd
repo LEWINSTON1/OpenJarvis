@@ -8,8 +8,10 @@ const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"language": "",            # "" = follow the device language
 	"master_volume": 1.0,      # 0..1
-	"music_volume": 0.5,       # 0..1
+	"music_volume": 0.7,       # 0..1
 	"sfx_volume": 0.8,         # 0..1
+	"music_on": true,
+	"sfx_on": true,
 	"vibration": true,
 	"analytics_consent": false,
 	"graphics_high": true,     # shadows and smooth edges in the 3D world
@@ -36,6 +38,10 @@ func load_from_disk() -> void:
 		var v: Variant = cfg.get_value("general", key, DEFAULTS[key])
 		if typeof(v) == typeof(DEFAULTS[key]) or (DEFAULTS[key] is float and v is int):
 			_values[key] = v
+	# Before 1.3 the tune was mixed for a default of 0.5: whoever never moved
+	# the slider gets the new default.
+	if not cfg.has_section_key("general", "music_on") and is_equal_approx(float(_values["music_volume"]), 0.5):
+		_values["music_volume"] = DEFAULTS["music_volume"]
 	for key in ["master_volume", "music_volume", "sfx_volume"]:
 		_values[key] = clampf(float(_values[key]), 0.0, 1.0)
 

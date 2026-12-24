@@ -96,7 +96,7 @@ static func _row(category: String, icon: String, name_key: String, profit: float
 		"staff": staff, "condition": 1.0, "status": status, "target": target}
 
 
-static func enterprise_count(state: GameState, _cfg: GameConfig) -> int:
+static func enterprise_count(state: GameState, _cfg: GameConfig = null) -> int:
 	return 1 + state.stations.size() + mini(1, Cafe.level(state)) + state.sites.size() + state.industry["fields"].size() \
 		+ int(Industry.refinery_built(state)) + int(not Logistics.trucks(state).is_empty()) + Cities.count(state)
 

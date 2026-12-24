@@ -118,11 +118,12 @@ func _ready() -> void:
 	GameManager.station_bought.connect(_on_station_bought)
 	GameManager.industry_changed.connect(_on_industry_changed)
 	GameManager.logistics_changed.connect(func(what: String) -> void:
+		if what in ["truck", "depot", "fleet_upgrade"]:
+			_paid("build" if what == "depot" else "upgrade")
 		if what == "truck":
-			AudioManager.play_sfx("upgrade")
 			notify("NOTIFY_TRUCK_BOUGHT", {}, "truck")
-		elif what in ["depot", "fleet_upgrade", "contract_accepted"]:
-			AudioManager.play_sfx("upgrade"))
+		elif what == "contract_accepted":
+			AudioManager.play_sfx("notify"))
 	GameManager.contract_event.connect(func(type: String, _id: String) -> void:
 		if type == "contract_done":
 			AudioManager.play_sfx("reward")
@@ -130,7 +131,7 @@ func _ready() -> void:
 		else:
 			notify("NOTIFY_CONTRACT_EXPIRED", {}, "contract"))
 	GameManager.research_started.connect(func(id: String) -> void:
-		AudioManager.play_sfx("upgrade")
+		_paid("notify")
 		notify("NOTIFY_RESEARCH_STARTED", {"name": tr(GameManager.config.get_research(id).get("name_key", ""))}, "research"))
 	GameManager.research_completed.connect(func(id: String) -> void:
 		AudioManager.play_sfx("reward")
@@ -143,10 +144,10 @@ func _ready() -> void:
 	GameManager.industry_sold.connect(func(res: String, revenue: float) -> void:
 		AudioManager.play_sfx("coins")
 		notify("NOTIFY_SOLD", {"what": tr("RES_" + res.to_upper()), "cash": NumberFormat.money(revenue)}, "coins"))
-	GameManager.station_upgraded.connect(func(_i: int, _id: String, _l: int) -> void: AudioManager.play_sfx("upgrade"))
+	GameManager.station_upgraded.connect(func(_i: int, _id: String, _l: int) -> void: _paid("upgrade"))
 	GameManager.achievements_unlocked.connect(_on_achievements_unlocked)
 	GameManager.customer_served.connect(func(_i: int, _l: float, _r: float) -> void: AudioManager.play_sfx("cash"))
-	GameManager.fuel_purchased.connect(func(_l: float, _c: float) -> void: AudioManager.play_sfx("pour"))
+	GameManager.fuel_purchased.connect(func(_l: float, _c: float) -> void: _paid("pour"))
 	GameManager.market_changed.connect(func(what: String) -> void:
 		if what == "trade":
 			AudioManager.play_sfx("coins"))
@@ -245,8 +246,7 @@ func show_screen(screen_id: String) -> void:
 	world.attract = screen_id == SCREEN_MENU
 	if screen_id == SCREEN_MENU:
 		menu.refresh()
-	if screen_id != SCREEN_MENU:
-		AudioManager.start_background()
+	AudioManager.start_background()
 	_refresh_nav()
 	var shown: Control = {SCREEN_MENU: menu, SCREEN_HOME: game_screen, SCREEN_SETTINGS: settings_screen,
 		SCREEN_MISSIONS: missions_screen, SCREEN_STATIONS: stations_screen, SCREEN_INDUSTRY: industry_screen, SCREEN_COMPANY: company_screen, SCREEN_MAP: map_screen}[screen_id]
@@ -338,7 +338,7 @@ func _on_stage_unlocked(n: int) -> void:
 
 
 func _on_station_bought(index: int) -> void:
-	AudioManager.play_sfx("upgrade")
+	_paid("build")
 	var st: Dictionary = GameManager.state.stations[index]
 	notify("NOTIFY_STATION_BOUGHT", {"name": tr(Stations.type_def(GameManager.config, st).get("name_key", ""))}, "station")
 
@@ -347,13 +347,14 @@ func _on_industry_changed(what: String) -> void:
 	var keys := {"field": "NOTIFY_FIELD_BOUGHT", "well": "NOTIFY_WELL_DRILLED", "refinery": "NOTIFY_REFINERY_BUILT"}
 	if what == "auto_sell":
 		return
-	AudioManager.play_sfx("upgrade")
+	_paid("build" if keys.has(what) else "upgrade")
 	if keys.has(what):
 		notify(keys[what])
 
 
 func _on_achievements_unlocked(ids: Array[String]) -> void:
 	_refresh_badge()
+	AudioManager.play_sfx("achievement")
 	if ids.size() == 1:
 		notify("NOTIFY_ACHIEVEMENT", {"name": tr(GameManager.config.get_achievement(ids[0]).get("title_key", ""))}, "trophy")
 	else:
@@ -392,7 +393,7 @@ func _on_ad_reward(r: Dictionary) -> void:
 
 
 func _on_upgrade_purchased(id: String, level: int) -> void:
-	AudioManager.play_sfx("upgrade")
+	_paid("upgrade")
 	var def := GameManager.config.get_upgrade(id)
 	var key := "NOTIFY_HIRED" if def.get("category") == "employees" else "NOTIFY_UPGRADED"
 	notify(key, {"name": tr(def["name_key"]), "level": level}, UpgradeCard.icon_for(def))
@@ -461,6 +462,12 @@ var _waiting: Array[Callable] = []
 ## Shows a dialog above everything, at once.
 func open_dialog(d: Control) -> void:
 	add_child(d)
+	if d is LevelUpDialog or d is StageCutscene or d is WelcomeOverlay or d is IntroOverlay:
+		return  # these have sounds of their own
+	AudioManager.play_sfx("open")
+	d.tree_exiting.connect(func() -> void:
+		if d.is_queued_for_deletion():
+			AudioManager.play_sfx("close"))
 
 
 ## The dialog on top, or null.
@@ -486,7 +493,26 @@ func _next_dialog() -> void:
 			add_child(d)
 
 
+## Cash at the end of the last frame: what a purchase took is the difference.
+var _cash_before := 0.0
+
+
+## Something was bought: the till, the sound of the thing itself, and the sum
+## leaving the cash counter.
+func _paid(sound: String) -> void:
+	AudioManager.play_sfx(sound)
+	var spent := _cash_before - GameManager.state.cash
+	if spent < 0.5 or not GameManager.running or current == SCREEN_MENU:
+		return
+	_cash_before = GameManager.state.cash
+	AudioManager.play_sfx("spend")
+	var counter: Control = game_screen.cash_counter if current == SCREEN_HOME else screen_bar.cash
+	fly.sum(tr("NOTIFY_SPENT").format({"cash": NumberFormat.money_short(spent)}), counter.get_global_rect())
+
+
 func _process(_delta: float) -> void:
+	_cash_before = GameManager.state.cash
+	AudioManager.set_night(GameManager.booted and current != SCREEN_MENU and Clockwork.is_evening(GameManager.config, Clockwork.now(GameManager.state)))
 	if toast.visible:
 		_place_toast()
 	if not _waiting.is_empty():
@@ -602,6 +628,8 @@ func _on_reward(r: Dictionary) -> void:
 	var cash_at: Vector2 = (game_screen.cash_counter if home else screen_bar.cash).get_global_rect().get_center()
 	var me_at: Vector2 = (game_screen.portrait if home else screen_bar.profile_button).get_global_rect().get_center()
 	fly.reward(r, size * Vector2(0.5, 0.52), cash_at, me_at)
+	if float(r.get("xp", 0.0)) > 0.0:
+		get_tree().create_timer(0.55).timeout.connect(func() -> void: AudioManager.play_sfx("xp"))
 	AudioManager.play_sfx("reward")
 
 
@@ -626,8 +654,8 @@ func _connect_empire() -> void:
 		notify("MAP_OPENED", {"city": tr(Cities.get_def(GameManager.config, id)["name_key"])}, "map"))
 	GameManager.empire_changed.connect(func(what: String) -> void:
 		_refresh_nav()
-		if not what in ["brand", "speed", "offer"]:
-			AudioManager.play_sfx("upgrade"))
+		if not what in ["speed", "offer"]:
+			_paid({"cafe": "build", "site": "build", "city": "build", "deal": "coins", "event": "select", "token": "coins"}.get(what, "upgrade")))
 
 
 func _on_level_up(r: Dictionary) -> void:
@@ -655,6 +683,7 @@ func _on_event(type: String, id: String) -> void:
 			AudioManager.play_sfx("ding")
 			queue_dialog(func() -> Control: return null if Events.pending(GameManager.state).is_empty() else EventDialog.new())
 		"started":
+			AudioManager.play_sfx("notify")
 			notify("EVENT_NOW", {"name": event_name}, "event")
 		"ended":
 			notify("EVENT_ENDED", {"name": event_name}, "event")

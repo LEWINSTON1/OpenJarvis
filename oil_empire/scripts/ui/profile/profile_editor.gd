@@ -5,7 +5,7 @@ extends VBoxContainer
 
 signal changed
 
-var name_field: LineEdit
+var name_field: NameField
 var random_button: Button
 var error_label: Label
 var preview: Portrait
@@ -14,6 +14,7 @@ var preview_role: Label
 var avatar_buttons: Dictionary = {}
 var avatar := ""
 var _frames: Dictionary = {}
+var _spin: Tween
 
 
 func _init(columns: int = 5) -> void:
@@ -34,14 +35,13 @@ func _init(columns: int = 5) -> void:
 	preview_name.clip_text = true
 	preview_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	preview_role = UIKit.text(col, "", "CaptionLabel")
-	name_field = LineEdit.new()
+	name_field = NameField.new()
 	name_field.placeholder_text = "PROFILE_NAME_HINT"
 	name_field.max_length = Profile.NAME_MAX
 	name_field.custom_minimum_size = Vector2(0, 76)
 	name_field.add_theme_font_size_override("font_size", UITheme.FS_LABEL)
 	name_field.text = me["name"]
 	name_field.text_changed.connect(func(_t: String) -> void: refresh())
-	name_field.text_submitted.connect(func(_t: String) -> void: name_field.release_focus())
 	name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var line := UIKit.hbox(col, 8)
 	line.add_child(name_field)
@@ -90,11 +90,27 @@ func _ready() -> void:
 
 func pick(id: String) -> void:
 	avatar = id
-	preview.texture = Profile.texture(id)
-	preview.queue_redraw()
-	UIFx.pop(preview, 0.12)
+	AudioManager.play_sfx("select")
+	_turn(id)
 	UIFx.pop(avatar_buttons[id], 0.08)
 	refresh()
+
+
+## The portrait turns over like a card and shows the new face.
+func _turn(id: String) -> void:
+	if not is_inside_tree():
+		preview.texture = Profile.texture(id)
+		return
+	if _spin:
+		_spin.kill()
+	preview.pivot_offset = preview.size * 0.5
+	_spin = create_tween()
+	_spin.tween_property(preview, "scale", Vector2(0.05, 1.05), 0.1).set_ease(Tween.EASE_IN)
+	_spin.tween_callback(func() -> void:
+		preview.texture = Profile.texture(id)
+		preview.queue_redraw())
+	_spin.tween_property(preview, "scale", Vector2(1.08, 1.08), 0.14).set_ease(Tween.EASE_OUT)
+	_spin.tween_property(preview, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func error() -> String:

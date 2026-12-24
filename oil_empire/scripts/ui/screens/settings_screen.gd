@@ -15,6 +15,8 @@ var version_label: Label
 var master_slider: HSlider
 var music_slider: HSlider
 var sfx_slider: HSlider
+var music_check: CheckButton
+var sfx_check: CheckButton
 var vibration_check: CheckButton
 var analytics_check: CheckButton
 var graphics_check: CheckButton
@@ -57,7 +59,9 @@ func _init() -> void:
 	# Sound
 	var sound_card := _card(col, "SETTINGS_SOUND")
 	master_slider = _slider(sound_card, "SETTINGS_MASTER", "master_volume")
+	music_check = _toggle(sound_card, "SETTINGS_MUSIC_ON", "music_on")
 	music_slider = _slider(sound_card, "SETTINGS_MUSIC", "music_volume")
+	sfx_check = _toggle(sound_card, "SETTINGS_SFX_ON", "sfx_on")
 	sfx_slider = _slider(sound_card, "SETTINGS_SFX", "sfx_volume")
 	vibration_check = _toggle(sound_card, "SETTINGS_VIBRATION", "vibration")
 
@@ -119,7 +123,7 @@ func _slider(parent: Control, key: String, setting: String) -> HSlider:
 	slider.value_changed.connect(func(v: float) -> void: Settings.set_value(setting, v))
 	slider.drag_ended.connect(func(_c: bool) -> void:
 		if setting != "music_volume":
-			AudioManager.play_sfx("click"))
+			AudioManager.play_sfx("select"))
 	row.add_child(slider)
 	return slider
 
@@ -129,7 +133,10 @@ func _toggle(parent: Control, key: String, setting: String) -> CheckButton:
 	check.text = key
 	check.custom_minimum_size = Vector2(0, 64)
 	check.button_pressed = bool(Settings.get_value(setting))
-	check.toggled.connect(func(on: bool) -> void: Settings.set_value(setting, on))
+	check.toggled.connect(func(on: bool) -> void:
+		Settings.set_value(setting, on)
+		UIFx.tap_feedback()
+		refresh())
 	parent.add_child(check)
 	return check
 
@@ -173,6 +180,13 @@ func refresh() -> void:
 	master_slider.set_value_no_signal(float(Settings.get_value("master_volume")))
 	music_slider.set_value_no_signal(float(Settings.get_value("music_volume")))
 	sfx_slider.set_value_no_signal(float(Settings.get_value("sfx_volume")))
+	music_check.set_pressed_no_signal(bool(Settings.get_value("music_on")))
+	sfx_check.set_pressed_no_signal(bool(Settings.get_value("sfx_on")))
+	# A slider of something switched off is dimmed.
+	music_slider.modulate.a = 1.0 if music_check.button_pressed else 0.4
+	music_slider.editable = music_check.button_pressed
+	sfx_slider.modulate.a = 1.0 if sfx_check.button_pressed else 0.4
+	sfx_slider.editable = sfx_check.button_pressed
 	vibration_check.set_pressed_no_signal(bool(Settings.get_value("vibration")))
 	analytics_check.set_pressed_no_signal(bool(Settings.get_value("analytics_consent")))
 	graphics_check.set_pressed_no_signal(bool(Settings.get_value("graphics_high")))

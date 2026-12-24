@@ -26,6 +26,21 @@ func fly(icon: String, from: Vector2, to: Vector2, count: int, delay: float = 0.
 		tw.tween_callback(c.queue_free)
 
 
+## A sum that left (or came to) a counter drops below it and fades.
+func sum(text: String, counter: Rect2) -> void:
+	var l := UIFx.label(text, "SectionLabel")
+	l.add_theme_color_override("font_color", Color("#FF8A78"))
+	l.add_theme_constant_override("outline_size", 10)
+	l.add_theme_color_override("font_outline_color", Color("#3A0F14"))
+	l.position = Vector2(counter.position.x + 40.0, counter.end.y - 6.0)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", l.position.y + 46.0, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.55)
+	tw.tween_callback(l.queue_free)
+
+
 ## Everything of one reward: {cash, xp, tokens}.
 func reward(r: Dictionary, from: Vector2, cash_at: Vector2, profile_at: Vector2) -> void:
 	if float(r.get("cash", 0.0)) > 0.0:

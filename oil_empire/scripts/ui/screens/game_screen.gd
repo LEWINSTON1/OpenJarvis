@@ -324,6 +324,7 @@ func open_tab(id: String) -> void:
 	world_view.covered = DRAWER * (0.95 if id == "lot" else 0.4)
 	UIFx.cascade(pages[id])
 	if opening:
+		AudioManager.play_sfx("open")
 		_slide(_drawer_height())
 	refresh()
 
@@ -343,6 +344,7 @@ func close_drawer() -> void:
 	for t in dock_buttons:
 		_mark_dock(t, false)
 	world_view.covered = 0.0
+	AudioManager.play_sfx("close")
 	_slide(0.0)
 
 
@@ -485,13 +487,21 @@ func _refresh_tip() -> void:
 	_tip_target = t["target"]
 
 
+## Under the name: where the player is, and by turns what the next level opens.
+func _stage_line(cfg: GameConfig, st: GameState, lv: int) -> String:
+	var next := cfg.next_feature(lv)
+	if not next.is_empty() and Time.get_ticks_msec() / 5000 % 2 == 1:
+		return tr("HOME_NEXT_LEVEL").format({"n": int(next["level"]), "name": tr(next["name_key"])})
+	return "%s: %s" % [tr("STAGE_LABEL").format({"n": st.stage}), tr(str(cfg.get_stage(st.stage).get("name_key", "")))]
+
+
 func refresh() -> void:
 	var cfg: GameConfig = GameManager.config
 	var st: GameState = GameManager.state
 	var lv := Player.level(st)
 	var p := Player.progress(st, cfg)
 	name_label.text = Profile.name_of(st) if not Profile.name_of(st).is_empty() else tr(Player.title_key(cfg, lv))
-	stage_label.text = "%s: %s" % [tr("STAGE_LABEL").format({"n": st.stage}), tr(str(cfg.get_stage(st.stage).get("name_key", "")))]
+	stage_label.text = _stage_line(cfg, st, lv)
 	portrait.set_level(lv, p["ratio"])
 	portrait.follow_player()
 	if is_visible_in_tree() and p["ratio"] > xp_bar.value + 0.001:

@@ -1,6 +1,11 @@
-# Project status: Petroleum Empire 1.2.0 (2026-12-23)
+# Project status: Petroleum Empire 1.3.0 (2026-12-24)
 
 Release candidate. Built, **not published**. Branch `claude/modest-ritchie-jecg2l`; 1.1.0 is commit `e2bbed6`, 1.0.0 is `6161450`.
+
+## Done in 1.3.0
+Causes and fixes of three reported faults: silence, no keyboard, achievements that looked ready (`CHANGELOG.md`). Files: `default_bus_layout.tres`, `scripts/systems/audio_manager.gd`, `settings.gd`, `scripts/ui/components/name_field.gd`, `mission_card.gd`, `scripts/progression/missions.gd`, `data/missions/achievements.json`, `tools/gen_music.py`, `tools/web/pe_page.js`, `tools/build_web.sh`, `tests/unit/test_achievements.gd`, `test_audio.gd`.
+
+Traps: never add audio buses at run time (web); most emulators report a hardware keyboard, and then the engine does not open the screen keyboard.
 
 ## Done in 1.2.0
 Full redesign of the interface (design system in `ARCHITECTURE.md`), 39 illustrations, 76 icons, new map, visible upgrade levels, construction animation, monetization foundation. Rules, prices and saves unchanged. Files: `scripts/ui/**`, `assets/art`, `assets/icons/3d`, `scripts/monetization/`, `data/monetization/`, `tests/unit/test_monetization.gd`.
@@ -16,7 +21,7 @@ Profile with 15 avatars, full-screen Home, one title bar, stage journeys, lesson
 | Rules | `scripts/empire/profile.gd`, `boosts.gd`, `ledger.gd`, `data/empire/boosts.json`, `data/progression/stages.json` |
 | Home, navigation | `scripts/ui/screens/game_screen.gd`, `scripts/ui/main.gd`, `scripts/ui/components/screen_bar.gd`, `goal_chip.gd`, `fly_layer.gd` |
 | New windows | `scripts/ui/profile/*`, `scripts/ui/empire/stage_cutscene.gd`, `unlock_banner.gd`, `guide_overlay.gd`, `privacy_sheet.gd` |
-| Art, sound | `tools/art/*`, `assets/avatars`, `assets/portraits`, `assets/launcher`, `tools/gen_audio.py` |
+| Art, sound | `tools/art/*`, `assets/avatars`, `assets/portraits`, `assets/launcher`, `tools/gen_audio.py`, `tools/gen_music.py` |
 | Android, store | `export_presets.cfg`, `tools/build_android.sh`, `store/` |
 | Tests | `tests/unit/test_profile.gd`, `tests/integration/test_studio_ui.gd` |
 

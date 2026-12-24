@@ -51,6 +51,11 @@ static func part_at(cfg: GameConfig, t: float) -> Dictionary:
 	return parts[mini(int(day_phase(cfg, t) * parts.size()), parts.size() - 1)]
 
 
+## The second half of the clock: evening and night.
+static func is_evening(cfg: GameConfig, t: float) -> bool:
+	return not cfg.empire.is_empty() and day_phase(cfg, t) >= 0.5
+
+
 static func season_at(cfg: GameConfig, t: float) -> Dictionary:
 	var list: Array = data(cfg)["seasons"]
 	return list[(day(cfg, t) / int(data(cfg)["season_days"])) % list.size()]

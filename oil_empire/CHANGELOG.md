@@ -2,6 +2,25 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [1.3.0] — 2026-12-24 — Sound, keyboard, honest achievements
+
+### Fixed
+- **No sound in the browser.** The music and effects buses were added at run time; the engine's web version then loses the link from the master bus to the speakers. The buses now come from `default_bus_layout.tres`.
+- **No keyboard for the nickname in the browser.** The engine focuses its own hidden field a moment after the touch, and phones open the keyboard only during the touch. The page now holds a real text field exactly over the drawn one (`tools/web/pe_page.js`).
+- **Achievements that could not be claimed looked claimable.** Undone cards showed a "Claim" button and no level. One rule (`Missions.status`) now decides between locked, in progress, waiting for a level, ready and claimed.
+- Music stops in the background and comes back with the game.
+
+### Added
+- New original music: a day theme and a calmer night theme, written for phone speakers, playing from the title screen on; new road ambience.
+- New sounds: money spent, building, experience, achievement, reward, window open and close, notice, avatar choice.
+- Switches for music and for effects next to the three volume sliders.
+- Achievement cards list every requirement ("Level 10, now 6", "Enterprises 3 / 3") and jump when they become ready; ready ones come first. New: First Business Empire, Full Chain.
+- The amount spent floats up at every purchase; the portrait turns over when an avatar is chosen.
+- Under the nickname Home shows by turns the stage and what the next level opens.
+
+### Changed
+- Music volume of old saves goes from the former default 50% to 70% once; a volume set by the player stays.
+
 ## [1.2.0] — 2026-12-23 — New look
 
 Candidate for the first public release.

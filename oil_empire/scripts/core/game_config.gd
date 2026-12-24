@@ -46,7 +46,7 @@ const SECTIONS := {
 	"employee": {"wage_per_min": 0.0, "restock_below_ratio": 0.0},
 	"offline": {"max_hours": 0.0, "min_seconds": 0.0, "live_gap_seconds": 0.0},
 }
-const MISSION_CONDITIONS: Array[String] = ["stat", "upgrade_level", "stage", "stations_owned", "level"]
+const MISSION_CONDITIONS: Array[String] = ["stat", "upgrade_level", "stage", "stations_owned", "level", "enterprises"]
 const STATION_STATS: Array[String] = ["extra_pumps", "pump_rate_bonus", "arrival_rate_bonus", "tank_capacity_bonus"]
 const STATION_TYPE_POSITIVE: Array[String] = [
 	"price", "base_pumps", "pump_rate_lps", "customer_interval_s", "avg_demand_l",
@@ -450,6 +450,14 @@ func _validate_reward_items(items: Array, kind: String, ids: Dictionary) -> void
 		if str(m.get("title_key", "")).is_empty():
 			errors.append("%s %s: missing title_key" % [kind, mid])
 		_validate_condition("%s %s" % [kind, mid], m.get("condition"))
+		if m.has("level") and (not _is_number(m["level"]) or int(m["level"]) < 1):
+			errors.append("%s %s: invalid level" % [kind, mid])
+		var also: Variant = m.get("also", [])
+		if also is Array:
+			for c in also:
+				_validate_condition("%s %s" % [kind, mid], c)
+		else:
+			errors.append("%s %s: 'also' must be an array" % [kind, mid])
 		var reward: Variant = m.get("reward")
 		if not reward is Dictionary or not _is_number(reward.get("cash")) or float(reward["cash"]) < 0.0:
 			errors.append("%s %s: invalid reward" % [kind, mid])

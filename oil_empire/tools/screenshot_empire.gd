@@ -37,6 +37,8 @@ func _ready() -> void:
 		await _world()
 	if part in ["0", "4"]:
 		await _home()
+	if part == "6":
+		await _missions()
 	if part in ["0", "5"]:
 		await _pages()
 	if part.begins_with("store"):
@@ -275,6 +277,45 @@ func _pages() -> void:
 		main.show_screen(scr)
 		await _settle(20)
 		await _shot("79_%s_ru" % scr)
+
+
+## Achievements in every state, the sound settings and the profile editor.
+func _missions() -> void:
+	var st: GameState = GameManager.state
+	st.player["level"] = 6
+	st.stage = 2
+	st.sites = {"shop": {"level": 1, "workers": 1, "open": true}, "wash": {"level": 1, "workers": 1, "open": true}}
+	st.stats["customers_served"] = 700.0
+	st.stats["lifetime_revenue"] = 6400.0
+	st.stats["staff_hired"] = 1.0
+	Missions.claim(st, GameManager.config, "a_rev_1k")
+	GameManager.running = false
+	for c in main.get_children():
+		if c is UnlockBanner:
+			c.queue_free()
+	GameManager.resources_changed.emit()
+	main.show_screen("missions")
+	await _settle(30)
+	var scroll: TouchScroll = main.missions_screen.get_child(0)
+	scroll.scroll_vertical = int(main.missions_screen._achievement_box.position.y)
+	await _settle(10)
+	await _shot("90_achievements_ru")
+	scroll.scroll_vertical += 1100
+	await _settle(10)
+	await _shot("90_achievements2_ru")
+	scroll.scroll_vertical = int(main.missions_screen._goals_box.position.y)
+	await _settle(10)
+	await _shot("91_goals_ru")
+	main.show_screen("settings")
+	Settings.set_value("sfx_on", false)
+	main.settings_screen.refresh()
+	await _settle(20)
+	await _shot("92_sound_ru")
+	Settings.set_value("sfx_on", true)
+	main.show_screen("home")
+	main.open_dialog(ProfileEditSheet.new())
+	await _settle(30)
+	await _shot("93_edit_ru")
 
 
 func _home() -> void:

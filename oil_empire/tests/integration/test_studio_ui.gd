@@ -135,6 +135,97 @@ func test_stage_journey() -> void:
 	assert_eq(main.current, main.SCREEN_STATIONS, "and ends at the new place")
 
 
+func test_impatient_taps_do_not_break_the_journey() -> void:
+	await _start()
+	GameManager.state.cash = 1e6
+	GameManager.state.player["best_stage"] = 1
+	GameManager.state.add_stat("lifetime_revenue", 1e5)
+	GameManager.state.upgrade_levels["dispenser_speed"] = 6
+	GameManager.resources_changed.emit()
+	for i in 5:
+		main.game_screen.stage_button.pressed.emit()
+	await wait_frames(2)
+	assert_eq(GameManager.state.stage, 2, "one stage only")
+	var cuts := main.get_children().filter(func(c: Node) -> bool: return c is StageCutscene)
+	assert_le(cuts.size(), 1.0, "one journey only")
+	var cut := main.top_dialog() as StageCutscene
+	for i in 4:
+		cut.skip()
+	for i in 3:
+		cut.continue_button.pressed.emit()
+	await wait_frames(30)
+	assert_true(main.top_dialog() == null or not (main.top_dialog() is StageCutscene), "the way is free again")
+	assert_eq(main.current, main.SCREEN_STATIONS)
+
+
+func test_every_avatar_can_be_picked_and_kept() -> void:
+	await _start()
+	for id in Profile.AVATARS:
+		main.open_dialog(ProfileEditSheet.new())
+		await wait_frames(1)
+		var e := main.top_dialog() as ProfileEditSheet
+		e.editor.name_field.text = "Baron"
+		e.editor.avatar_buttons[id].pressed.emit()
+		e.save_button.pressed.emit()
+		await wait_frames(2)
+		var again := GameState.from_dict(SaveManager.load_game()["data"]["state"], GameManager.config)
+		assert_eq(str(again.profile["avatar"]), id)
+		while main.top_dialog():
+			main.top_dialog().free()
+
+
+func test_nickname_field_types_and_submits() -> void:
+	await _start()
+	main.open_dialog(ProfileEditSheet.new())
+	await wait_frames(2)
+	var f: NameField = (main.top_dialog() as ProfileEditSheet).editor.name_field
+	assert_true(f.editable and f.virtual_keyboard_enabled and f.virtual_keyboard_show_on_focus)
+	f.grab_focus()
+	f.clear()
+	for c in "Нефть7":
+		var k := InputEventKey.new()
+		k.unicode = c.unicode_at(0)
+		k.pressed = true
+		phone.push_input(k)
+	assert_eq(f.text, "Нефть7")
+	for code in [KEY_BACKSPACE, KEY_LEFT]:
+		var k := InputEventKey.new()
+		k.keycode = code
+		k.pressed = true
+		phone.push_input(k)
+	assert_eq(f.text, "Нефть")
+	assert_eq(f.caret_column, 4)
+	DisplayServer.clipboard_set("_9")
+	f.insert_text_at_caret("_9")
+	assert_eq(f.text, "Нефт_9ь")
+	var enter := InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.pressed = true
+	phone.push_input(enter)
+	await wait_frames(1)
+	assert_false(f.has_focus(), "Done closes the field")
+
+
+func test_card_changes_the_moment_it_becomes_ready() -> void:
+	await _start()
+	var st: GameState = GameManager.state
+	st.player["level"] = 9
+	st.claimed_missions.erase("a_first_empire")
+	st.sites = {"shop": {"level": 1, "workers": 1, "open": true}, "wash": {"level": 1, "workers": 1, "open": true}}
+	main.show_screen(main.SCREEN_MISSIONS)
+	await wait_frames(2)
+	var card: MissionCard
+	for c in main.missions_screen._achievement_box.get_children():
+		if c is MissionCard and c.mission_id == "a_first_empire":
+			card = c
+	assert_true(card.claim_button.disabled)
+	assert_eq(card.claim_button.text, UIKit.tr_key("ACH_BTN_LOCKED"))
+	st.player["level"] = 10
+	GameManager.resources_changed.emit()
+	assert_false(card.claim_button.disabled)
+	assert_eq(card.claim_button.text, UIKit.tr_key("MIS_CLAIM"))
+
+
 func test_gift_and_boost_buttons() -> void:
 	await _start()
 	main.game_screen.gift_button.pressed.emit()

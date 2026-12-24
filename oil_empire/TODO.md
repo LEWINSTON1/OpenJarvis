@@ -67,7 +67,7 @@
 ## Known limitations carried over
 - Offline earnings use the average customer (closed form), so they can differ from live play by a few percent. With an attendant, fuel left in the tank after an absence is approximate.
 - Rewarded "double offline earnings" is not offered yet: it needs the AdMob plugin (Phase 6). `OfflineProgress.apply` already accepts a multiplier.
-- Audio is not verified by ear: tests check buses, volumes and persistence; the browser plays sound only after the first tap.
+- Audio is not verified by ear: the level at the speakers is measured in Chromium, tests check buses, volumes and persistence; the browser plays sound only after the first tap.
 - Vibration was not tested on a device.
 - Simulation keeps running while the menu/settings are open (intended idle behaviour) but is paused when the app is closed.
 - Tabs: Home, Stations, Map, Industry, Company, Missions; closed ones show a lock; Settings is the gear on Home. Research is the "Science" page of Company; the Shop tab comes with monetization (Phase 6).
@@ -86,4 +86,4 @@
 - Trucks returning from a trip that started before the game was loaded drive back from the east.
 - Tested on desktop Linux (headless + Xvfb software rendering) only; not yet on a physical Android device.
 - Offline credit uses average prices over the absence (exact for linear parts, an approximation where a station runs out of fuel mid-way).
-- Sound: all sounds are synthesized by `tools/gen_audio.py`; not checked on phone speakers yet.
+- Sound: all sounds are synthesized by `tools/gen_audio.py` and `tools/gen_music.py`; not checked on phone speakers yet.
