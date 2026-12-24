@@ -28,9 +28,9 @@ Checked on 2026-12-24. "Test" means an automated test on the real screens or rul
 | 2.1: buying land: level, neighbour, money, paid once | pass | Test |
 | 2.1: tap a plot, preview, build the cafe; shop and wash on chosen plots; customers come | pass | Test on the real screen; screens |
 | 2.1: plots, lanes and routes do not overlap; one enterprise per plot; all 14 fit | pass | Test |
-| 2.1: placement saved; 1.3.0 and 2.0 saves keep money, level, enterprises and get their land | pass | Test |
+| 2.1: placement saved; 1.3.0 and 2.0 saves keep money, level, enterprises and get their land | pass | Test; a save written by the real 1.3.0 code; browser: 2.0 updated to 2.1 |
 | 2.1: garage, canopy and tanks change with upgrades | pass | Screens of three stages |
-| 2.1: pan, zoom, remembered camera | pass | Test; two-finger pinch **not checked** on a real screen |
+| 2.1: pan, zoom, remembered camera | pass | Test; browser with emulated one- and two-finger touches |
 | 2.1: cost of the picture | measured | 290 to 550 draw calls, 0.2 to 0.37 M triangles with shadows; half the triangles in the economical graphics setting; frame rate on a phone **not checked** |
 | 2.0: vehicles use the wash and other sites, hired people on site | pass | Screens; tests of the visit rate |
 | Time away | pass | Test: limits, clock changes, no double credit |
