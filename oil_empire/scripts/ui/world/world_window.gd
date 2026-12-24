@@ -264,6 +264,7 @@ func _process(delta: float) -> void:
 # --- Sideways pan by finger -------------------------------------------------
 
 func _input(event: InputEvent) -> void:
+	_forget_fingers(event)
 	if not is_visible_in_tree() or float(view()["pan"]) <= 0.0 or not _focus.is_empty():
 		return
 	if _zoom_input(event):
@@ -317,6 +318,18 @@ func _input(event: InputEvent) -> void:
 ## Share of the height, from the top, where a vertical swipe moves the map;
 ## below it a swipe up opens the drawer as on any screen.
 const FREE_PART := 0.72
+
+
+## Runs before every early return: a finger lifted while a drawer opened or
+## the screen changed must not count as still down, or the next touch would
+## pass for a pinch and be swallowed. (iPhones number every touch anew, so a
+## forgotten finger is never overwritten.)
+func _forget_fingers(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not event.pressed:
+		_fingers.erase(event.index)
+		_pinch = 0.0
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_fingers.clear()  # comes with the first finger only
 
 
 ## Two fingers, the wheel or a trackpad pinch change the size of the picture.

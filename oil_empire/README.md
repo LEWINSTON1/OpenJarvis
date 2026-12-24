@@ -8,7 +8,7 @@ Engine: **Godot 4.7.2-stable**, GDScript, GL Compatibility renderer. Languages: 
 |---|---|---|---|---|
 | ![](store/graphics/en/1_home.png) | ![](store/graphics/en/2_upgrades.png) | ![](store/graphics/en/6_profile.png) | ![](store/graphics/en/3_refinery.png) | ![](store/graphics/en/8_finance.png) |
 
-## Current status: v2.1.0
+## Current status: v2.1.1
 
 Release candidate; not on Google Play. State, open work and next step: `PROJECT_STATUS.md`. Checked items with results: `docs/RELEASE_CHECKLIST.md`. How to publish: `store/PUBLISHING.md`. New in 2.1 (the main map: a motorway, 16 plots of land and 14 enterprises to place on them) and 2.0: `CHANGELOG.md`.
 

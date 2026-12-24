@@ -375,3 +375,32 @@ func test_vehicles_keep_their_distance() -> void:
 		assert_true(a.node.position.x - b.node.position.x > 1.8, "no overlap at step %d" % i)
 	hub.remove_actor(a)
 	hub.remove_actor(b)
+
+
+## 2.1.1: touches as an iPhone sends them, each with a new number. A drawer
+## opened under the finger must not leave that finger "down".
+func test_tabs_open_again_after_touches_with_new_numbers() -> void:
+	var home := _home()
+	await wait_frames(3)
+	var number := 100
+	for round in 3:
+		for id in ["upgrades", "fuel", "lot"]:
+			number += 1
+			await _finger(home.dock_buttons[id].get_global_rect().get_center(), number)
+			assert_eq(home.tab, id, "touch %d opens %s" % [number, id])
+			await wait_seconds(0.35)
+			home.close_drawer()
+			await wait_seconds(0.35)
+	assert_true(home.world_view._fingers.is_empty())
+
+
+## The engine sends the mouse event made from a touch before the touch itself.
+func _finger(at: Vector2, number: int) -> void:
+	for down in [true, false]:
+		_press(at, down)
+		var e := InputEventScreenTouch.new()
+		e.index = number
+		e.position = at
+		e.pressed = down
+		phone.push_input(e)
+		await wait_frames(2)

@@ -1,4 +1,4 @@
-# Project status: Petroleum Empire 2.1.0 (2026-12-24)
+# Project status: Petroleum Empire 2.1.1 (2026-12-24)
 
 Release candidate. Built, **not published**. Branch `claude/modest-ritchie-jecg2l`; 1.1.0 is commit `e2bbed6`, 1.0.0 is `6161450`.
 

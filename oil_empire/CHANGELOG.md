@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [2.1.1] — 2026-12-24
+
+### Fixed
+- **Tabs on Home stopped opening after the first one** in browsers that number every touch anew (iPhone). The pinch zoom missed the finger lifted while a drawer opened and took every later touch for a second finger.
+
 ## [2.1.0] — 2026-12-24 — The land beside the motorway
 
 ### Added

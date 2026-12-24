@@ -1,6 +1,6 @@
-# Release checklist: 2.1.0
+# Release checklist: 2.1.1
 
-Checked on 2026-12-24. "Test" means an automated test on the real screens or rules (408 of 408 pass, 39 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
+Checked on 2026-12-24. "Test" means an automated test on the real screens or rules (409 of 409 pass, 39 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
 
 | Item | Result | How it was checked |
 |---|---|---|
