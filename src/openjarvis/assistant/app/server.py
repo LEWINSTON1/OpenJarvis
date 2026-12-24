@@ -43,6 +43,7 @@ EDITABLE: Dict[str, tuple] = {
     "assistant.telegram_include_bots": (bool, None, None),
     "assistant.comms_check_minutes": (int, 1, 120),
     "assistant.close_to_tray": (bool, None, None),
+    "assistant.system_alerts": (bool, None, None),
 }
 
 
@@ -60,6 +61,7 @@ class Services:
     show_window: Optional[Callable[[], None]] = None
     # Called with {key: value} after settings are saved, to apply them live.
     on_settings: Optional[Callable[[Dict[str, Any]], None]] = None
+    rates: Any = None  # monitor.Rates for the monitor page
     _cache: Dict[str, tuple] = field(default_factory=dict)
 
     def cached(self, key: str, seconds: float, fn: Callable[[], Any]) -> Any:
@@ -492,6 +494,29 @@ def create_app(services: Services, token: str, port: int = 0):
         if monitor is None:
             return {"available": False}
         return {"available": True, "today": monitor.today(), "week": monitor.week()}
+
+    @app.get("/api/monitor")
+    def system_monitor():
+        def measure():
+            from openjarvis.assistant import monitor
+
+            if services.rates is None:
+                services.rates = monitor.Rates()
+            snap = monitor.snapshot(sample=0.3)
+            return monitor.to_json(snap, services.rates.sample())
+
+        return services.cached("monitor", 1.5, measure)
+
+    @app.post("/api/speedtest")
+    def speedtest():
+        from openjarvis.assistant import monitor
+
+        mbit = monitor.speed_test()
+        router.db.log_action(
+            source="app", utterance="", action="speed_test", params={}, level="safe",
+            decision="allowed", success=mbit is not None, result=str(mbit),
+        )  # fmt: skip
+        return {"mbit": mbit}
 
     @app.get("/api/log")
     def action_log(limit: int = 100):

@@ -21,6 +21,7 @@ from openjarvis.assistant.comms_commands import CommsCommands
 from openjarvis.assistant.db import AssistantDB, utc_now
 from openjarvis.assistant.knowledge_commands import KnowledgeCommands
 from openjarvis.assistant.media import YANDEX_MUSIC_HINT, MediaSessions
+from openjarvis.assistant.monitor_commands import MonitorCommands
 from openjarvis.assistant.music_commands import MusicCommands
 from openjarvis.assistant.personal import DEFAULT_TZ, PersonalMemory
 from openjarvis.assistant.personal_commands import PersonalCommands
@@ -108,6 +109,7 @@ class CommandRouter(
     SystemCommands,
     BrainCommands,
     KnowledgeCommands,
+    MonitorCommands,
 ):
     def __init__(
         self,
@@ -155,6 +157,7 @@ class CommandRouter(
         self._sys_init()
         self._brain_init()
         self._know_init()
+        self._mon_init()
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,

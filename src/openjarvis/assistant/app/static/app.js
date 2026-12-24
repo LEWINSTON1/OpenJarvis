@@ -55,6 +55,7 @@ document.querySelectorAll(".nav > button").forEach((b) =>
 );
 function show(name) {
   page = name;
+  if (name !== "monitor") stopMonitor();
   document.querySelectorAll(".nav > button").forEach((b) => b.classList.toggle("active", b.dataset.page === name));
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + name));
   if (loaders[name]) loaders[name]();
@@ -588,3 +589,114 @@ $("settingsForm").addEventListener("submit", async (ev) => {
 poll();
 setInterval(() => { if (page !== "home" && loaders[page] && page !== "settings") loaders[page](); }, 60000);
 setInterval(() => { if (page === "music") loaders.music(); }, 4000);
+
+
+// -- system monitor (stage 9) ---------------------------------------------------
+const history = { cpu: [], ram: [], gpu: [], temp: [], net: [], disk: [] };
+let monTimer = null;
+
+function sizeText(b) {
+  if (b === null || b === undefined) return "—";
+  if (b >= 1 << 30) return (b / (1 << 30)).toFixed(1).replace(".0", "") + " ГБ";
+  return Math.round(b / (1 << 20)) + " МБ";
+}
+function rateText(bps) {
+  if (bps === null || bps === undefined) return "—";
+  const mbit = (bps * 8) / 1e6;
+  return mbit >= 10 ? Math.round(mbit) + " Мбит/с" : mbit.toFixed(1) + " Мбит/с";
+}
+function push(key, v) {
+  const h = history[key];
+  h.push(v === null || v === undefined ? null : v);
+  while (h.length > 60) h.shift();
+}
+function spark(id, data, max) {
+  const c = $(id), g = c.getContext("2d"), w = c.width, h = c.height;
+  g.clearRect(0, 0, w, h);
+  const vals = data.filter((v) => v !== null);
+  if (!vals.length) return;
+  const top = max || Math.max(1, ...vals) * 1.15;
+  g.beginPath();
+  data.forEach((v, i) => {
+    if (v === null) return;
+    const x = (i / 59) * w, y = h - (Math.min(v, top) / top) * (h - 4) - 2;
+    i === 0 || data[i - 1] === null ? g.moveTo(x, y) : g.lineTo(x, y);
+  });
+  g.strokeStyle = "#5fd7ff"; g.lineWidth = 1.6; g.stroke();
+  g.lineTo(w, h); g.lineTo(0, h); g.closePath();
+  g.fillStyle = "rgba(95,215,255,.10)"; g.fill();
+}
+function procRows(box, items, key) {
+  box.replaceChildren();
+  items.forEach((p) => {
+    const row = el("div", "row");
+    row.append(el("span", "what", p.name + (p.count > 3 ? ` ×${p.count}` : "")),
+      el("span", "when", key === "cpu" ? p.cpu + "%" : sizeText(p.memory)));
+    box.append(row);
+  });
+}
+function level(elm, v, warn, bad) {
+  elm.classList.toggle("warn", v !== null && v >= warn && v < bad);
+  elm.classList.toggle("bad", v !== null && v >= bad);
+}
+
+async function refreshMonitor() {
+  let d;
+  try { d = await api("/api/monitor"); } catch (e) { return; }
+  const g = (d.gpus || [])[0] || {};
+  const r = d.rates || {};
+  const net = r.net_down === null || r.net_down === undefined ? null : (r.net_down + (r.net_up || 0));
+  const disk = r.disk_read === null || r.disk_read === undefined ? null : (r.disk_read + (r.disk_write || 0));
+  push("cpu", d.cpu); push("ram", d.ram_percent); push("gpu", g.load ?? null);
+  push("temp", g.temp ?? null); push("net", net === null ? null : (net * 8) / 1e6);
+  push("disk", disk === null ? null : disk / (1 << 20));
+  $("gCpu").textContent = Math.round(d.cpu) + "%" + (d.cpu_temp ? ` · ${Math.round(d.cpu_temp)}°` : "");
+  $("gCpuSub").textContent = `${d.cores} потоков · ${d.process_count} процессов`;
+  $("gRam").textContent = d.ram_percent + "%";
+  $("gRamSub").textContent = `${sizeText(d.ram_used)} из ${sizeText(d.ram_total)}`;
+  $("gGpu").textContent = g.load !== undefined && g.load !== null ? g.load + "%" : "нет данных";
+  $("gGpuSub").textContent = g.name ? `${g.name}${g.vram_used ? ` · ${sizeText(g.vram_used)} из ${sizeText(g.vram_total)}` : ""}` : "";
+  $("gTemp").textContent = g.temp !== undefined && g.temp !== null ? g.temp + "°" : "нет данных";
+  $("gTempSub").textContent = g.power_w ? `${Math.round(g.power_w)} Вт` : "";
+  $("gNet").textContent = rateText(r.net_down);
+  $("gNetSub").textContent = "отдача " + rateText(r.net_up);
+  $("gDisk").textContent = disk === null ? "—" : sizeText(disk) + "/с";
+  $("gDiskSub").textContent = `чтение ${sizeText(r.disk_read)}/с · запись ${sizeText(r.disk_write)}/с`;
+  level($("gCpu"), d.cpu, 80, 95); level($("gRam"), d.ram_percent, 85, 93);
+  level($("gTemp"), g.temp ?? null, 80, 87);
+  spark("sCpu", history.cpu, 100); spark("sRam", history.ram, 100); spark("sGpu", history.gpu, 100);
+  spark("sTemp", history.temp, 100); spark("sNet", history.net); spark("sDisk", history.disk);
+  procRows($("topMem"), d.top_memory || [], "memory");
+  procRows($("topCpu"), d.top_cpu || [], "cpu");
+  const box = $("monDisks");
+  box.replaceChildren();
+  (d.disks || []).forEach((x) => {
+    const row = el("div", "row");
+    row.append(el("span", "what", `Диск ${x.mount.replace("\\", "")}`),
+      el("span", "when", `свободно ${sizeText(x.free)} из ${sizeText(x.total)}`));
+    level(row, x.percent, 85, 95);
+    box.append(row);
+  });
+  if (d.battery !== null && d.battery !== undefined) {
+    const row = el("div", "row");
+    row.append(el("span", "what", "Батарея"), el("span", "when", d.battery + "%" + (d.plugged ? " · зарядка" : "")));
+    box.append(row);
+  }
+  const days = Math.floor(d.uptime_hours / 24), hours = Math.round(d.uptime_hours % 24);
+  $("monUptime").textContent = "работает без перезагрузки " + (days ? `${days} дн ${hours} ч` : `${hours} ч`);
+}
+function stopMonitor() { if (monTimer) { clearInterval(monTimer); monTimer = null; } }
+loaders.monitor = () => {
+  stopMonitor();
+  refreshMonitor();
+  monTimer = setInterval(() => { if (!document.hidden) refreshMonitor(); }, 2000);
+};
+$("speedBtn").addEventListener("click", async () => {
+  const b = $("speedBtn");
+  b.disabled = true; $("speedOut").textContent = "Меряю, секунд десять…";
+  try {
+    const r = await api("/api/speedtest", { method: "POST" });
+    $("speedOut").textContent = r.mbit ? `Загрузка около ${Math.round(r.mbit)} Мбит/с` : "Сервер теста не ответил";
+  } catch (e) { $("speedOut").textContent = e.message; }
+  b.disabled = false;
+});

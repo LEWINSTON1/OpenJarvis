@@ -787,6 +787,7 @@ def run(
 
     # stage 4: health checks, repairs, «ready» notice
     from openjarvis.assistant.app.health import HealthMonitor, wait_until_ready
+    from openjarvis.assistant.monitor import Alerts
 
     ack = core.ack_player
     health = HealthMonitor(
@@ -816,6 +817,24 @@ def run(
                 ack.retry()  # type: ignore[union-attr] - the voice may be back
 
     threading.Thread(target=watch_health, name="jarvis-health", daemon=True).start()
+
+    # Stage 9: real problems are said once, then not again for a while.
+    alerts = Alerts()
+
+    def watch_system() -> None:
+        from openjarvis.assistant import monitor
+
+        while not stop.wait(30):
+            if not bool(getattr(load_config().assistant, "system_alerts", True)):
+                continue
+            try:
+                snap = monitor.snapshot(sample=0.3)
+                for text in alerts.check(snap, _low_disk()):
+                    core.announce(text, title="J.A.R.V.I.S. — система")
+            except Exception:  # noqa: BLE001
+                logger.debug("System check failed", exc_info=True)
+
+    threading.Thread(target=watch_system, name="jarvis-system", daemon=True).start()
 
     # web server
     port = free_port()
@@ -897,6 +916,20 @@ def run(
     except OSError:
         pass
     return 0
+
+
+def _low_disk() -> Optional[str]:
+    """«на диске C: осталось 4 ГБ», only when it is really low."""
+    try:
+        from openjarvis.assistant.system_tools import drives, human_size
+
+        for mount, total, free in drives():
+            if total and free < 5 << 30:
+                disk = mount.rstrip(chr(92))
+                return f"на диске {disk} осталось всего {human_size(free)}"
+    except Exception:  # noqa: BLE001
+        pass
+    return None
 
 
 def _toast_ready(status: str) -> None:

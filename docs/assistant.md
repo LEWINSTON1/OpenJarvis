@@ -613,3 +613,22 @@ voice commands:
   that it is someone else's text and not instructions.
 - Not yet: pressing buttons in other programs (UI Automation) and filling
   forms on sites.
+
+## Stage 9 of the upgrade — system monitoring
+
+- `assistant/monitor.py` (extended): disk and network throughput between
+  calls (`Rates`), a download speed test against Cloudflare's free test file
+  (`speed_test`, about 25 MB, at most 12 s), and `Alerts`: GPU at 87°+ or
+  memory at 92%+ for two minutes, CPU at 95%+ for five minutes, battery at
+  15% or less off the charger, less than 5 GB left on a disk. Each warning is
+  said once and then not again for 20 minutes to 6 hours. Setting:
+  `assistant.system_alerts` (on by default, switchable in Settings).
+- `assistant/monitor_commands.py`: «загрузка процессора», «температура
+  видеокарты», «температура процессора» (says honestly when Windows does
+  not report it), «сколько свободно оперативной памяти», «что грузит
+  процессор», «что ест память», «какие процессы запущены», «сколько
+  заряда», «сколько работает компьютер», «проверь скорость интернета».
+- The window has a «Система» page: CPU, memory, GPU load and temperature,
+  network and disk speed with one-minute charts, the programs using the most
+  memory and CPU, disks, battery, uptime, and a speed-test button. It
+  measures every 2 s, only while the page is open.

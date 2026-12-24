@@ -1638,6 +1638,8 @@ class AssistantConfig:
     # The app window's cross hides it and Jarvis keeps working in the tray
     # (background mode); False: the cross quits Jarvis.
     close_to_tray: bool = True
+    # Stage 9: warn about overheating, full memory, low battery and disk.
+    system_alerts: bool = True
 
 
 @dataclass(slots=True)

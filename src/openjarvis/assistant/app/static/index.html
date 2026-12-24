@@ -17,6 +17,7 @@
   <button data-page="music">♫ Музыка</button>
   <button data-page="mail">✉ Почта <span class="badge" id="mailBadge"></span></button>
   <button data-page="telegram">➤ Telegram <span class="badge" id="tgBadge"></span></button>
+  <button data-page="monitor">▤ Система</button>
   <button data-page="activity">◔ Активность</button>
   <button data-page="log">☰ Журнал</button>
   <button data-page="settings">⚙ Настройки</button>
@@ -138,6 +139,27 @@
     <h3>Последние дни</h3>
     <div id="actWeek" class="bars"></div>
     <p class="hint">Учитываются только названия программ и время. Экран, звук и нажатия клавиш не записываются.</p>
+  </section>
+
+  <!-- Система (stage 9) -->
+  <section id="page-monitor" class="page">
+    <h2>Система <span class="hint" id="monUptime"></span></h2>
+    <div class="gauges">
+      <div class="gauge"><small>Процессор</small><b id="gCpu">—</b><canvas id="sCpu" width="240" height="46"></canvas><span id="gCpuSub"></span></div>
+      <div class="gauge"><small>Память</small><b id="gRam">—</b><canvas id="sRam" width="240" height="46"></canvas><span id="gRamSub"></span></div>
+      <div class="gauge"><small>Видеокарта</small><b id="gGpu">—</b><canvas id="sGpu" width="240" height="46"></canvas><span id="gGpuSub"></span></div>
+      <div class="gauge"><small>Температура видеокарты</small><b id="gTemp">—</b><canvas id="sTemp" width="240" height="46"></canvas><span id="gTempSub"></span></div>
+      <div class="gauge"><small>Сеть</small><b id="gNet">—</b><canvas id="sNet" width="240" height="46"></canvas><span id="gNetSub"></span></div>
+      <div class="gauge"><small>Диск</small><b id="gDisk">—</b><canvas id="sDisk" width="240" height="46"></canvas><span id="gDiskSub"></span></div>
+    </div>
+    <div class="cols">
+      <div class="card"><h4>Больше всего памяти</h4><div id="topMem"></div></div>
+      <div class="card"><h4>Больше всего процессора</h4><div id="topCpu"></div></div>
+      <div class="card"><h4>Диски и питание</h4><div id="monDisks"></div>
+        <p><button class="small" id="speedBtn">Проверить скорость интернета</button> <span id="speedOut" class="hint"></span></p>
+      </div>
+    </div>
+    <p class="hint">Все цифры — реальные замеры Windows и драйвера NVIDIA, раз в 2 секунды, только пока открыта эта страница. Температуру процессора Windows на ноутбуках обычно не сообщает — тогда она не показывается.</p>
   </section>
 
   <!-- Журнал -->
