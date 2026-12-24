@@ -195,3 +195,19 @@ Longest gap between two purchases: 17–20 minutes. The balance never went negat
 * Stage rewards (first time only): 40 XP + 1 gold barrel (stage 2), 80 + 1, 120 + 2, 180 + 2, 300 + 3 (stage 6).
 * Boosts (1 gold barrel each, only while the game is open): sales +50 % 10 min, customers +40 % 10 min, oil +60 % 15 min; at most one hour ahead.
 * Daily gift: cash is 0.5–1.0 of the next level's cash reward.
+
+### 2.0.0
+Bot, 7 h of active play. It ignores strategies, station managers, daily offers and the season, so a player who uses them is faster.
+
+| | 1.3.0 | 2.0.0 |
+|---|---|---|
+| Stage 2 | 0:12 | 0:13 |
+| Stage 3 | 1:22 | 0:55 |
+| Stage 4 | 3:34 | 3:09 |
+| Stage 5 | 4:20 | 4:11 |
+| Stage 6 | 5:58 | 6:01 |
+| Profit/min at 1:00 | $468 | $858 |
+| Profit/min at 3:30 | $9.5K | $7.7K |
+| Profit/min at 7:00 | $75K | $88K |
+
+The slow stretch before stage 3 is half an hour shorter; the end of the seven hours is unchanged. The longest wait between purchases is still about 20 minutes (at 2:48).

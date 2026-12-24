@@ -1321,7 +1321,9 @@ STRATEGY_WAIT,Can be changed in {time},Сменить можно через {tim
 REASON_STRATEGY_WAIT,The strategy was changed recently.,Стратегию недавно меняли.
 INVEST_TITLE,Where to invest,Куда вложить
 INVEST_HINT,"Everything on sale, compared by how soon it pays back.","Всё, что можно купить, по скорости окупаемости."
-INVEST_ROW,+{gain}/min · pays back in {time},+{gain}/мин · окупится за {time}
+INVEST_ROW,"+{gain}/min
+pays back in {time}","+{gain}/мин
+окупится за {time}"
 INVEST_BEST,Best choice,Лучший выбор
 INVEST_EMPTY,Nothing to buy right now. A new level or stage opens more.,Сейчас вкладывать не во что. Новый уровень или этап откроет больше.
 INVEST_NEW,new,новое
@@ -1530,3 +1532,4 @@ EVENT_REFINERY_RUSH_DESC,The engineers can push the plant for a while - for over
 EVENT_REFINERY_RUSH_FULL,Full power,На полную мощность
 EVENT_REFINERY_RUSH_STEADY,Keep the pace,Работать как обычно
 NOTIFY_TEXT,{text},{text}
+TIP_INVEST,"Best use of our money now: {name}. Pays back in {m} min.","Выгоднее всего сейчас: {name}. Окупится за {m} мин."

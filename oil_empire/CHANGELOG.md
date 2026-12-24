@@ -2,6 +2,30 @@
 
 All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versions: SemVer.
 
+## [2.0.0] — 2026-12-24 — The living oil empire
+
+### Added
+- **The company as a corporation:** levels, credit rating (C to AAA), place among the rivals, assets, employees, net profit, growth chart and ranking. Four strategies change how the whole company works.
+- **"Where to invest":** every purchase on sale compared by how fast it pays back, taken from the same formulas as the simulation. The map has modes for profit, rivals and investments.
+- **Events with options:** 22 events at the station, in the business and on the oil market, each with choices whose price and effect are shown first. Events also happen while the game is closed, with their safest answer.
+- **Station managers:** hire one per station; they bring customers and, if allowed, upgrade the station with at most a quarter of the cash.
+- **Technology tree:** 26 projects in five branches: fuel, logistics, production, management, brand.
+- **Reasons to come back:** days in a row, three offers a day for game money, seasonal tasks with a chest.
+- **Production chain:** profit of every link and where the chain loses money.
+- Two cities (a motorway junction and a transport hub), the roles operator and mechanic, an emblem built from shape, symbol and two colours.
+- **Living world:** vehicles turn in from the road, use the wash (through the tunnel), shop, workshop, chargers, lorry park and hotel, and drive on; how many depends on the customers really served. Mechanic, operator, manager and station managers walk on the site once hired. Road traffic follows demand. A tour bus and a festival are seen when you accept them.
+- Sounds of their own for the wash, workshop, lorries, cafe, pumpjacks, refinery, events and corporation levels.
+- Mark names the largest loss in the chain and the best purchase you can afford.
+
+### Changed
+- Stage 3 asks for $30,000 of sales (was $45,000), stage 4 for 3 wells (was 4), the highway station costs $7,000 (was $10,000).
+- "New enterprise" slides in above the bottom bar and no longer covers tabs.
+- Saves move to format 6; older saves are converted and keep everything.
+
+### Fixed
+- Savings on salaries, building and supplies were shown as an increase.
+- Staff loaded from a save could lose the pay-rise value.
+
 ## [1.3.0] — 2026-12-24 — Sound, keyboard, honest achievements
 
 ### Fixed

@@ -279,15 +279,12 @@ func _draw_markers() -> void:
 
 const GAUGE_R := 27.0
 var _gauge_shown := {}
-var _fuel_icon: Texture2D
 
 
 ## A round bubble over each car being filled: a green ring that closes as
 ## the fuel goes in. Shown values ease toward the game's, so the ring runs
 ## smoothly between simulation steps.
 func _draw_gauges(hub: WorldHub, scale_k: float) -> void:
-	if _fuel_icon == null:
-		_fuel_icon = UIFx.icon("fuel")
 	var seen := {}
 	var r := GAUGE_R * clampf(scale_k * 1.4, 0.8, 1.3)
 	for g in hub.gauges:
@@ -306,13 +303,13 @@ func _draw_gauges(hub: WorldHub, scale_k: float) -> void:
 		var shown: float = _gauge_shown.get(id, 0.0)
 		shown = target if target < shown - 0.3 else lerpf(shown, target, 0.35)
 		_gauge_shown[id] = shown
-		_draw_bubble(p, r, shown)
+		_draw_bubble(p, r, shown, UIFx.icon(g["icon"]))
 	for id in _gauge_shown.keys():
 		if not seen.has(id):
 			_gauge_shown.erase(id)
 
 
-func _draw_bubble(p: Vector2, r: float, progress: float) -> void:
+func _draw_bubble(p: Vector2, r: float, progress: float, icon: Texture2D) -> void:
 	var o := overlay
 	# Tail pointing at the car, soft shadow, white disc.
 	o.draw_colored_polygon(PackedVector2Array([p + Vector2(-7, r - 4), p + Vector2(7, r - 4), p + Vector2(0, r + 10)]), Color.WHITE)
@@ -325,7 +322,7 @@ func _draw_bubble(p: Vector2, r: float, progress: float) -> void:
 		var c := Color("#2BC36B") if not done else Color("#1FAF5A")
 		o.draw_arc(p, ring_r, -PI * 0.5, -PI * 0.5 + TAU * progress, maxi(8, int(48 * progress)), c, 7.0, true)
 	var icon_size := Vector2.ONE * (r * 0.95)
-	o.draw_texture_rect(_fuel_icon, Rect2(p - icon_size * 0.5, icon_size), false)
+	o.draw_texture_rect(icon, Rect2(p - icon_size * 0.5, icon_size), false)
 
 
 # --- Weather --------------------------------------------------------------------

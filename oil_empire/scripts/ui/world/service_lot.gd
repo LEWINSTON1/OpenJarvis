@@ -14,6 +14,8 @@ const PLACES := {
 const CHECK_S := 2.0
 ## Parking places per site, and the x of the lane that leads there from the road.
 const SPOTS := 3
+## Sites where the work on the car itself is worth watching.
+const GAUGED: Array[String] = ["wash", "ev", "service"]
 const GATES := {"shop": -18.3, "wash": 2.3, "service": 2.3, "ev": 12.4, "truckpark": -18.3, "hotel": 2.3}
 ## Role -> [where they walk, looks, shirt, cap].
 const STAFF_AT := {
@@ -33,6 +35,7 @@ var _staff := {}
 var _brushes: Array[Node3D] = []
 var _timer := 0.0
 var _foam := 0.0
+var _cups := 3.0
 
 
 func _init(world: WorldHub) -> void:
@@ -190,7 +193,8 @@ func _run_visits(dt: float) -> void:
 				c["here"] = true
 				_arrived(id)
 			c["wait"] -= dt
-			hub.gauge(car.node, 1.0 - float(c["wait"]) / float(c["total"]))
+			if id in GAUGED:
+				hub.gauge(car.node, 1.0 - float(c["wait"]) / float(c["total"]), 3.4, id)
 			if c["wait"] <= 0.0:
 				hub.coin(car.node.position + Vector3(0, 2.4, 0))
 				car.go(_way_out(id, car.node.position), true)
@@ -275,6 +279,11 @@ func tick(dt: float) -> void:
 			if Sites.level(GameManager.state, id) > 0:
 				_served[id] = float(Sites.flow(GameManager.state, GameManager.config, id)["served"])
 	_run_visits(dt)
+	_cups -= dt
+	if _cups <= 0.0:
+		_cups = randf_range(6.0, 11.0)
+		if hub.active_view == "cafe" and not _guests.is_empty():
+			AudioManager.play_sfx("cups")
 	var washing: bool = _visits["wash"]["cars"].any(func(c: Dictionary) -> bool: return c["here"] and not (c["v"] as Actors.Vehicle).leaving)
 	for b in _brushes:
 		if is_instance_valid(b) and washing:

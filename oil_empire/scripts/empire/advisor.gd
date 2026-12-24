@@ -48,6 +48,13 @@ static func tip(state: GameState, cfg: GameConfig) -> Dictionary:
 	for id in state.cities:
 		if Cities.free_plots(state, id) > 0:
 			return _t("TIP_PLOT", "map", {"city": Cities.get_def(cfg, id)["name_key"]})
+	for n in Business.bottlenecks(state, cfg):
+		if float(n["lost"]) > maxf(20.0, Business.total_profit(state, cfg) * 0.08):
+			return _t(n["key"], "stations" if n["id"] == "sales" else "industry", n["params"])
+	if not cfg.empire.is_empty() and Player.level(state) >= 4:
+		for r in Investments.options(state, cfg):
+			if r["affordable"]:
+				return _t("TIP_INVEST", "invest", {"name": r["name_key"], "m": ceili(r["minutes"])})
 	for u in cfg.upgrades:
 		if Upgrades.check(state, cfg, u["id"]) == Upgrades.R_OK:
 			return _t("TIP_UPGRADE", "", {"name": u["name_key"]})

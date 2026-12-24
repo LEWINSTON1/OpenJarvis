@@ -1,6 +1,6 @@
-# Release checklist: 1.3.0
+# Release checklist: 2.0.0
 
-Checked on 2026-12-24. "Test" means an automated test on the real screens or rules (370 of 370 pass, 36 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
+Checked on 2026-12-24. "Test" means an automated test on the real screens or rules (393 of 393 pass, 38 files). "Browser" means the web build in Chromium emulating a Pixel 7. "Screens" means rendered pictures looked at by eye.
 
 | Item | Result | How it was checked |
 |---|---|---|
@@ -17,12 +17,14 @@ Checked on 2026-12-24. "Test" means an automated test on the real screens or rul
 | Buttons | pass, not exhaustive | Tests press the buttons of the main flows, not every button in every state |
 | Upgrade cards and statuses | pass | Test |
 | Levels and XP | pass | Test: every level pays once |
-| Economy | pass | Test: shown profit equals earned profit; bot: 8.5 h, stage 3 at 1:22, stage 6 at 6:16, longest wait between purchases 23 min |
+| Economy | pass | Test: shown profit equals earned profit; bot: 7 h, stage 3 at 0:55, stage 6 at 6:01, longest wait between purchases 20 min |
 | Unlocks and announcements | pass | Test |
 | Rewards, daily gift, boosts | pass | Test: paid once |
 | Story and stage journeys | pass | Test; screens |
 | Cafe, service area, stations, industry, logistics, cities | pass | Test |
 | Late game: foreign countries, big rivals | partly | Rules tested; no full playthrough |
+| 2.0: corporation, strategies, investments, events, station managers, offers, streak, season, technology tree | pass | Test on the shipped data; screens in Russian |
+| 2.0: vehicles use the wash and other sites, hired people on site | pass | Screens; tests of the visit rate |
 | Time away | pass | Test: limits, clock changes, no double credit |
 | Saves: backup, damage, migration from old versions | pass | Test |
 | New design on every main screen and window | pass | Screens in Russian, store pictures in English; browser |

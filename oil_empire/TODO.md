@@ -57,6 +57,9 @@
 
 ## Version 1.2.0 ✅ (2026-12-23): see `CHANGELOG.md`
 
+## Version 1.3.0 ✅, 2.0.0 ✅ (2026-12-24): see `CHANGELOG.md`
+Open after 2.0: the wait of about 20 minutes near 2:50; 3D scenes for city enterprises; events of the time away use the safest answer.
+
 ## Known limitations (1.0.0)
 - City enterprises, rivals and purchased companies are shown on the map and in lists, not as 3D scenes.
 - "Production objects" bought with a company become objects in cities (rig, refinery, depot); they work on their own and do not feed the Industry tab's tanks.

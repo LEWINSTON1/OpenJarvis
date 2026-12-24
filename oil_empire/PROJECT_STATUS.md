@@ -1,6 +1,19 @@
-# Project status: Petroleum Empire 1.3.0 (2026-12-24)
+# Project status: Petroleum Empire 2.0.0 (2026-12-24)
 
 Release candidate. Built, **not published**. Branch `claude/modest-ritchie-jecg2l`; 1.1.0 is commit `e2bbed6`, 1.0.0 is `6161450`.
+
+## Done in 2.0.0
+Corporation, strategies, investments, events with options, station managers, technology tree, offers, streak, season, chain profit, living service area, sounds (`CHANGELOG.md`).
+
+| Area | Files |
+|---|---|
+| Rules | `scripts/empire/corporation.gd`, `offers.gd`, `station_managers.gd`, `investments.gd`, `events.gd`, `advisor.gd`, `business.gd`, `scripts/progression/season.gd` |
+| Data | `data/empire/` (corporation, offers, events, cities), `data/progression`, `data/research` |
+| Screens | `scripts/ui/empire/invest_sheet.gd`, `strategy_sheet.gd`, `growth_sheet.gd`, `tech_tree.gd`, `event_dialog.gd`, `enterprises_page.gd`, `world_map.gd`, `chain_card.gd` |
+| World, sound | `scripts/ui/world/service_lot.gd`, `stations_area.gd`, `industry_area.gd`, `world_hub.gd`; `tools/gen_audio.py` (`sfx_20`) |
+| Tests | `tests/unit/test_empire_v2.gd`, `test_v2_world.gd` |
+
+Decisions: strategies can be changed every 10 minutes; seasons give tasks only, no bonus to income; the manager's purchases are capped at 25 % of the cash. Save format 6. Restore point: local tag `v1.3.0-backup` (commit before part 1).
 
 ## Done in 1.3.0
 Causes and fixes of three reported faults: silence, no keyboard, achievements that looked ready (`CHANGELOG.md`). Files: `default_bus_layout.tres`, `scripts/systems/audio_manager.gd`, `settings.gd`, `scripts/ui/components/name_field.gd`, `mission_card.gd`, `scripts/progression/missions.gd`, `data/missions/achievements.json`, `tools/gen_music.py`, `tools/web/pe_page.js`, `tools/build_web.sh`, `tests/unit/test_achievements.gd`, `test_audio.gd`.
@@ -30,7 +43,7 @@ Architecture: `ARCHITECTURE.md`. Balance: `ECONOMY_BALANCE.md`.
 ## Open
 1. Owner: real-phone test (speed, sound, touch), upload key, Play Console (`store/PUBLISHING.md`).
 2. Real ads and purchases: need the owner's AdMob and Play Console accounts; foundation ready, not shown in the game.
-3. Late game (foreign countries, big rivals) is covered by tests, not by a full playthrough; the bot has played 8.5 h.
+3. Late game (foreign countries, big rivals) is covered by tests, not by a full playthrough; the bot has played 8.5 h of 1.1 and 7 h of 2.0.
 4. City enterprises have no 3D scenes of their own.
 5. iPhone: nothing Android-only in the game code; no iOS preset or build (needs a Mac and an Apple account).
 

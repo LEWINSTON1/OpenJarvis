@@ -205,10 +205,10 @@ func coin(at: Vector3) -> void:
 	add_actor(Actors.Coin.new(world_root, at))
 
 
-## Shows a refuelling bubble over `node` this frame; `progress` 0..1.
-func gauge(node: Node3D, progress: float, height: float = 3.4) -> void:
+## Shows a service bubble over `node` this frame; `progress` 0..1.
+func gauge(node: Node3D, progress: float, height: float = 3.4, icon: String = "fuel") -> void:
 	if is_instance_valid(node):
-		gauges.append({"node": node, "progress": clampf(progress, 0.0, 1.0), "height": height})
+		gauges.append({"node": node, "progress": clampf(progress, 0.0, 1.0), "height": height, "icon": icon})
 
 
 func float_text(at: Vector3, text: String, color: Color) -> void:

@@ -1,6 +1,6 @@
 class_name UnlockBanner
 extends Control
-## "New enterprise!": slides in from above with rays and confetti, says what
+## "New enterprise!": slides in from below with rays and confetti, says what
 ## it is for and offers to go there. It does not stop the game and leaves by
 ## itself.
 
@@ -15,7 +15,7 @@ var go_button: Button
 var _time := 0.0
 var _left := STAY_S
 var _panel: PanelContainer
-var _shift := 0.0
+var _slide := 0.0
 var _holder: VBoxContainer
 
 
@@ -27,7 +27,7 @@ func _init(icon: String, title: String, text: String, target: String) -> void:
 	_panel.add_theme_stylebox_override("panel", UISkin.box(Color("#3B6BC4"), Color("#172E5E"), {"radius": 28, "lip": 8, "rim": UITheme.GOLD, "rim_w": 5.0, "margin": 18, "shadow": 1.0, "lip_color": Color("#A86A00")}))
 	# In a box, so the wrapped text cannot leave the card too tall.
 	_holder = VBoxContainer.new()
-	_holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)  # placed just above the bottom bar in _process
 	_holder.offset_left = 18
 	_holder.offset_right = -18
 	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -54,8 +54,7 @@ func _ready() -> void:
 		current.queue_free()
 	current = self
 	AudioManager.play_sfx("unlock")
-	_holder.position.y = -340.0
-	create_tween().tween_property(_holder, "position:y", 232.0 + UINav.safe_top(), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(self, "_slide", 1.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _process(delta: float) -> void:
@@ -65,9 +64,8 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_holder.position.x = 18.0
-	if main != null:
-		_shift = lerpf(_shift, main.toast.size.y + 8.0 if main.toast.visible else 0.0, minf(1.0, delta * 10.0))
-	offset_top = _shift
+	var floor_y: float = main.nav_bar.global_position.y if main != null and main.nav_bar.visible else size.y
+	_holder.position.y = lerpf(size.y + 20.0, floor_y - _holder.size.y - 26.0, _slide)
 	_time += delta
 	_left -= delta
 	queue_redraw()
@@ -81,7 +79,7 @@ func _draw() -> void:
 	for i in 28:
 		var a := TAU * i / 28.0
 		var d := 90.0 + 420.0 * (1.0 - pow(1.0 - minf(1.0, _time / 1.2), 3.0)) * (0.6 + 0.4 * ((i * 37) % 10) / 10.0)
-		var p := Vector2(size.x * 0.5, 380) + Vector2.from_angle(a) * d + Vector2(0, 260.0 * _time * _time)
+		var p := Vector2(size.x * 0.5, _holder.position.y + 60.0) + Vector2.from_angle(a) * d + Vector2(0, 260.0 * _time * _time)
 		var c: Color = Toon.CAR[i % Toon.CAR.size()]
 		c.a = clampf(1.8 - _time, 0.0, 1.0)
 		draw_rect(Rect2(p, Vector2(12, 16)), c)

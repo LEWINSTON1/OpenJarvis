@@ -534,6 +534,9 @@ func go_to(target: String) -> void:
 			show_screen(SCREEN_HOME)
 			game_screen.show_node(game_screen.service_box)
 		return
+	if id == "invest":
+		open_dialog(InvestSheet.new())
+		return
 	if id == "site":
 		show_screen(SCREEN_HOME)
 		game_screen.show_node(game_screen.service_box)

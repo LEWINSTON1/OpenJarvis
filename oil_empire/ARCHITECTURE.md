@@ -123,6 +123,12 @@ Presentation only: it reads `GameManager.state` and listens to its signals, neve
 | `Actors` | Moving things: `Vehicle` (path following), `Walker` (people/animals), `Flyer` (birds), `Drifter` (clouds), `Pop`, `Burst`, `Coin`, `Puff`. |
 | `Kit`, `Toon` | Models from primitive meshes and the cartoon palette/materials. `Kit.baked(key, builder)` merges a model into one vertex-coloured mesh shared by key; static decoration is merged into 30 m chunks. |
 
+`ServiceLot` plans visits from `Sites.flow` (`visit_interval`), so the traffic at a site is a sample of its real customers; `STAFF_AT` places hired roles. Sounds of a place play only while its view is active.
+
+## Decisions (2.0)
+
+`Corporation`, `Offers`, `Season`, `StationManagers`, `Investments` are static rule classes over `(state, cfg)`. A strategy, an offer or a technology changes the game only through `Bonuses.collect`. `Investments.options` recomputes profit with the purchase made, so its figures cannot drift from the simulation; each row carries the `GameManager` action that buys it.
+
 Input: `TouchScroll` (vertical) and `WorldWindow` (horizontal) both watch input before the GUI; each yields when the swipe goes the other way.
 
 ## Simulation
