@@ -93,23 +93,39 @@ class NativeWindow:
         self.visible = True
 
     # -- callable from any thread --------------------------------------------------
+    #
+    # Not through pywebview: its show()/hide() from another thread wait for
+    # the window thread while holding Python's lock, and the window thread
+    # needs that lock for our «shown»/«closing» handlers — the whole app
+    # froze («Показать окно» from the tray or a second start). Plain Win32
+    # calls release the lock and do not wait.
+
+    def _hwnd(self) -> Optional[int]:
+        if getattr(self, "_handle", None):
+            return self._handle
+        self._handle = find_own_window(TITLE)
+        return self._handle
 
     def show(self) -> None:
         if self.window is None:
             return
         self._ready.wait(10)
-        try:
+        hwnd = self._hwnd()
+        if hwnd and _win32_show(hwnd):
+            self.visible = True
+            return
+        try:  # not on Windows, or the handle was not found
             self.window.show()
-            self.window.restore()
-            # Bring it in front of the game or browser that has focus.
-            self.window.on_top = True
-            self.window.on_top = False
             self.visible = True
         except Exception:  # noqa: BLE001
             logger.debug("Showing the window failed", exc_info=True)
 
     def hide(self) -> None:
         if self.window is None:
+            return
+        hwnd = self._hwnd()
+        if hwnd and _win32_hide(hwnd):
+            self.visible = False
             return
         try:
             self.window.hide()
@@ -134,3 +150,68 @@ class NativeWindow:
 
 
 __all__ = ["NativeWindow", "available", "TITLE"]
+
+
+# -- Win32 --------------------------------------------------------------------
+
+SW_HIDE, SW_SHOW, SW_RESTORE = 0, 5, 9
+_TOPMOST, _NOTOPMOST = -1, -2
+_FLAGS = 0x0001 | 0x0002 | 0x0010 | 0x4000  # no size/move/activate, async
+
+
+def find_own_window(title: str) -> Optional[int]:
+    """This process's top-level window with *title*, visible or hidden."""
+    import os
+    import sys
+
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    found: list = []
+    pid = os.getpid()
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def callback(hwnd, _lparam):  # noqa: ANN001
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid:
+            buf = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(hwnd, buf, 256)
+            if buf.value == title:
+                found.append(hwnd)
+                return False
+        return True
+
+    user32.EnumWindows(callback, 0)
+    return int(found[0]) if found else None
+
+
+def _win32_show(hwnd: int) -> bool:
+    try:
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        mode = SW_RESTORE if user32.IsIconic(hwnd) else SW_SHOW
+        user32.ShowWindowAsync(hwnd, mode)
+        # In front of a game or a browser, without waiting for anyone.
+        user32.SetWindowPos(hwnd, _TOPMOST, 0, 0, 0, 0, _FLAGS)
+        user32.SetWindowPos(hwnd, _NOTOPMOST, 0, 0, 0, 0, _FLAGS)
+        user32.SetForegroundWindow(hwnd)
+        return True
+    except Exception:  # noqa: BLE001
+        logger.debug("Win32 show failed", exc_info=True)
+        return False
+
+
+def _win32_hide(hwnd: int) -> bool:
+    try:
+        import ctypes
+
+        ctypes.windll.user32.ShowWindowAsync(hwnd, SW_HIDE)
+        return True
+    except Exception:  # noqa: BLE001
+        logger.debug("Win32 hide failed", exc_info=True)
+        return False

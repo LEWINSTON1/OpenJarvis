@@ -217,7 +217,10 @@ def create_app(services: Services, token: str, port: int = 0):
     def show_window():
         if services.show_window is None:
             return {"ok": False}
-        services.show_window()
+        # never hold a web request while the window thread is busy
+        threading.Thread(
+            target=services.show_window, name="jarvis-show", daemon=True
+        ).start()
         return {"ok": True}
 
     @app.post("/api/quit")

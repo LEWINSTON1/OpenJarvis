@@ -69,9 +69,25 @@ def test_quit_from_the_tray_closes_for_real(tmp_path: Path) -> None:
 def test_show_brings_the_window_back(tmp_path: Path) -> None:
     win, _ = make(tmp_path)
     win.show()
-    assert win.window.calls == ["show", "restore"] and win.visible
+    # off Windows there is no handle: pywebview's own show is the fallback
+    assert win.window.calls == ["show"] and win.visible
     win.toggle()
     assert win.window.calls[-1] == "hide"
+
+
+def test_show_and_hide_by_handle_do_not_touch_pywebview(tmp_path: Path, monkeypatch):
+    """pywebview's show() from another thread froze the whole app."""
+    from openjarvis.assistant.app import window as w
+
+    calls = []
+    monkeypatch.setattr(w, "find_own_window", lambda title: 4242)
+    monkeypatch.setattr(w, "_win32_show", lambda h: calls.append(("show", h)) or True)
+    monkeypatch.setattr(w, "_win32_hide", lambda h: calls.append(("hide", h)) or True)
+    win, _ = make(tmp_path)
+    win.show()
+    win.hide()
+    assert calls == [("show", 4242), ("hide", 4242)]
+    assert win.window.calls == [] and not win.visible
 
 
 def test_show_endpoint(tmp_path: Path) -> None:
@@ -92,7 +108,11 @@ def test_show_endpoint(tmp_path: Path) -> None:
     )
     assert client.post("/api/show").json() == {"ok": False}
     services.show_window = lambda: shown.append(1)
-    assert client.post("/api/show").json() == {"ok": True} and shown == [1]
+    assert client.post("/api/show").json() == {"ok": True}
+    import time
+
+    time.sleep(0.2)  # shown from its own thread, not inside the request
+    assert shown == [1]
     assert (
         client.post("/api/show", headers={"X-Jarvis-Token": "bad"}).status_code == 401
     )
