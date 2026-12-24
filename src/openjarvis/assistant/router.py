@@ -176,6 +176,7 @@ class CommandRouter(
 
     def handle(self, text: str) -> Optional[str]:
         self.last_unresolved = False
+        self.last_success: Optional[bool] = None  # for the window: done / error
         intent = it.parse(text)
         if intent is None:
             return None
@@ -186,8 +187,13 @@ class CommandRouter(
             result = handler(text, **intent.args)
         except Exception as exc:
             logger.exception("Command %s failed", intent.name)
+            self.last_success = False
             return f"Не получилось выполнить команду: {exc}"
-        return result.message if isinstance(result, ActionResult) else result
+        if isinstance(result, ActionResult):
+            self.last_success = bool(result.success)
+            return result.message
+        self.last_success = True
+        return result
 
     def _run(self, text: str, action: str, level: Level, params: dict, fn, **kw):
         return self.executor.run(

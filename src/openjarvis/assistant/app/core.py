@@ -143,6 +143,8 @@ class JarvisCore:
         self.extra_state: Dict[str, Callable[[], Any]] = {}
         # A multi-step task in progress: {"title", "steps", "current"}.
         self.task: Optional[Dict[str, Any]] = None
+        # How the last command ended, shown for a few seconds: done | error.
+        self._outcome: Optional[tuple] = None
 
         self._tasks: "queue.Queue[tuple]" = queue.Queue()
         self._log: Deque[LogEntry] = deque(maxlen=300)
@@ -191,6 +193,7 @@ class JarvisCore:
         data: Dict[str, Any] = {
             "status": self.status,
             "task": self.task,
+            "outcome": self.outcome(),
             "ears": self.ears_state(),
             "voice": self.voice_enabled,
             "listening": self.listening_enabled,
@@ -401,6 +404,11 @@ class JarvisCore:
         self.task = {"title": title, "steps": steps, "current": current, "done": False}
         self.status = "executing"
 
+    def outcome(self, seconds: float = 4.0) -> Optional[str]:
+        if self._outcome and self._clock() - self._outcome[1] <= seconds:
+            return self._outcome[0]
+        return None
+
     def recent_context(self, turns: int = 2) -> str:
         """The last exchanges, for the command interpreter."""
         lines = []
@@ -421,24 +429,32 @@ class JarvisCore:
         self.status = "thinking"
         self.task = None
         reply: Optional[str] = None
+        failed = False
         try:
             from openjarvis.assistant.pipeline import handle_utterance
 
             reply = handle_utterance(self.router, text, self.interpreter)
+            failed = getattr(self.router, "last_success", None) is False
         except Exception as exc:  # noqa: BLE001
             logger.exception("Command failed")
             reply = f"Не получилось выполнить команду: {exc}"
+            failed = True
         if reply is None:
             reply = self._ask_model(text)
+            failed = self._model_failed
         else:
             self._remember(text, reply)
+        self._outcome = ("error" if failed else "done", self._clock())
         if reply:
             self.say(reply)
         if source == "voice" and self._conversation and self.conversation_seconds > 0:
             # Active conversation: the next command needs no «Джарвис».
             self._follow_up_until = self._clock() + self.conversation_seconds
 
+    _model_failed = False
+
     def _ask_model(self, text: str) -> str:
+        self._model_failed = True
         if self._generate is None:
             return "Модель сейчас недоступна, сэр. Команды компьютера работают."
         from openjarvis.core.types import Message, Role
@@ -453,6 +469,7 @@ class JarvisCore:
         except Exception as exc:  # noqa: BLE001
             logger.warning("Model failed: %s", exc)
             return "Не могу связаться с моделью, сэр. Проверьте, запущена ли Ollama."
+        self._model_failed = False
         self._remember(text, reply)
         return reply
 

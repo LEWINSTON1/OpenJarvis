@@ -44,6 +44,7 @@ EDITABLE: Dict[str, tuple] = {
     "assistant.comms_check_minutes": (int, 1, 120),
     "assistant.close_to_tray": (bool, None, None),
     "assistant.system_alerts": (bool, None, None),
+    "speech.voice_speed": (float, 0.5, 2.0),
 }
 
 
@@ -62,6 +63,7 @@ class Services:
     # Called with {key: value} after settings are saved, to apply them live.
     on_settings: Optional[Callable[[Dict[str, Any]], None]] = None
     rates: Any = None  # monitor.Rates for the monitor page
+    restart: Optional[Callable[[], None]] = None  # stage 10: restart from the window
     _cache: Dict[str, tuple] = field(default_factory=dict)
 
     def cached(self, key: str, seconds: float, fn: Callable[[], Any]) -> Any:
@@ -100,7 +102,9 @@ def coerce_setting(key: str, value: Any) -> Any:
         if isinstance(value, bool):
             return value
         return str(value).lower() in ("1", "true", "yes", "да", "on")
-    number = int(value)
+    number = float(value) if kind is float else int(value)
+    if kind is float:
+        number = round(number, 2)
     if low is not None and number < low or high is not None and number > high:
         raise ValueError(f"{key}: допустимо от {low} до {high}")
     return number
@@ -517,6 +521,173 @@ def create_app(services: Services, token: str, port: int = 0):
             decision="allowed", success=mbit is not None, result=str(mbit),
         )  # fmt: skip
         return {"mbit": mbit}
+
+    # -- stage 10: applications, memory, automation, AI --------------------
+
+    def _log(action: str, params: dict, success: bool = True, result: str = "") -> None:
+        router.db.log_action(
+            source="window", utterance="", action=action, params=params,
+            level="safe", decision="allowed", success=success, result=result,
+        )  # fmt: skip
+
+    @app.get("/api/apps")
+    def apps(q: str = "", kind: str = ""):
+        from openjarvis.tools import _windows_apps as wa
+
+        registry = router.registry
+        records = registry.all(kind or None)
+        if q.strip():
+            want = wa.normalize(q)
+            records = [r for r in records if want in wa.normalize(r.name)]
+        records.sort(key=lambda r: r.name.lower())
+        return {
+            "total": len(registry.all()),
+            "apps": [
+                {"name": r.name, "kind": r.kind, "source": r.source,
+                 "path": r.exe or r.install_dir}
+                for r in records[:300]
+            ],  # fmt: skip
+            "aliases": registry.aliases(),
+        }
+
+    @app.post("/api/apps/open")
+    def apps_open(payload: dict = Body(...)):
+        name = str(payload.get("name", "")).strip()
+        if not name:
+            raise HTTPException(400, "no name")
+        core.submit(f"открой {name}", "window")  # the usual checks apply
+        return {"ok": True}
+
+    @app.post("/api/apps/alias")
+    def apps_alias(payload: dict = Body(...)):
+        alias = str(payload.get("alias", "")).strip()
+        name = str(payload.get("name", "")).strip()
+        if not alias or not name:
+            raise HTTPException(400, "Нужны и название, и программа")
+        record = router.registry.add_alias(alias, name)
+        if record is None:
+            raise HTTPException(404, f"Не нашёл программу «{name}»")
+        _log("alias_add", {"alias": alias, "app": record.name})
+        return {"ok": True, "app": record.name}
+
+    @app.delete("/api/apps/alias/{alias}")
+    def apps_alias_remove(alias: str):
+        ok = router.registry.remove_alias(alias)
+        _log("alias_remove", {"alias": alias}, ok)
+        return {"ok": ok}
+
+    @app.post("/api/apps/refresh")
+    def apps_refresh():
+        def go() -> None:
+            try:
+                count = router.registry.refresh()
+                core.log("system", f"Список программ обновлён: {count}.")
+            except Exception as exc:  # noqa: BLE001
+                core.log("system", f"Список программ не обновился: {exc}")
+
+        threading.Thread(target=go, name="jarvis-apps-refresh", daemon=True).start()
+        _log("apps_refresh", {})
+        return {"started": True}
+
+    @app.get("/api/memory")
+    def memory():
+        personal = router.personal
+        notes = personal.list("note", limit=200)
+        return {
+            "prefs": personal.prefs(),
+            "notes": [
+                {"id": n.id, "title": n.title, "details": n.details} for n in notes
+            ],
+            "counts": {
+                kind: len(personal.list(kind, limit=1000))
+                for kind in ("reminder", "task", "event", "birthday", "note")
+            },
+        }
+
+    @app.post("/api/memory/note")
+    def memory_note(payload: dict = Body(...)):
+        text = " ".join(str(payload.get("text", "")).split())[:500]
+        if not text:
+            raise HTTPException(400, "Пустая заметка")
+        item = router.personal.add("note", text, source="window")
+        _log("note_add", {"id": item.id})
+        return {"ok": True, "id": item.id}
+
+    @app.delete("/api/memory/prefs/{key}")
+    def memory_pref_remove(key: str):
+        ok = router.personal.delete_pref(key)
+        _log("pref_remove", {"key": key}, ok)
+        return {"ok": ok}
+
+    @app.get("/api/automation")
+    def automation():
+        personal = router.personal
+        tz = personal.tz
+        now = datetime.now(tz)
+        repeating = [
+            _item(i, tz, now)
+            for kind in ("reminder", "task", "event")
+            for i in personal.list(kind, limit=500)
+            if i.recurrence
+        ]
+        birthdays = len(personal.list("birthday", limit=1000))
+        return {"repeating": repeating, "birthdays": birthdays}
+
+    def _ollama(path: str) -> list:
+        import httpx
+
+        try:
+            data = httpx.get("http://127.0.0.1:11434" + path, timeout=3).json()
+        except Exception:  # noqa: BLE001
+            return []
+        return data.get("models", [])
+
+    @app.get("/api/ai")
+    def ai():
+        installed = _ollama("/api/tags")
+        loaded = {m.get("name") for m in _ollama("/api/ps")}
+        config = services.load_config() if services.load_config else None
+        speech = getattr(config, "speech", None)
+        return {
+            "model": getattr(core, "model_name", "") or "",
+            "ollama": bool(installed),
+            "models": [
+                {"name": m.get("name"), "size": m.get("size"),
+                 "loaded": m.get("name") in loaded,
+                 "params": (m.get("details") or {}).get("parameter_size", "")}
+                for m in installed
+            ],  # fmt: skip
+            "interpreter": core.interpreter is not None,
+            "tts": getattr(speech, "tts_backend", "") if speech else "",
+            "stt_model": getattr(speech, "model", "") if speech else "",
+            "language": getattr(speech, "language", "") if speech else "",
+        }
+
+    @app.post("/api/ai/model")
+    def ai_model(payload: dict = Body(...)):
+        name = str(payload.get("model", "")).strip()
+        names = {m.get("name") for m in _ollama("/api/tags")}
+        if name not in names:
+            raise HTTPException(400, "Такой модели в Ollama нет")
+        if services.config_path is None or services.load_config is None:
+            raise HTTPException(400, "no config file")
+        intel = getattr(services.load_config(), "intelligence", None)
+        key = (
+            "intelligence.model_chat"
+            if (getattr(intel, "model_chat", "") or "").strip()
+            else "intelligence.default_model"
+        )
+        write_config_value(services.config_path, key, name)
+        _log("model_change", {"model": name})
+        return {"ok": True, "restart": True}
+
+    @app.post("/api/restart")
+    def restart():
+        if services.restart is None:
+            raise HTTPException(400, "Перезапуск отсюда недоступен")
+        _log("restart", {})
+        threading.Timer(0.5, services.restart).start()
+        return {"ok": True}
 
     @app.get("/api/log")
     def action_log(limit: int = 100):

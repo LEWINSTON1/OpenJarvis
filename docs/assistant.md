@@ -632,3 +632,30 @@ voice commands:
   network and disk speed with one-minute charts, the programs using the most
   memory and CPU, disks, battery, uptime, and a speed-test button. It
   measures every 2 s, only while the page is open.
+
+## Stage 10 of the upgrade — the HUD window
+
+- Home: a status strip (ONLINE/OFFLINE; Ожидание, Слушаю, Обработка,
+  Выполнение, Ответ, Готово, Ошибка), a live microphone level wave, a clock,
+  a progress bar for multi-step tasks, and CPU / memory / GPU / network tiles
+  refreshed every 3 s while the home page is open. «Готово» and «Ошибка» come
+  from the real result of the last command (`router.last_success`, a failed
+  model call) and show for 4 s.
+- New sections, each backed by a real endpoint:
+  - «Программы» — `/api/apps` (search, games only), open through the normal
+    command path, own names (`/api/apps/alias`), rescan (`/api/apps/refresh`).
+  - «Автоматизация» — background checks (alerts, mail, Telegram), autostart,
+    and repeating reminders and tasks (`/api/automation`).
+  - «Память» — notes (add, delete) and what Jarvis remembers about the user
+    (`/api/memory`, forget one).
+  - «Голос» — microphone sensitivity, waiting times, «стоп» by voice, speech
+    speed (`speech.voice_speed`, applied to the next phrase) and how much to
+    say aloud.
+  - «ИИ» — the model in use, what is installed in Ollama, choosing another
+    one (written to the config, used after a restart), what each part costs,
+    and «Перезапустить Jarvis» (`/api/restart`).
+  - «Безопасность» — the checks and «always» permissions moved here from
+    Settings.
+- Fixed: the stage 9 monitor page declared a top-level `history`, which hid
+  `window.history` and stopped the whole window script when it opened with
+  its token. A test now forbids such names.

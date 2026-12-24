@@ -12,13 +12,22 @@
     <div class="core-mini" id="coreMini"></div>
     <div><b>J.A.R.V.I.S.</b><small id="brandStatus">подключение…</small></div>
   </div>
+  <small class="group">Основное</small>
   <button data-page="home" class="active">◉ Главная</button>
   <button data-page="agenda">▦ Расписание</button>
   <button data-page="music">♫ Музыка</button>
   <button data-page="mail">✉ Почта <span class="badge" id="mailBadge"></span></button>
   <button data-page="telegram">➤ Telegram <span class="badge" id="tgBadge"></span></button>
+  <small class="group">Компьютер</small>
   <button data-page="monitor">▤ Система</button>
+  <button data-page="apps">◫ Программы</button>
+  <button data-page="automation">⟳ Автоматизация</button>
   <button data-page="activity">◔ Активность</button>
+  <small class="group">Jarvis</small>
+  <button data-page="memory">◈ Память</button>
+  <button data-page="voice">◉ Голос</button>
+  <button data-page="ai">✦ ИИ</button>
+  <button data-page="security">⛨ Безопасность</button>
   <button data-page="log">☰ Журнал</button>
   <button data-page="settings">⚙ Настройки</button>
   <div class="nav-foot">
@@ -30,6 +39,19 @@
 <main>
   <!-- Главная -->
   <section id="page-home" class="page active">
+    <div class="hudbar">
+      <span class="online" id="onlinePill">OFFLINE</span>
+      <div class="states" id="states">
+        <span data-state="idle">Ожидание</span>
+        <span data-state="listening">Слушаю</span>
+        <span data-state="thinking">Обработка</span>
+        <span data-state="executing">Выполнение</span>
+        <span data-state="speaking">Ответ</span>
+        <span data-state="done">Готово</span>
+        <span data-state="error">Ошибка</span>
+      </div>
+      <span class="clock" id="hudClock"></span>
+    </div>
     <div class="hero">
       <div class="reactor" id="reactor">
         <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
@@ -38,7 +60,8 @@
       <div class="hero-text">
         <h1 id="statusText">Ожидаю</h1>
         <p id="statusHint">Скажите «Джарвис» или напишите ниже.</p>
-        <div class="task" id="task" hidden><b id="taskTitle"></b><ol id="taskSteps"></ol></div>
+        <canvas class="wave" id="wave" width="520" height="54" title="Громкость микрофона"></canvas>
+        <div class="task" id="task" hidden><b id="taskTitle"></b><div class="progress"><i id="taskBar"></i></div><ol id="taskSteps"></ol></div>
         <button class="mic" id="micBtn" title="Слушать команду (Ctrl+Alt+J)">🎙 Говорить</button>
         <button class="stop" id="stopBtn" title="Остановить речь (Ctrl+Alt+S)">■ Стоп</button>
       </div>
@@ -47,6 +70,12 @@
         <div class="tile"><small>Из них игры</small><b id="tileGames">—</b></div>
         <div class="tile"><small>Сейчас</small><b id="tileNow">—</b></div>
         <div class="tile"><small>Ближайшее</small><b id="tileNext">—</b></div>
+      </div>
+      <div class="tiles hudstats">
+        <div class="tile"><small>Процессор</small><b id="hCpu">—</b></div>
+        <div class="tile"><small>Память</small><b id="hRam">—</b></div>
+        <div class="tile"><small>Видеокарта</small><b id="hGpu">—</b></div>
+        <div class="tile"><small>Сеть</small><b id="hNet">—</b></div>
       </div>
       <div class="health" id="health"></div>
     </div>
@@ -162,6 +191,81 @@
     <p class="hint">Все цифры — реальные замеры Windows и драйвера NVIDIA, раз в 2 секунды, только пока открыта эта страница. Температуру процессора Windows на ноутбуках обычно не сообщает — тогда она не показывается.</p>
   </section>
 
+  <!-- Программы -->
+  <section id="page-apps" class="page">
+    <h2>Программы <span class="hint" id="appsTotal"></span>
+      <button class="small" id="appsRefresh">Обновить список</button></h2>
+    <div class="toolbar">
+      <input id="appsSearch" placeholder="Поиск: telegram, steam, gta…">
+      <select id="appsKind"><option value="">Все</option><option value="app">Программы</option><option value="game">Игры</option></select>
+    </div>
+    <div class="cols"><div class="card wide2"><h4>Найдено</h4><div id="appsList"></div></div>
+      <div class="card"><h4>Свои названия</h4><div id="aliasList"></div>
+        <form id="aliasForm" class="mini-form" autocomplete="off">
+          <input name="alias" placeholder="Как я говорю: кска">
+          <input name="name" placeholder="Программа: Counter-Strike 2">
+          <button>Запомнить</button>
+        </form>
+        <p class="hint">Jarvis сам находит программы через меню «Пуск», Steam и Epic. Своё название нужно, если вы зовёте программу иначе.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Автоматизация -->
+  <section id="page-automation" class="page">
+    <h2>Автоматизация</h2>
+    <div class="cols">
+      <div class="card"><h4>Что Jarvis делает сам</h4><form id="autoForm" class="settings"></form>
+        <label class="autostart"><input type="checkbox" class="autostartBox"> Запуск при входе в Windows</label></div>
+      <div class="card wide2"><h4>Повторяющиеся напоминания и задачи</h4><div id="autoRepeating"></div>
+        <p class="hint">Создаются голосом: «напоминай каждый день в 9 утра пить воду», «каждый понедельник — отчёт».</p></div>
+    </div>
+  </section>
+
+  <!-- Память -->
+  <section id="page-memory" class="page">
+    <h2>Память <span class="hint" id="memCounts"></span></h2>
+    <div class="cols">
+      <div class="card wide2"><h4>Заметки</h4><div id="memNotes"></div>
+        <form id="noteForm" class="mini-form" autocomplete="off"><input name="text" placeholder="Новая заметка…" maxlength="500"><button>Добавить</button></form></div>
+      <div class="card"><h4>Что Jarvis о вас помнит</h4><div id="memPrefs"></div>
+        <p class="hint">Голосом: «запомни что мой любимый артист Скриптонит», «что ты обо мне знаешь». Всё хранится только на этом компьютере.</p></div>
+    </div>
+  </section>
+
+  <!-- Голос -->
+  <section id="page-voice" class="page">
+    <h2>Голос</h2>
+    <div class="cols">
+      <div class="card"><h4>Слух</h4><form id="voiceForm" class="settings"></form></div>
+      <div class="card"><h4>Речь Jarvis</h4><form id="speechForm" class="settings"></form>
+        <div id="voiceInfo" class="kv"></div></div>
+    </div>
+    <p class="hint">«Джарвис» — разбудить; после «Слушаю» говорите команду. Ctrl+Alt+J — говорить без слова «Джарвис», Ctrl+Alt+S или «стоп» — прервать речь.</p>
+  </section>
+
+  <!-- ИИ -->
+  <section id="page-ai" class="page">
+    <h2>ИИ</h2>
+    <div class="cols">
+      <div class="card"><h4>Модель</h4><div id="aiInfo" class="kv"></div>
+        <div class="mini-form"><select id="aiModel"></select><button id="aiModelSave">Выбрать</button></div>
+        <p class="hint" id="aiModelHint"></p></div>
+      <div class="card wide2"><h4>Что используется и сколько стоит</h4><div id="aiCosts" class="kv"></div></div>
+    </div>
+    <p><button class="small" id="restartBtn">Перезапустить Jarvis</button></p>
+  </section>
+
+  <!-- Безопасность -->
+  <section id="page-security" class="page">
+    <h2>Безопасность <button class="small" data-refresh="security">Проверить</button></h2>
+    <div id="securityChecks" class="checks"></div>
+    <h3>Запомненные разрешения «всегда»</h3>
+    <div id="securityGrants"></div>
+    <div id="lockedSettings" class="locked"></div>
+    <p class="hint">Выключение, перезагрузка, удаление файлов, установка программ и отправка сообщений спрашивают каждый раз — для них «всегда» не запоминается. Модель не может выполнять произвольные команды PowerShell или CMD: только действия из списка Jarvis.</p>
+  </section>
+
   <!-- Журнал -->
   <section id="page-log" class="page">
     <h2>Журнал действий <button class="small" data-refresh="log">Обновить</button></h2>
@@ -171,14 +275,9 @@
   <!-- Настройки -->
   <section id="page-settings" class="page">
     <h2>Настройки</h2>
-    <label class="autostart"><input type="checkbox" id="autostartToggle"> Запускать J.A.R.V.I.S. при входе в Windows (в фоне)</label>
+    <label class="autostart"><input type="checkbox" id="autostartToggle" class="autostartBox"> Запускать J.A.R.V.I.S. при входе в Windows (в фоне)</label>
     <form id="settingsForm" class="settings"></form>
-    <div id="lockedSettings" class="locked"></div>
-    <h3>Безопасность</h3>
-    <div id="securityChecks" class="checks"></div>
-    <h3>Запомненные разрешения «всегда»</h3>
-    <div id="securityGrants"></div>
-    <p class="hint">Выключение, перезагрузка, удаление файлов и отправка сообщений спрашивают каждый раз — для них «всегда» не запоминается.</p>
+    <p class="hint">Голос и слух — в разделе «Голос», фоновые проверки — в «Автоматизации», модель — в «ИИ», разрешения — в «Безопасности».</p>
   </section>
 </main>
 <div class="toast" id="toast" hidden></div>

@@ -770,6 +770,8 @@ def run(
     def on_settings(saved: dict) -> None:
         if any(k.startswith("speech.") for k in saved):
             apply_listening_settings(core, listener, load_config())
+        if "speech.voice_speed" in saved and parts["session"] is not None:
+            parts["session"]._voice_prefs = None  # the next phrase uses the new speed
 
     srv.on_settings = on_settings
 
@@ -883,6 +885,13 @@ def run(
             native.destroy()
 
     srv.quit = quit_app
+
+    def restart_app() -> None:
+        # A new Jarvis waits for this one to exit, then starts.
+        start_detached(["--wait-pid", str(os.getpid())])
+        quit_app()
+
+    srv.restart = restart_app
     srv.show_window = open_win
     if native is not None:
         native.on_quit = quit_app
@@ -1040,10 +1049,23 @@ def _no_console_streams() -> None:
         sys.stderr = stream
 
 
+def _wait_for_exit(pid_arg: List[str], seconds: float = 30.0) -> None:
+    """After «Перезапустить»: let the old Jarvis close first."""
+    try:
+        import psutil
+
+        proc = psutil.Process(int(pid_arg[0]))
+        proc.wait(timeout=seconds)
+    except Exception:  # noqa: BLE001 - already gone, or no such process
+        pass
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     _no_console_streams()
     _setup_logging()
     args = list(sys.argv[1:] if argv is None else argv)
+    if "--wait-pid" in args:
+        _wait_for_exit(args[args.index("--wait-pid") + 1 :][:1])
     try:
         return run(
             window="--no-window" not in args,

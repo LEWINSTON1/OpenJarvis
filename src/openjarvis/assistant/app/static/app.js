@@ -6,7 +6,7 @@ const token = (() => {
   const m = location.hash.match(/t=([\w-]+)/);
   if (m) {
     sessionStorage.setItem("jt", m[1]);
-    history.replaceState(null, "", location.pathname);
+    window.history.replaceState(null, "", location.pathname);
   }
   return sessionStorage.getItem("jt") || "";
 })();
@@ -78,6 +78,8 @@ function renderTask(t) {
   box.hidden = !t;
   if (!t) return;
   $("taskTitle").textContent = t.title + (t.done ? " — готово" : "");
+  const total = Math.max(1, t.steps.length);
+  $("taskBar").style.width = Math.round(100 * (t.done ? total : t.current) / total) + "%";
   const list = $("taskSteps");
   list.replaceChildren();
   t.steps.forEach((step, i) => {
@@ -123,6 +125,7 @@ async function poll() {
     }
     if (s.mic && s.mic.error) hint = s.mic.error + " Переподключаюсь…";
     renderTask(s.task);
+    renderHud(s);
     $("statusText").textContent = title;
     $("statusHint").textContent = s.listening ? hint : "Слушание выключено. Пишите команды ниже.";
     $("micBtn").classList.toggle("on", s.ears !== "wake");
@@ -149,9 +152,68 @@ async function poll() {
     if (online) addEntry({ who: "system", at: "", text: "Нет связи с Jarvis: " + e.message });
     online = false;
     $("brandStatus").textContent = "нет связи";
+    renderHud(null);
   }
   setTimeout(poll, 700);
 }
+
+// -- HUD (stage 10): state strip, microphone wave, clock, live stats ------------
+const wave = { levels: new Array(90).fill(0), threshold: 0 };
+function renderHud(s) {
+  const pill = $("onlinePill");
+  pill.textContent = s ? "ONLINE" : "OFFLINE";
+  pill.className = "online" + (s ? " on" : "");
+  let state = "idle";
+  if (s) {
+    if (s.status === "idle" && s.outcome) state = s.outcome;
+    else if (s.status === "idle" && s.listening && s.ears !== "wake") state = "listening";
+    else state = s.status;
+  }
+  document.querySelectorAll("#states span").forEach((x) =>
+    x.classList.toggle("on", !!s && x.dataset.state === state)
+  );
+  $("reactor").classList.toggle("err", state === "error");
+  wave.levels.push(s && s.mic && s.listening ? s.mic.level || 0 : 0);
+  wave.levels.shift();
+  drawWave(state);
+}
+function drawWave(state) {
+  const c = $("wave");
+  const g = c.getContext("2d");
+  const w = c.width, h = c.height, n = wave.levels.length, bw = w / n;
+  g.clearRect(0, 0, w, h);
+  const peak = Math.max(1500, ...wave.levels);
+  const color = state === "error" ? "#ff5d6c" : state === "listening" ? "#7ee8ff" : "#38d6ff";
+  g.fillStyle = color;
+  wave.levels.forEach((v, i) => {
+    const bar = Math.max(2, (Math.sqrt(v / peak)) * (h - 4));
+    g.globalAlpha = 0.25 + 0.75 * (i / n);
+    g.fillRect(i * bw + 1, (h - bar) / 2, Math.max(1, bw - 2), bar);
+  });
+  g.globalAlpha = 1;
+}
+function tickClock() {
+  const d = new Date();
+  $("hudClock").textContent = d.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "long" }) +
+    " · " + d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
+tickClock();
+setInterval(tickClock, 15000);
+
+const mb = (b) => (b == null ? "—" : b >= 1e6 ? (b / 1e6).toFixed(1) + " МБ/с" : Math.round(b / 1e3) + " КБ/с");
+async function homeStats() {
+  if (page !== "home" || document.hidden) return;
+  try {
+    const m = await api("/api/monitor");
+    $("hCpu").textContent = Math.round(m.cpu) + "%";
+    $("hRam").textContent = Math.round(m.ram_percent) + "%";
+    const g = m.gpus && m.gpus[0];
+    $("hGpu").textContent = g ? `${g.load ?? "—"}% · ${g.temp ?? "—"}°` : "нет данных";
+    $("hNet").textContent = m.rates && m.rates.net_down != null ? "↓ " + mb(m.rates.net_down) : "—";
+  } catch (e) { /* the state line shows the connection problem */ }
+}
+homeStats();
+setInterval(homeStats, 3000);
 
 $("sayForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
@@ -489,46 +551,245 @@ const LABELS = {
   "assistant.comms_check_minutes": "Проверять почту и Telegram каждые, минут",
   "assistant.close_to_tray": "Крестик сворачивает Jarvis в трей (фоновый режим)",
 };
-loaders.settings = async () => {
-  const form = $("settingsForm");
+LABELS["assistant.system_alerts"] = "Предупреждать о перегреве, памяти, батарее и диске";
+LABELS["speech.voice_speed"] = "Скорость речи (0.5 — медленно, 2 — быстро)";
+const FORMS = {
+  settingsForm: ["reminders.enabled", "reminders.game_minutes", "reminders.video_minutes",
+    "reminders.repeat_minutes", "reminders.break_minutes", "assistant.close_to_tray",
+    "assistant.telegram_include_bots"],
+  voiceForm: ["speech.mic_sensitivity", "speech.wake_command_seconds", "speech.conversation_seconds",
+    "speech.barge_in"],
+  speechForm: ["speech.voice_speed", "speech.max_spoken_sentences"],
+  autoForm: ["assistant.system_alerts", "assistant.mail_notify", "assistant.telegram_notify",
+    "assistant.comms_check_minutes"],
+};
+let settingsCache = null;
+async function renderForm(id) {
+  const form = $(id);
   try {
-    const data = await api("/api/settings");
-    form.replaceChildren();
-    Object.entries(LABELS).forEach(([key, label]) => {
-      const value = data.values[key];
-      form.append(el("label", "", label));
-      const input = el("input");
-      input.name = key;
-      if (typeof value === "boolean") { input.type = "checkbox"; input.checked = value; }
-      else { input.type = "number"; input.value = value ?? ""; }
-      form.append(input);
-    });
-    const save = el("button", "save", "Сохранить");
-    save.type = "submit";
-    form.append(save);
-    const locked = $("lockedSettings");
-    locked.replaceChildren(
-      el("p", "", `Отправка писем без черновика: ${data.locked["assistant.mail_allow_send"] ? "включена" : "выключена"}. ` +
-        `Отправка в Telegram: ${data.locked["assistant.telegram_allow_send"] ? "включена" : "выключена"}.`),
-      el("p", "", "Эти разрешения нельзя менять из окна, только вручную командой jarvis config set — чтобы ни сайт, ни ошибка модели не могли их включить."),
-      el("p", "", `Остановить речь из любой программы: ${data.locked["speech.stop_hotkey"] || "—"}.`)
-    );
+    settingsCache = await api("/api/settings");
   } catch (e) {
     form.replaceChildren(el("p", "err", "Не удалось загрузить: " + e.message));
+    return;
   }
-  loadSecurity();
+  form.replaceChildren();
+  FORMS[id].forEach((key) => {
+    const value = settingsCache.values[key];
+    form.append(el("label", "", LABELS[key] || key));
+    const input = el("input");
+    input.name = key;
+    if (typeof value === "boolean") { input.type = "checkbox"; input.checked = value; }
+    else {
+      input.type = "number"; input.value = value ?? "";
+      if (key === "speech.voice_speed") { input.step = "0.05"; input.min = "0.5"; input.max = "2"; }
+    }
+    form.append(input);
+  });
+  const save = el("button", "save", "Сохранить");
+  save.type = "submit";
+  form.append(save);
+}
+Object.keys(FORMS).forEach((id) => $(id).addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const body = {};
+  ev.target.querySelectorAll("input").forEach((i) => {
+    body[i.name] = i.type === "checkbox" ? i.checked : Number(i.value);
+  });
+  try { await post("/api/settings", body); toast("Сохранено"); } catch (e) { toast(e.message); }
+}));
+async function loadAutostart() {
   try {
     const a = await api("/api/autostart");
-    $("autostartToggle").checked = a.enabled;
-    $("autostartToggle").disabled = !a.available;
+    document.querySelectorAll(".autostartBox").forEach((b) => { b.checked = a.enabled; b.disabled = !a.available; });
   } catch (e) { /* not on Windows */ }
-};
-$("autostartToggle").addEventListener("change", async (e) => {
+}
+document.querySelectorAll(".autostartBox").forEach((box) => box.addEventListener("change", async (e) => {
   try {
     const r = await post("/api/autostart", { enabled: e.target.checked });
-    e.target.checked = r.enabled;
+    document.querySelectorAll(".autostartBox").forEach((b) => (b.checked = r.enabled));
     toast(r.enabled ? "Автозапуск включён" : "Автозапуск выключен");
   } catch (err) { toast(err.message); }
+}));
+loaders.settings = async () => { await renderForm("settingsForm"); loadAutostart(); };
+loaders.voice = async () => {
+  await renderForm("voiceForm");
+  await renderForm("speechForm");
+  const info = $("voiceInfo");
+  info.replaceChildren();
+  try {
+    const ai = await api("/api/ai");
+    kv(info, "Синтез речи", ai.tts === "fish_audio" ? "Fish Audio (облако)" : ai.tts || "—");
+    kv(info, "Распознавание", "Whisper " + (ai.stt_model || "") + " (на этом ПК)");
+    kv(info, "Язык", ai.language || "—");
+    kv(info, "Остановить речь", settingsCache?.locked?.["speech.stop_hotkey"] || "ctrl+alt+s");
+  } catch (e) { /* the forms above still work */ }
+};
+loaders.security = async () => {
+  loadSecurity();
+  try {
+    const data = settingsCache || (await api("/api/settings"));
+    $("lockedSettings").replaceChildren(
+      el("p", "", `Отправка писем без черновика: ${data.locked["assistant.mail_allow_send"] ? "включена" : "выключена"}. ` +
+        `Отправка в Telegram: ${data.locked["assistant.telegram_allow_send"] ? "включена" : "выключена"}.`),
+      el("p", "", "Эти разрешения нельзя менять из окна, только вручную командой jarvis config set — чтобы ни сайт, ни ошибка модели не могли их включить.")
+    );
+  } catch (e) { /* checks above still show */ }
+};
+function kv(box, key, value) {
+  const row = el("div", "kvrow");
+  row.append(el("span", "", key), el("b", "", value));
+  box.append(row);
+}
+
+// -- applications ------------------------------------------------------------------
+const SOURCES = { start: "Пуск", steam: "Steam", epic: "Epic" };
+let appsTimer = 0;
+loaders.apps = async () => {
+  let data;
+  try {
+    data = await api(`/api/apps?q=${encodeURIComponent($("appsSearch").value)}&kind=${$("appsKind").value}`);
+  } catch (e) { $("appsList").replaceChildren(el("p", "err", e.message)); return; }
+  $("appsTotal").textContent = `всего ${data.total}`;
+  const list = $("appsList");
+  list.replaceChildren();
+  if (!data.apps.length) list.append(el("p", "empty", "Ничего не нашёл. Попробуйте другое слово или обновите список."));
+  data.apps.forEach((a) => {
+    const row = el("div", "row");
+    const what = el("span", "what", a.name);
+    what.append(el("small", "", ` ${a.kind === "game" ? "игра" : "программа"} · ${SOURCES[a.source] || a.source}`));
+    if (a.path) what.title = a.path;
+    const acts = el("span", "acts");
+    const btn = el("button", "", "Открыть");
+    btn.onclick = () => post("/api/apps/open", { name: a.name }).then(() => toast("Открываю " + a.name)).catch((e) => toast(e.message));
+    acts.append(btn);
+    row.append(what, acts);
+    list.append(row);
+  });
+  const aliases = $("aliasList");
+  aliases.replaceChildren();
+  const entries = Object.entries(data.aliases);
+  if (!entries.length) aliases.append(el("p", "empty", "Пока нет."));
+  entries.forEach(([alias, name]) => {
+    const row = el("div", "row");
+    row.append(el("span", "what", `«${alias}» → ${name}`));
+    const btn = el("button", "ghost", "✕");
+    btn.onclick = async () => { await api("/api/apps/alias/" + encodeURIComponent(alias), { method: "DELETE" }); loaders.apps(); };
+    const acts = el("span", "acts"); acts.append(btn); row.append(acts);
+    aliases.append(row);
+  });
+};
+$("appsSearch").addEventListener("input", () => { clearTimeout(appsTimer); appsTimer = setTimeout(loaders.apps, 250); });
+$("appsKind").addEventListener("change", () => loaders.apps());
+$("appsRefresh").addEventListener("click", async () => {
+  try { await post("/api/apps/refresh"); toast("Обновляю список программ — это до минуты."); } catch (e) { toast(e.message); }
+  setTimeout(loaders.apps, 30000);
+});
+$("aliasForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  try {
+    const r = await post("/api/apps/alias", { alias: f.alias.value, name: f.name.value });
+    toast(`Запомнил: «${f.alias.value}» — это ${r.app}`);
+    f.reset(); loaders.apps();
+  } catch (e) { toast(e.message); }
+});
+
+// -- memory ------------------------------------------------------------------------
+const KINDS_RU = { reminder: "напоминаний", task: "задач", event: "событий", birthday: "дней рождения", note: "заметок" };
+loaders.memory = async () => {
+  let data;
+  try { data = await api("/api/memory"); } catch (e) { $("memNotes").replaceChildren(el("p", "err", e.message)); return; }
+  $("memCounts").textContent = Object.entries(data.counts).map(([k, n]) => `${n} ${KINDS_RU[k]}`).join(" · ");
+  const notes = $("memNotes");
+  notes.replaceChildren();
+  if (!data.notes.length) notes.append(el("p", "empty", "Заметок нет. Скажите «запиши заметку …» или добавьте ниже."));
+  data.notes.forEach((n) => {
+    const row = el("div", "row");
+    row.append(el("span", "what", n.title));
+    const acts = el("span", "acts");
+    const del = el("button", "ghost", "✕");
+    del.onclick = async () => {
+      if (!confirm("Удалить заметку «" + n.title + "»?")) return;
+      await api("/api/items/" + n.id, { method: "DELETE" }); loaders.memory();
+    };
+    acts.append(del); row.append(acts); notes.append(row);
+  });
+  const prefs = $("memPrefs");
+  prefs.replaceChildren();
+  const entries = Object.entries(data.prefs);
+  if (!entries.length) prefs.append(el("p", "empty", "Пока ничего."));
+  entries.forEach(([k, v]) => {
+    const row = el("div", "row");
+    row.append(el("span", "what", `${k}: ${v}`));
+    const del = el("button", "ghost", "✕");
+    del.onclick = async () => {
+      if (!confirm("Забыть «" + k + "»?")) return;
+      await api("/api/memory/prefs/" + encodeURIComponent(k), { method: "DELETE" }); loaders.memory();
+    };
+    const acts = el("span", "acts"); acts.append(del); row.append(acts); prefs.append(row);
+  });
+};
+$("noteForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try { await post("/api/memory/note", { text: ev.target.text.value }); ev.target.reset(); loaders.memory(); } catch (e) { toast(e.message); }
+});
+
+// -- automation --------------------------------------------------------------------
+const REPEAT_RU = { daily: "каждый день", weekly: "каждую неделю", monthly: "каждый месяц", yearly: "каждый год" };
+loaders.automation = async () => {
+  await renderForm("autoForm");
+  loadAutostart();
+  const box = $("autoRepeating");
+  box.replaceChildren();
+  let data;
+  try { data = await api("/api/automation"); } catch (e) { box.append(el("p", "err", e.message)); return; }
+  if (!data.repeating.length) box.append(el("p", "empty", "Повторяющихся нет."));
+  data.repeating.forEach((i) => {
+    const row = el("div", "row");
+    const what = el("span", "what", i.title);
+    what.append(el("small", "", ` ${REPEAT_RU[i.recurrence] || i.recurrence}${i.due_text ? " · следующее " + i.due_text : ""}`));
+    row.append(what);
+    box.append(row);
+  });
+  box.append(el("p", "hint", `Дней рождения в памяти: ${data.birthdays} — о них Jarvis напоминает каждый год сам.`));
+};
+
+// -- AI ----------------------------------------------------------------------------
+const gb = (b) => (b ? (b / 1e9).toFixed(1) + " ГБ" : "");
+loaders.ai = async () => {
+  const info = $("aiInfo"), costs = $("aiCosts"), sel = $("aiModel");
+  info.replaceChildren(); costs.replaceChildren(); sel.replaceChildren();
+  let ai;
+  try { ai = await api("/api/ai"); } catch (e) { info.append(el("p", "err", e.message)); return; }
+  kv(info, "Сейчас", ai.model || "не выбрана");
+  kv(info, "Ollama", ai.ollama ? "работает" : "не отвечает");
+  const loaded = ai.models.find((m) => m.loaded);
+  kv(info, "В видеопамяти", loaded ? loaded.name : "нет (загрузится при первом вопросе)");
+  kv(info, "Понимание своих слов", ai.interpreter ? "включено" : "выключено");
+  ai.models.forEach((m) => {
+    const o = el("option", "", `${m.name} ${m.params ? "· " + m.params : ""} ${gb(m.size)}`);
+    o.value = m.name; o.selected = m.name === ai.model; sel.append(o);
+  });
+  $("aiModelHint").textContent = ai.models.length
+    ? "Модели скачиваются командой ollama pull. Большая модель умнее, но медленнее и занимает видеопамять."
+    : "Ollama не вернула список моделей.";
+  kv(costs, "Мозг (Ollama, " + (ai.model || "—") + ")", "бесплатно, на этом ПК");
+  kv(costs, "Распознавание речи (Whisper)", "бесплатно, на этом ПК");
+  kv(costs, "Голос (" + (ai.tts === "fish_audio" ? "Fish Audio" : ai.tts || "—") + ")",
+    ai.tts === "fish_audio" ? "платно: по объёму озвученного текста, тариф и остаток — в личном кабинете fish.audio" : "—");
+  kv(costs, "Gmail, Google Календарь, Telegram", "бесплатно (ваши аккаунты)");
+  kv(costs, "Поиск и новости в интернете", "бесплатно, без ключей");
+  kv(costs, "Проверка скорости (Cloudflare)", "бесплатно, ~25 МБ трафика за проверку");
+};
+$("aiModelSave").addEventListener("click", async () => {
+  try {
+    await post("/api/ai/model", { model: $("aiModel").value });
+    toast("Модель выбрана. Она заработает после перезапуска Jarvis.");
+  } catch (e) { toast(e.message); }
+});
+$("restartBtn").addEventListener("click", async () => {
+  if (!confirm("Перезапустить J.A.R.V.I.S.? Окно закроется и откроется заново через полминуты.")) return;
+  try { await post("/api/restart"); toast("Перезапускаюсь…"); } catch (e) { toast(e.message); }
 });
 
 const MARKS = { ok: "✓", warn: "!", info: "i" };
@@ -577,22 +838,15 @@ async function loadSecurity() {
     grantsBox.append(row);
   });
 }
-$("settingsForm").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const body = {};
-  ev.target.querySelectorAll("input").forEach((i) => {
-    body[i.name] = i.type === "checkbox" ? i.checked : Number(i.value);
-  });
-  try { await post("/api/settings", body); toast("Сохранено"); } catch (e) { toast(e.message); }
-});
 
 poll();
-setInterval(() => { if (page !== "home" && loaders[page] && page !== "settings") loaders[page](); }, 60000);
+const STATIC = ["settings", "voice", "ai", "automation", "apps", "memory", "security"];
+setInterval(() => { if (page !== "home" && loaders[page] && !STATIC.includes(page)) loaders[page](); }, 60000);
 setInterval(() => { if (page === "music") loaders.music(); }, 4000);
 
 
 // -- system monitor (stage 9) ---------------------------------------------------
-const history = { cpu: [], ram: [], gpu: [], temp: [], net: [], disk: [] };
+const monHistory = { cpu: [], ram: [], gpu: [], temp: [], net: [], disk: [] };
 let monTimer = null;
 
 function sizeText(b) {
@@ -606,7 +860,7 @@ function rateText(bps) {
   return mbit >= 10 ? Math.round(mbit) + " Мбит/с" : mbit.toFixed(1) + " Мбит/с";
 }
 function push(key, v) {
-  const h = history[key];
+  const h = monHistory[key];
   h.push(v === null || v === undefined ? null : v);
   while (h.length > 60) h.shift();
 }
@@ -664,8 +918,8 @@ async function refreshMonitor() {
   $("gDiskSub").textContent = `чтение ${sizeText(r.disk_read)}/с · запись ${sizeText(r.disk_write)}/с`;
   level($("gCpu"), d.cpu, 80, 95); level($("gRam"), d.ram_percent, 85, 93);
   level($("gTemp"), g.temp ?? null, 80, 87);
-  spark("sCpu", history.cpu, 100); spark("sRam", history.ram, 100); spark("sGpu", history.gpu, 100);
-  spark("sTemp", history.temp, 100); spark("sNet", history.net); spark("sDisk", history.disk);
+  spark("sCpu", monHistory.cpu, 100); spark("sRam", monHistory.ram, 100); spark("sGpu", monHistory.gpu, 100);
+  spark("sTemp", monHistory.temp, 100); spark("sNet", monHistory.net); spark("sDisk", monHistory.disk);
   procRows($("topMem"), d.top_memory || [], "memory");
   procRows($("topCpu"), d.top_cpu || [], "cpu");
   const box = $("monDisks");
