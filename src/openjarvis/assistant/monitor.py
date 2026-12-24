@@ -147,6 +147,7 @@ def cpu_temperature() -> Optional[float]:
 def snapshot(sample: float = 0.5) -> Snapshot:
     import psutil
 
+    psutil.cpu_percent(None)  # start the system counter; read after the sample
     procs = processes(sample)
     cpu = psutil.cpu_percent(None)
     vm = psutil.virtual_memory()
