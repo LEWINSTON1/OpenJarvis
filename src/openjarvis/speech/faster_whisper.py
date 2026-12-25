@@ -160,6 +160,25 @@ class FasterWhisperBackend(SpeechBackend):
         self._compute_type = "int8"
         self._model = None
 
+    @staticmethod
+    def _pick_language(model, path: str, languages: list) -> str:
+        """The first of *languages* unless another is clearly more likely
+        (twice as likely): short Russian commands are often taken for other
+        languages, so Russian wins every close call."""
+        try:
+            from faster_whisper import decode_audio
+
+            _, _, probs = model.detect_language(decode_audio(path))
+            p = dict(probs)
+            first = languages[0]
+            best = max(languages, key=lambda code: p.get(code, 0.0))
+            if best != first and p.get(best, 0.0) > 2 * p.get(first, 0.0):
+                return best
+            return first
+        except Exception:  # noqa: BLE001 - older faster-whisper: stay on the first
+            logger.debug("Language detection failed", exc_info=True)
+            return languages[0]
+
     def transcribe(
         self,
         audio: bytes,
@@ -183,7 +202,12 @@ class FasterWhisperBackend(SpeechBackend):
                     tmp.write(audio)
 
                 kwargs: dict = {}
-                if language:
+                if language and "+" in language:
+                    # «ru+en»: Russian unless the phrase is clearly in English.
+                    kwargs["language"] = self._pick_language(
+                        model, tmp.name, language.split("+")
+                    )
+                elif language:
                     kwargs["language"] = language
                 # Older supported Faster-Whisper releases lack this keyword.
                 if hotwords and "hotwords" in signature(model.transcribe).parameters:

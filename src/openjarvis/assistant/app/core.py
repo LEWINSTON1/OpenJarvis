@@ -49,7 +49,7 @@ _FILLER = re.compile(
 # Words that end a conversation without a command.
 _GOODBYE = re.compile(
     r"^(?:отбой|спасибо(?: всё| все)?|всё|все|это всё|это все|пока|ничего|"
-    r"не надо|отмена)$"
+    r"не надо|отмена|thanks|thank you|that'?s all|bye|never mind|nevermind)$"
 )
 _ANSWER_SECONDS = 20.0
 _HISTORY = 16

@@ -1518,6 +1518,14 @@ def parse(text: str) -> Optional[Intent]:
     t = normalize_utterance(text)
     if not t:
         return None
+    from openjarvis.assistant import intents_en
+
+    if intents_en.is_english(t):
+        russian = intents_en.to_russian(t)
+        if russian:
+            intent = _match(normalize_utterance(russian))
+            if intent is not None:
+                return intent
     intent = _match(t)
     if intent is None:
         first, _, rest = t.partition(" ")

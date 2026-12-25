@@ -760,7 +760,7 @@ def run(
     listener = None
     if parts["session"] is not None:
         core.ack_player = make_ack_player(parts["session"], core.wake_reply)
-        listener = _start_listener(core, parts["session"])
+        listener = _start_listener(core, parts["session"], config)
         apply_listening_settings(core, listener, config)
         core.extra_state["mic"] = lambda: {
             "error": listener.error,
@@ -1005,7 +1005,7 @@ def _refresh_counts(router: Any, counts: dict) -> None:
         logger.debug("Telegram count failed", exc_info=True)
 
 
-def _start_listener(core: Any, session: Any):
+def _start_listener(core: Any, session: Any, config: Any = None):
     from openjarvis.assistant.app.wake import WakeListener, stt_transcriber
 
     def start() -> None:
@@ -1017,7 +1017,12 @@ def _start_listener(core: Any, session: Any):
             listener.stt_error = "модель распознавания не загрузилась"
             core.log("system", "Распознавание речи недоступно: команды только текстом.")
             return
-        listener.transcribe = stt_transcriber(backend, session.get_stt_language())
+        language = session.get_stt_language()
+        if language == "ru" and getattr(
+            getattr(config, "speech", None), "english_commands", True
+        ):
+            language = "ru+en"  # English commands too («Jarvis, open Discord»)
+        listener.transcribe = stt_transcriber(backend, language)
         listener.start()
 
     listener = WakeListener(core, transcribe=lambda wav: "")

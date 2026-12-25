@@ -39,6 +39,7 @@ EDITABLE: Dict[str, tuple] = {
     "speech.conversation_seconds": (int, 0, 120),
     "speech.mic_sensitivity": (int, 1, 10),
     "speech.noise_suppression": (bool, None, None),
+    "speech.english_commands": (bool, None, None),
     "assistant.mail_notify": (bool, None, None),
     "assistant.telegram_notify": (bool, None, None),
     "assistant.telegram_include_bots": (bool, None, None),

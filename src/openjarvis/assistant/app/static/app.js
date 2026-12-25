@@ -553,13 +553,14 @@ const LABELS = {
 };
 LABELS["assistant.system_alerts"] = "Предупреждать о перегреве, памяти, батарее и диске";
 LABELS["speech.noise_suppression"] = "Подавлять шум вентилятора и гул, не слушать фразы без речи";
+LABELS["speech.english_commands"] = "Понимать команды на английском (Jarvis, open Discord)";
 LABELS["speech.voice_speed"] = "Скорость речи (0.5 — медленно, 2 — быстро)";
 const FORMS = {
   settingsForm: ["reminders.enabled", "reminders.game_minutes", "reminders.video_minutes",
     "reminders.repeat_minutes", "reminders.break_minutes", "assistant.close_to_tray",
     "assistant.telegram_include_bots"],
   voiceForm: ["speech.mic_sensitivity", "speech.wake_command_seconds", "speech.conversation_seconds",
-    "speech.barge_in", "speech.noise_suppression"],
+    "speech.barge_in", "speech.noise_suppression", "speech.english_commands"],
   speechForm: ["speech.voice_speed", "speech.max_spoken_sentences"],
   autoForm: ["assistant.system_alerts", "assistant.mail_notify", "assistant.telegram_notify",
     "assistant.comms_check_minutes"],

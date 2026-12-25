@@ -1689,6 +1689,9 @@ class SpeechConfig:
     # turn steady background noise (fans, hum) down before recognition, and
     # skip «phrases» that hold no speech at all;
     noise_suppression: bool = True
+    # also understand commands said in English (Whisper picks the language
+    # per phrase; Russian wins every close call);
+    english_commands: bool = True
     # hold-free push-to-talk: press, then speak the command;
     push_to_talk_hotkey: str = "ctrl+alt+j"
     # what Jarvis answers to «Джарвис» alone (said instantly from a cache).
