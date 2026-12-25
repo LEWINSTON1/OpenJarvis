@@ -101,6 +101,8 @@ def _image(path: Path) -> str:
         text = ocr.read_image(path)
     except ocr.OcrUnavailable as exc:
         raise UnsupportedDocument(str(exc)) from exc
+    except (OSError, ValueError) as exc:  # not a picture Windows can open
+        raise UnsupportedDocument("картинку не удалось открыть") from exc
     if not text.strip():
         raise UnsupportedDocument("на картинке не нашёл текста")
     return f"{SCAN_NOTE} с картинки]\n{text}"
