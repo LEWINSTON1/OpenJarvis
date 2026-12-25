@@ -1135,6 +1135,72 @@ def _read_link(m):
     return Intent("read_link", {"index": _LINK_ORD[m.group("o")]})
 
 
+# -- buttons, fields and menu items in other programs ---------------------------------
+
+_UI_ORD = {
+    "первую": 1, "первый": 1, "первое": 1, "вторую": 2, "второй": 2, "второе": 2,
+    "третью": 3, "третий": 3, "третье": 3, "четвертую": 4, "четвертый": 4,
+    "пятую": 5, "пятый": 5, "шестую": 6, "шестой": 6, "седьмую": 7, "седьмой": 7,
+    "восьмую": 8, "восьмой": 8, "девятую": 9, "девятый": 9, "десятую": 10,
+    "десятый": 10,
+}  # fmt: skip
+_UI_O = "|".join(_UI_ORD) + r"|\d{1,2}"
+_UI_APP = r"(?:\s+(?:в|во|на)\s+(?P<app>\S+(?:\s+\S+)?))?"
+_UI_MEDIA = {"паузу", "пауза", "плей", "play", "воспроизведение"}
+
+
+@rule(
+    r"^(?:какие|что\s+за)\s+(?:тут\s+|здесь\s+)?(?:есть\s+)?"
+    r"(?:кнопки|элементы|поля|пункты|вкладки)(?:\s+есть)?"
+    r"(?:\s+(?:в|во|на)\s+(?P<app>.+?))?(?:\s+есть)?$"
+    r"|^что\s+(?:тут\s+|здесь\s+)?можно\s+нажать(?:\s+(?:в|во|на)\s+(?P<app2>.+))?$"
+)
+def _ui_list(m):
+    return Intent("ui_list", {"app": m.group("app") or m.group("app2")})
+
+
+@rule(
+    rf"^(?:нажми|кликни|щелкни|тыкни|выбери)\s+(?:на\s+)?(?:номер\s+|пункт\s+)?"
+    rf"(?P<o>{_UI_O})(?:\s+(?:кнопку|пункт|элемент|вариант))?$"
+)
+def _ui_click_index(m):
+    o = m.group("o")
+    return Intent("ui_click", {"index": int(o) if o.isdigit() else _UI_ORD[o]})
+
+
+@rule(
+    r"^(?:введи|впиши|напиши|вставь|набери)\s+(?P<value>.+?)\s+(?:в|во)\s+"
+    r"(?:(?:поле|строку|графу|окошко)\s+(?P<field>.+?)"
+    r"|(?P<search>поиск|строку\s+поиска|поисковую\s+строку))"
+    rf"{_UI_APP}$"
+)
+def _ui_type(m):
+    field = m.group("field") or ("поиск" if m.group("search") else "")
+    return Intent("ui_type", {"value": m.group("value"), "field": field,
+                              "app": m.group("app")})  # fmt: skip
+
+
+@rule(
+    r"^(?:нажми|нажать|кликни|щелкни|тыкни)\s+(?:на\s+)?"
+    r"(?:кнопку\s+|ссылку\s+|вкладку\s+|пункт\s+|значок\s+|иконку\s+|флажок\s+)?"
+    rf"(?P<name>.+?){_UI_APP}$"
+)
+def _ui_click(m):
+    if m.group("name") in _UI_MEDIA and not m.group("app"):
+        return Intent("media", {"command": "play_pause"})
+    return Intent("ui_click", {"name": m.group("name"), "app": m.group("app")})
+
+
+@rule(
+    r"^(?:выбери|отметь|поставь\s+галочку|сними\s+галочку)\s+(?:на\s+)?"
+    r"(?:вкладку\s+|пункт\s+|вариант\s+|раздел\s+|флажок\s+)?"
+    rf"(?P<name>.+?){_UI_APP}$"
+)
+def _ui_select(m):
+    return Intent("ui_click", {"name": m.group("name"), "app": m.group("app"),
+                               "select": True})  # fmt: skip
+
+
 @rule(r"^(?:напечатай|набери|введи|впиши|напиши\s+здесь)\s+(?:текст\s+)?(?P<body>.+)$")
 def _type_text(m):
     return Intent("type_text", {"body": m.group("body")})

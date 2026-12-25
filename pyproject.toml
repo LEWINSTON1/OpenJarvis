@@ -136,6 +136,7 @@ assistant = [
     "uvicorn>=0.30",
     "pystray>=0.19; sys_platform == 'win32'",
     "pywebview>=6.2; sys_platform == 'win32'",
+    "uiautomation>=2.0.29; sys_platform == 'win32'",
     "pillow>=10",
     # Documents and the internet: PDF, Excel, free web search and news.
     "pypdf>=5",

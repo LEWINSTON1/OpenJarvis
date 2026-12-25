@@ -35,6 +35,7 @@ from openjarvis.assistant.system import (
     search_url,
 )
 from openjarvis.assistant.system_commands import SystemCommands
+from openjarvis.assistant.ui_commands import UICommands
 from openjarvis.assistant.window_commands import PRONOUNS as _PRONOUN_WORDS
 from openjarvis.assistant.window_commands import WindowCommands
 from openjarvis.assistant.yandex_music import YandexMusicSearch, YandexTrack
@@ -110,6 +111,7 @@ class CommandRouter(
     BrainCommands,
     KnowledgeCommands,
     MonitorCommands,
+    UICommands,
 ):
     def __init__(
         self,
@@ -134,6 +136,7 @@ class CommandRouter(
         telegram_allow_send: bool = False,
         windows: Optional[object] = None,
         winget: Optional[object] = None,
+        ui: Optional[object] = None,
     ) -> None:
         self.db = db or AssistantDB()
         self.registry = registry or AppRegistry(self.db)
@@ -158,6 +161,7 @@ class CommandRouter(
         self._brain_init()
         self._know_init()
         self._mon_init()
+        self._ui_init(ui)
         self._youtube = youtube
         self._background = background or _start_thread
         # Set when the phrase looked like a command but named nothing known,
