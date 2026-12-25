@@ -125,7 +125,7 @@ def test_original_case_is_kept() -> None:
 def test_click_in_the_window_in_front(tmp_path: Path) -> None:
     e = env(tmp_path)
     reply = e.router.handle("нажми кнопку загрузки")
-    assert e.ui.done == ["click:Загрузки"] and "Нажал кнопка «Загрузки»" in reply
+    assert e.ui.done == ["click:Загрузки"] and "Нажал кнопку «Загрузки»" in reply
     assert e.router.last_success
 
 
@@ -144,7 +144,7 @@ def test_jarvis_window_in_front_means_the_next_window(tmp_path: Path) -> None:
 def test_toggle_and_tab_are_checked(tmp_path: Path) -> None:
     e = env(tmp_path)
     assert "включён" in e.router.handle("поставь галочку запомнить меня")
-    assert "Выбрал вкладка «Настройки звука»" in e.router.handle(
+    assert "Выбрал вкладку «Настройки звука»" in e.router.handle(
         "выбери вкладку настройки звука"
     )
 

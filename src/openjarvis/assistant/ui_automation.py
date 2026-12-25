@@ -45,6 +45,12 @@ KIND_RU = {
     "Image": "значок", "DataItem": "строка", "MenuBar": "меню",
 }  # fmt: skip
 
+KIND_RU_ACC = dict(
+    KIND_RU,
+    Button="кнопку", SplitButton="кнопку", Hyperlink="ссылку", TabItem="вкладку",
+    Text="надпись", DataItem="строку",
+)  # fmt: skip
+
 # Buttons that send, pay, publish or delete: asked about every time.
 RISKY = re.compile(
     r"(удал|сотр|очист|отправ|опублик|публик|оплат|купить|покуп|заказ|перевест|"
@@ -67,6 +73,11 @@ class Element:
     selected: Optional[bool] = None
     rect: Tuple[int, int, int, int] = (0, 0, 0, 0)
     extra: dict = field(default_factory=dict)
+
+    def label_acc(self) -> str:
+        """«нажал кнопку «Выбрать»», «выбрал вкладку «Звук»»."""
+        kind = KIND_RU_ACC.get(self.kind, "элемент")
+        return f"{kind} «{self.name}»" if self.name else kind
 
     @property
     def kind_ru(self) -> str:

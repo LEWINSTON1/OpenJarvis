@@ -177,16 +177,16 @@ class UICommands:
                 state = "включён" if fresh.toggled else "выключен"
                 return ActionResult(True, f"Готово: {el.label()} — {state}.")
             if method == "select" and fresh.selected:
-                return ActionResult(True, f"Выбрал {el.label()}.")
+                return ActionResult(True, f"Выбрал {el.label_acc()}.")
             try:
                 changed = ui.signature(win.handle) != before  # type: ignore[union-attr]
             except Exception:  # noqa: BLE001 - the window closed: it did something
                 changed = True
             if changed:
-                return ActionResult(True, f"Нажал {el.label()}.")
+                return ActionResult(True, f"Нажал {el.label_acc()}.")
             return ActionResult(
                 True,
-                f"Нажал {el.label()}, но в окне ничего заметно не изменилось.",
+                f"Нажал {el.label_acc()}, но в окне ничего заметно не изменилось.",
             )
 
         return self._run(  # type: ignore[attr-defined]
