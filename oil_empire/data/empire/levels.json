@@ -1,0 +1,469 @@
+{
+ "_comment": "Player levels. XP to reach level L = quad*(L-1)^2 + lin*(L-1). XP is derived: sum of weight * stat ^ power over 'sources' plus XP rewards. 'features' open at a level (and, if 'stage' is given, with that business stage). 'eras' are the five big stages of the company; an era is reached when all its conditions and those of the eras before it are met.",
+ "quad": 14,
+ "lin": 50,
+ "max_level": 60,
+ "sources": [
+  {
+   "stat": "lifetime_revenue",
+   "weight": 10,
+   "power": 0.4
+  },
+  {
+   "stat": "customers_served",
+   "weight": 1.0,
+   "power": 0.5
+  },
+  {
+   "stat": "upgrades_bought",
+   "weight": 3,
+   "power": 1.0
+  },
+  {
+   "stat": "missions_claimed",
+   "weight": 6,
+   "power": 1.0
+  },
+  {
+   "stat": "daily_claimed",
+   "weight": 6,
+   "power": 1.0
+  },
+  {
+   "stat": "objects_opened",
+   "weight": 15,
+   "power": 1.0
+  },
+  {
+   "stat": "contracts_completed",
+   "weight": 8,
+   "power": 1.0
+  },
+  {
+   "stat": "companies_bought",
+   "weight": 60,
+   "power": 1.0
+  }
+ ],
+ "reward": {
+  "cash": 60,
+  "growth": 1.42,
+  "cash_max": 2000000,
+  "tokens_every": 5,
+  "bonus_revenue": 0.005
+ },
+ "titles": [
+  {
+   "level": 1,
+   "name_key": "TITLE_1"
+  },
+  {
+   "level": 2,
+   "name_key": "TITLE_2"
+  },
+  {
+   "level": 3,
+   "name_key": "TITLE_3"
+  },
+  {
+   "level": 4,
+   "name_key": "TITLE_4"
+  },
+  {
+   "level": 5,
+   "name_key": "TITLE_5"
+  },
+  {
+   "level": 6,
+   "name_key": "TITLE_6"
+  },
+  {
+   "level": 7,
+   "name_key": "TITLE_7"
+  },
+  {
+   "level": 8,
+   "name_key": "TITLE_8"
+  },
+  {
+   "level": 9,
+   "name_key": "TITLE_9"
+  },
+  {
+   "level": 10,
+   "name_key": "TITLE_10"
+  },
+  {
+   "level": 12,
+   "name_key": "TITLE_12"
+  },
+  {
+   "level": 14,
+   "name_key": "TITLE_14"
+  },
+  {
+   "level": 16,
+   "name_key": "TITLE_16"
+  },
+  {
+   "level": 18,
+   "name_key": "TITLE_18"
+  },
+  {
+   "level": 20,
+   "name_key": "TITLE_20"
+  },
+  {
+   "level": 25,
+   "name_key": "TITLE_25"
+  },
+  {
+   "level": 30,
+   "name_key": "TITLE_30"
+  },
+  {
+   "level": 40,
+   "name_key": "TITLE_40"
+  },
+  {
+   "level": 50,
+   "name_key": "TITLE_50"
+  },
+  {
+   "level": 60,
+   "name_key": "TITLE_60"
+  }
+ ],
+ "features": [
+  {
+   "id": "garage",
+   "icon": "garage",
+   "level": 1,
+   "tab": "home",
+   "name_key": "FEAT_GARAGE",
+   "desc_key": "FEAT_GARAGE_DESC"
+  },
+  {
+   "id": "pricing",
+   "icon": "price",
+   "level": 1,
+   "tab": "home",
+   "name_key": "FEAT_PRICING",
+   "desc_key": "FEAT_PRICING_DESC"
+  },
+  {
+   "id": "perks",
+   "icon": "perk",
+   "level": 2,
+   "tab": "company",
+   "name_key": "FEAT_PERKS",
+   "desc_key": "FEAT_PERKS_DESC"
+  },
+  {
+   "id": "tank",
+   "icon": "tank",
+   "level": 2,
+   "tab": "home",
+   "name_key": "FEAT_TANK",
+   "desc_key": "FEAT_TANK_DESC"
+  },
+  {
+   "id": "employee",
+   "icon": "worker",
+   "level": 3,
+   "tab": "home",
+   "name_key": "FEAT_EMPLOYEE",
+   "desc_key": "FEAT_EMPLOYEE_DESC"
+  },
+  {
+   "id": "events",
+   "icon": "event",
+   "level": 3,
+   "tab": "home",
+   "name_key": "FEAT_EVENTS",
+   "desc_key": "FEAT_EVENTS_DESC"
+  },
+  {
+   "id": "stations",
+   "icon": "station",
+   "level": 4,
+   "tab": "stations",
+   "name_key": "FEAT_STATIONS",
+   "desc_key": "FEAT_STATIONS_DESC",
+   "stage": 2
+  },
+  {
+   "id": "staff",
+   "icon": "staff",
+   "level": 4,
+   "tab": "company",
+   "name_key": "FEAT_STAFF",
+   "desc_key": "FEAT_STAFF_DESC"
+  },
+  {
+   "id": "cafe",
+   "icon": "cafe",
+   "level": 5,
+   "tab": "home",
+   "name_key": "FEAT_CAFE",
+   "desc_key": "FEAT_CAFE_DESC"
+  },
+  {
+   "id": "shop",
+   "icon": "shop",
+   "level": 6,
+   "tab": "home",
+   "name_key": "FEAT_SHOP",
+   "desc_key": "FEAT_SHOP_DESC"
+  },
+  {
+   "id": "map",
+   "icon": "map",
+   "level": 7,
+   "tab": "map",
+   "name_key": "FEAT_MAP",
+   "desc_key": "FEAT_MAP_DESC"
+  },
+  {
+   "id": "rest",
+   "icon": "rest",
+   "level": 7,
+   "tab": "home",
+   "name_key": "SITE_REST",
+   "desc_key": "SITE_REST_DESC"
+  },
+  {
+   "id": "oil",
+   "icon": "pumpjack",
+   "level": 8,
+   "tab": "industry",
+   "name_key": "FEAT_OIL",
+   "desc_key": "FEAT_OIL_DESC",
+   "stage": 3
+  },
+  {
+   "id": "wash",
+   "icon": "wash",
+   "level": 8,
+   "tab": "home",
+   "name_key": "FEAT_WASH",
+   "desc_key": "FEAT_WASH_DESC"
+  },
+  {
+   "id": "deals",
+   "icon": "handshake",
+   "level": 9,
+   "tab": "company",
+   "name_key": "FEAT_DEALS",
+   "desc_key": "FEAT_DEALS_DESC"
+  },
+  {
+   "id": "research",
+   "icon": "research",
+   "level": 9,
+   "tab": "company",
+   "name_key": "FEAT_RESEARCH",
+   "desc_key": "FEAT_RESEARCH_DESC",
+   "stage": 3
+  },
+  {
+   "id": "warehouse",
+   "icon": "warehouse",
+   "level": 9,
+   "tab": "home",
+   "name_key": "SITE_WAREHOUSE",
+   "desc_key": "SITE_WAREHOUSE_DESC"
+  },
+  {
+   "id": "refinery",
+   "icon": "refinery",
+   "level": 10,
+   "tab": "industry",
+   "name_key": "FEAT_REFINERY",
+   "desc_key": "FEAT_REFINERY_DESC",
+   "stage": 4
+  },
+  {
+   "id": "office",
+   "icon": "office",
+   "level": 10,
+   "tab": "home",
+   "name_key": "SITE_OFFICE",
+   "desc_key": "SITE_OFFICE_DESC"
+  },
+  {
+   "id": "truckpark",
+   "icon": "truckpark",
+   "level": 11,
+   "tab": "home",
+   "name_key": "FEAT_TRUCKPARK",
+   "desc_key": "FEAT_TRUCKPARK_DESC"
+  },
+  {
+   "id": "service",
+   "icon": "service",
+   "level": 12,
+   "tab": "home",
+   "name_key": "FEAT_SERVICE",
+   "desc_key": "FEAT_SERVICE_DESC"
+  },
+  {
+   "id": "logistics",
+   "icon": "truck",
+   "level": 13,
+   "tab": "company",
+   "name_key": "FEAT_LOGISTICS",
+   "desc_key": "FEAT_LOGISTICS_DESC",
+   "stage": 5
+  },
+  {
+   "id": "restaurant",
+   "icon": "restaurant",
+   "level": 13,
+   "tab": "home",
+   "name_key": "SITE_RESTAURANT",
+   "desc_key": "SITE_RESTAURANT_DESC"
+  },
+  {
+   "id": "dispatch",
+   "icon": "dispatch",
+   "level": 13,
+   "tab": "home",
+   "name_key": "SITE_DISPATCH",
+   "desc_key": "SITE_DISPATCH_DESC"
+  },
+  {
+   "id": "hotel",
+   "icon": "hotel",
+   "level": 14,
+   "tab": "home",
+   "name_key": "FEAT_HOTEL",
+   "desc_key": "FEAT_HOTEL_DESC"
+  },
+  {
+   "id": "tankfarm",
+   "icon": "tankfarm",
+   "level": 14,
+   "tab": "home",
+   "name_key": "SITE_TANKFARM",
+   "desc_key": "SITE_TANKFARM_DESC"
+  },
+  {
+   "id": "trade",
+   "icon": "port",
+   "level": 15,
+   "tab": "map",
+   "name_key": "FEAT_TRADE",
+   "desc_key": "FEAT_TRADE_DESC"
+  },
+  {
+   "id": "ev",
+   "icon": "ev",
+   "level": 16,
+   "tab": "home",
+   "name_key": "FEAT_EV",
+   "desc_key": "FEAT_EV_DESC"
+  },
+  {
+   "id": "international",
+   "icon": "globe",
+   "level": 17,
+   "tab": "map",
+   "name_key": "FEAT_INTERNATIONAL",
+   "desc_key": "FEAT_INTERNATIONAL_DESC"
+  },
+  {
+   "id": "terminal",
+   "icon": "terminal",
+   "level": 17,
+   "tab": "home",
+   "name_key": "SITE_TERMINAL",
+   "desc_key": "SITE_TERMINAL_DESC"
+  },
+  {
+   "id": "prestige",
+   "icon": "star",
+   "level": 18,
+   "tab": "company",
+   "name_key": "FEAT_PRESTIGE",
+   "desc_key": "FEAT_PRESTIGE_DESC",
+   "stage": 6
+  },
+  {
+   "id": "corporations",
+   "icon": "company",
+   "level": 20,
+   "tab": "company",
+   "name_key": "FEAT_CORPORATIONS",
+   "desc_key": "FEAT_CORPORATIONS_DESC"
+  }
+ ],
+ "eras": [
+  {
+   "n": 1,
+   "name_key": "ERA_1",
+   "conditions": []
+  },
+  {
+   "n": 2,
+   "name_key": "ERA_2",
+   "conditions": [
+    {
+     "type": "stage",
+     "target": 2
+    },
+    {
+     "type": "stat",
+     "stat": "cafes_opened",
+     "target": 1
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "name_key": "ERA_3",
+   "conditions": [
+    {
+     "type": "stat",
+     "stat": "cities_opened",
+     "target": 2
+    },
+    {
+     "type": "stat",
+     "stat": "objects_built",
+     "target": 3
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "name_key": "ERA_4",
+   "conditions": [
+    {
+     "type": "stage",
+     "target": 5
+    },
+    {
+     "type": "stat",
+     "stat": "wells_drilled",
+     "target": 6
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "name_key": "ERA_5",
+   "conditions": [
+    {
+     "type": "stage",
+     "target": 6
+    },
+    {
+     "type": "stat",
+     "stat": "countries_opened",
+     "target": 1
+    }
+   ]
+  }
+ ]
+}

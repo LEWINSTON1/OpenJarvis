@@ -1,0 +1,229 @@
+{
+ "_comment": "Staff roles. A person's bonus = (base + per_level*(level-1)) * talent, active while the salary is paid. Salary/min = salary*(1+0.2*(level-1))*talent. Levels need minutes worked (xp_per_level*level) and a training fee hire_cost*train_growth^level (or one token instead of the work). Cafe roles work in the cafe (see cafe.json for places per cafe level).",
+ "max_level": 10,
+ "xp_per_level": 8,
+ "train_growth": 1.6,
+ "salary_per_level": 0.2,
+ "candidates": 3,
+ "talent": [
+  0.8,
+  1.3
+ ],
+ "names": 24,
+ "mark": {
+  "name": 0,
+  "promote_level": 5
+ },
+ "roles": [
+  {
+   "id": "manager",
+   "scope": "company",
+   "feature": "garage",
+   "icon": "staff",
+   "salary": 8,
+   "hire_cost": 400,
+   "effects": [
+    {
+     "stat": "service_speed",
+     "base": 0.08,
+     "per_level": 0.02
+    },
+    {
+     "stat": "demand",
+     "base": 0.02,
+     "per_level": 0.01
+    }
+   ]
+  },
+  {
+   "id": "engineer",
+   "scope": "company",
+   "feature": "staff",
+   "icon": "service",
+   "salary": 10,
+   "hire_cost": 900,
+   "effects": [
+    {
+     "stat": "running_costs",
+     "base": 0.05,
+     "per_level": 0.015
+    },
+    {
+     "stat": "cleaning",
+     "base": 1,
+     "per_level": 0
+    }
+   ]
+  },
+  {
+   "id": "operator",
+   "scope": "company",
+   "feature": "stations",
+   "icon": "dispenser",
+   "salary": 9,
+   "hire_cost": 700,
+   "effects": [
+    {
+     "stat": "station_traffic",
+     "base": 0.05,
+     "per_level": 0.012
+    }
+   ]
+  },
+  {
+   "id": "mechanic",
+   "scope": "company",
+   "feature": "wash",
+   "icon": "service",
+   "salary": 14,
+   "hire_cost": 1800,
+   "effects": [
+    {
+     "stat": "service_speed",
+     "base": 0.05,
+     "per_level": 0.012
+    }
+   ]
+  },
+  {
+   "id": "accountant",
+   "scope": "company",
+   "feature": "staff",
+   "icon": "cash",
+   "salary": 16,
+   "hire_cost": 2500,
+   "effects": [
+    {
+     "stat": "revenue",
+     "base": 0.03,
+     "per_level": 0.006
+    }
+   ]
+  },
+  {
+   "id": "region_manager",
+   "scope": "company",
+   "feature": "map",
+   "icon": "map",
+   "salary": 50,
+   "hire_cost": 9000,
+   "effects": [
+    {
+     "stat": "city_income",
+     "base": 0.08,
+     "per_level": 0.02
+    }
+   ]
+  },
+  {
+   "id": "logistician",
+   "scope": "company",
+   "feature": "logistics",
+   "icon": "truck",
+   "salary": 60,
+   "hire_cost": 25000,
+   "effects": [
+    {
+     "stat": "truck_speed",
+     "base": 0.1,
+     "per_level": 0.02
+    },
+    {
+     "stat": "transport_costs",
+     "base": 0.06,
+     "per_level": 0.015
+    }
+   ]
+  },
+  {
+   "id": "director",
+   "scope": "company",
+   "feature": "oil",
+   "icon": "industry",
+   "salary": 70,
+   "hire_cost": 20000,
+   "effects": [
+    {
+     "stat": "well_output",
+     "base": 0.06,
+     "per_level": 0.015
+    },
+    {
+     "stat": "refinery_capacity",
+     "base": 0.06,
+     "per_level": 0.015
+    }
+   ]
+  },
+  {
+   "id": "barista",
+   "scope": "cafe",
+   "feature": "cafe",
+   "icon": "cafe",
+   "salary": 4,
+   "hire_cost": 150,
+   "effects": [
+    {
+     "stat": "work",
+     "base": 1,
+     "per_level": 0.12
+    }
+   ]
+  },
+  {
+   "id": "cashier",
+   "scope": "cafe",
+   "feature": "cafe",
+   "icon": "cash",
+   "salary": 3,
+   "hire_cost": 120,
+   "effects": [
+    {
+     "stat": "work",
+     "base": 1,
+     "per_level": 0.12
+    }
+   ]
+  },
+  {
+   "id": "cook",
+   "scope": "cafe",
+   "feature": "cafe",
+   "icon": "food",
+   "salary": 6,
+   "hire_cost": 300,
+   "effects": [
+    {
+     "stat": "work",
+     "base": 1,
+     "per_level": 0.12
+    }
+   ]
+  },
+  {
+   "id": "admin",
+   "scope": "cafe",
+   "feature": "cafe",
+   "icon": "staff",
+   "salary": 12,
+   "hire_cost": 1500,
+   "effects": [
+    {
+     "stat": "cafe_speed",
+     "base": 0.1,
+     "per_level": 0.02
+    }
+   ]
+  }
+ ],
+ "station_manager": {
+  "hire_factor": 0.3,
+  "salary_factor": 0.0022,
+  "traffic": 0.08,
+  "traffic_per_level": 0.03,
+  "max_level": 5,
+  "xp_per_level": 15,
+  "budget": 0.25,
+  "every_s": 20
+ }
+}

@@ -1,0 +1,13 @@
+# Godot 4
+.godot/
+/android/
+*.tmp
+# Exports / builds
+/build/
+*.apk
+*.aab
+# Signing material and secrets — NEVER commit
+*.keystore
+*.jks
+export_credentials.cfg
+.env

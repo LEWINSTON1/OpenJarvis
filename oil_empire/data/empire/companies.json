@@ -1,0 +1,237 @@
+{
+ "_comment": "Rival companies and businesses for sale. Rivals decide every tick_s of game time by fixed rules (see Companies.tick). Numbers: capital in USD, stations per city at the start. 'targets' are independent businesses that can be bought; assets become your objects in that city. Owners: tough/normal/desperate set how far they go down in price.",
+ "tick_s": 120,
+ "station_cost": 40000,
+ "station_running": 110,
+ "margin_per_l": 0.62,
+ "war_step": 0.03,
+ "war_max": 0.15,
+ "value_minutes": 90,
+ "value_per_station": 32000,
+ "owners": {
+  "tough": {
+   "floor": 1.0,
+   "patience": 2
+  },
+  "normal": {
+   "floor": 0.88,
+   "patience": 3
+  },
+  "desperate": {
+   "floor": 0.72,
+   "patience": 4
+  }
+ },
+ "loan": {
+  "down": 0.3,
+  "interest": 0.25,
+  "minutes": 60
+ },
+ "stake_step": 0.25,
+ "dividend": 0.5,
+ "cooldown_s": 600,
+ "rivals": [
+  {
+   "id": "blue",
+   "name_key": "RIVAL_BLUE",
+   "logo": "drop",
+   "color": "#2F7DE1",
+   "capital": 120000,
+   "level": 2,
+   "trucks": 3,
+   "cafes": 2,
+   "debt": 20000,
+   "reputation": 58,
+   "owner": "normal",
+   "cities": {
+    "greenhill": 1,
+    "ironford": 1,
+    "northgate": 2,
+    "seaport": 1,
+    "riverton": 1,
+    "londra": 1,
+    "crossway": 1
+   }
+  },
+  {
+   "id": "rocket",
+   "name_key": "RIVAL_ROCKET",
+   "logo": "rocket",
+   "color": "#EE5440",
+   "capital": 80000,
+   "level": 1,
+   "trucks": 2,
+   "cafes": 0,
+   "debt": 60000,
+   "reputation": 46,
+   "owner": "desperate",
+   "cities": {
+    "greenhill": 1,
+    "blackwell": 1,
+    "northgate": 1,
+    "goldbridge": 1,
+    "kaido": 1,
+    "crossway": 1,
+    "unionhub": 1
+   }
+  },
+  {
+   "id": "sunny",
+   "name_key": "RIVAL_SUNNY",
+   "logo": "sun",
+   "color": "#F2B705",
+   "capital": 200000,
+   "level": 3,
+   "trucks": 5,
+   "cafes": 4,
+   "debt": 0,
+   "reputation": 70,
+   "owner": "tough",
+   "cities": {
+    "ironford": 1,
+    "riverton": 1,
+    "northgate": 1,
+    "seaport": 1,
+    "goldbridge": 2,
+    "emirata": 1,
+    "unionhub": 1
+   }
+  }
+ ],
+ "targets": [
+  {
+   "id": "t_oldpump",
+   "name_key": "TARGET_OLDPUMP",
+   "kind": "station",
+   "city": "greenhill",
+   "level": 9,
+   "assets": [
+    {
+     "kind": "station",
+     "level": 1
+    }
+   ],
+   "condition": 0.55,
+   "debt": 3000,
+   "staff": 4,
+   "reputation": 40,
+   "owner": "desperate"
+  },
+  {
+   "id": "t_bakery",
+   "name_key": "TARGET_BAKERY",
+   "kind": "cafe",
+   "city": "greenhill",
+   "level": 9,
+   "assets": [
+    {
+     "kind": "cafe",
+     "level": 2
+    }
+   ],
+   "condition": 0.85,
+   "debt": 0,
+   "staff": 5,
+   "reputation": 66,
+   "owner": "normal"
+  },
+  {
+   "id": "t_ironstore",
+   "name_key": "TARGET_IRONSTORE",
+   "kind": "warehouse",
+   "city": "ironford",
+   "level": 10,
+   "assets": [
+    {
+     "kind": "warehouse",
+     "level": 2
+    }
+   ],
+   "condition": 0.7,
+   "debt": 8000,
+   "staff": 5,
+   "reputation": 52,
+   "owner": "normal"
+  },
+  {
+   "id": "t_wildcat",
+   "name_key": "TARGET_WILDCAT",
+   "kind": "field",
+   "city": "blackwell",
+   "level": 11,
+   "assets": [
+    {
+     "kind": "rig",
+     "level": 2
+    }
+   ],
+   "condition": 0.6,
+   "debt": 30000,
+   "staff": 8,
+   "reputation": 44,
+   "owner": "desperate"
+  },
+  {
+   "id": "t_riverchain",
+   "name_key": "TARGET_RIVERCHAIN",
+   "kind": "chain",
+   "city": "riverton",
+   "level": 12,
+   "assets": [
+    {
+     "kind": "station",
+     "level": 2
+    },
+    {
+     "kind": "station",
+     "level": 1
+    },
+    {
+     "kind": "cafe",
+     "level": 1
+    }
+   ],
+   "condition": 0.75,
+   "debt": 20000,
+   "staff": 13,
+   "reputation": 57,
+   "owner": "normal"
+  },
+  {
+   "id": "t_longhaul",
+   "name_key": "TARGET_LONGHAUL",
+   "kind": "fleet",
+   "city": "seaport",
+   "level": 13,
+   "assets": [
+    {
+     "kind": "depot",
+     "level": 2
+    }
+   ],
+   "condition": 0.65,
+   "debt": 45000,
+   "staff": 14,
+   "reputation": 49,
+   "owner": "normal"
+  },
+  {
+   "id": "t_smallref",
+   "name_key": "TARGET_SMALLREF",
+   "kind": "refinery",
+   "city": "ironford",
+   "level": 14,
+   "assets": [
+    {
+     "kind": "refinery",
+     "level": 1
+    }
+   ],
+   "condition": 0.6,
+   "debt": 90000,
+   "staff": 20,
+   "reputation": 45,
+   "owner": "tough"
+  }
+ ]
+}

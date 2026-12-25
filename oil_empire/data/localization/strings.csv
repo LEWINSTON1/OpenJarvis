@@ -1,0 +1,1577 @@
+keys,en,ru
+GAME_TITLE,PETROLEUM EMPIRE,PETROLEUM EMPIRE
+MENU_SUBTITLE,From one garage to a global fuel network,От одного гаража до мировой топливной сети
+MENU_CONTINUE,Continue,Продолжить
+MENU_PLAY,Play,Играть
+MENU_NEW_GAME,New game,Новая игра
+MENU_SETTINGS,Settings,Настройки
+MENU_NEW_GAME_CONFIRM_TITLE,Start a new game?,Начать новую игру?
+MENU_NEW_GAME_CONFIRM_BODY,Your current progress will be replaced by a new game. A copy of the current save is kept on this device.,Текущий прогресс будет заменён новой игрой. Копия текущего сохранения останется на устройстве.
+COMMON_CANCEL,Cancel,Отмена
+COMMON_OK,OK,OK
+COMMON_BACK,Back,Назад
+STAGE_LABEL,Stage {n},Этап {n}
+STAGE_1_NAME,Garage Owner,Владелец гаража
+HUD_CASH,Cash,Деньги
+HUD_FUEL,Fuel,Топливо
+HUD_INCOME,Income / min,Доход / мин
+HUD_TANK_EMPTY,Tank empty — customers are driving away!,Резервуар пуст — клиенты уезжают!
+HUD_TANK_LOW,Fuel is running low,Топливо заканчивается
+FUEL_SUPPLY_TITLE,Fuel supply,Закупка топлива
+FUEL_PRICES,Buy at {buy}/L · Sell at {sell}/L,Закупка {buy}/л · Продажа {sell}/л
+BTN_BUY_FUEL,Buy {liters},Купить {liters}
+BTN_FILL_TANK,Fill tank,Заполнить
+UPGRADES_TITLE,Upgrades,Улучшения
+UPG_DISPENSER_NAME,Fuel dispenser,Топливная колонка
+UPG_DISPENSER_DESC,"Faster pumping: shorter queues, more customers served.","Быстрее заправка: короче очередь, больше клиентов."
+UPG_TANK_NAME,Storage tank,Резервуар
+UPG_TANK_DESC,A bigger tank lets you sell longer between purchases.,Больший резервуар — дольше торговля без закупок.
+UPG_EFFECT_PUMP_RATE_BONUS,Pump speed: {cur} › {next},Скорость: {cur} › {next}
+UPG_EFFECT_TANK_CAPACITY_BONUS_L,Capacity: {cur} › {next},Объём: {cur} › {next}
+UPG_EFFECT_MAXED_PUMP_RATE_BONUS,Pump speed: {cur},Скорость: {cur}
+UPG_EFFECT_MAXED_TANK_CAPACITY_BONUS_L,Capacity: {cur},Объём: {cur}
+UPG_LEVEL,Lv. {level},Ур. {level}
+UPG_MAX,MAX,МАКС
+UPG_UPGRADE,Upgrade,Улучшить
+UPG_REQUIRES,Requires {name} Lv. {level},"Нужно: {name}, ур. {level}"
+STATS_TITLE,Business stats,Статистика
+STATS_SERVED,Customers served,Обслужено клиентов
+STATS_LOST,Missed customers,Упущено клиентов
+STATS_SOLD,Fuel sold,Продано топлива
+STATS_PROFIT,Lifetime profit,Прибыль за всё время
+NAV_HOME,Home,Главная
+NAV_SETTINGS,Settings,Настройки
+SETTINGS_TITLE,Settings,Настройки
+SETTINGS_LANGUAGE,Language,Язык
+LANG_EN,English,English
+LANG_RU,Русский,Русский
+SETTINGS_PROGRESS,Progress,Прогресс
+SETTINGS_LAST_SAVED,Last saved: {time},Последнее сохранение: {time}
+SETTINGS_NEVER_SAVED,Not saved yet,Ещё не сохранено
+SETTINGS_SAVE_NOW,Save now,Сохранить
+SETTINGS_RESET,Reset progress,Сбросить прогресс
+SETTINGS_RESET_CONFIRM_TITLE,Reset all progress?,Сбросить весь прогресс?
+SETTINGS_RESET_CONFIRM_BODY,"Cash, fuel, upgrades and statistics will start over. A copy of the current save is kept on this device.","Деньги, топливо, улучшения и статистика начнутся заново. Копия текущего сохранения останется на устройстве."
+SETTINGS_RESET_CONFIRM,Reset,Сбросить
+SETTINGS_MAIN_MENU,Main menu,Главное меню
+SETTINGS_VERSION,Version {v},Версия {v}
+NOTIFY_NO_CASH,Not enough cash,Недостаточно денег
+NOTIFY_TANK_FULL,The tank is full,Резервуар полон
+NOTIFY_LOCKED,Requirements not met,Условия не выполнены
+NOTIFY_MAX_LEVEL,Maximum level reached,Достигнут максимальный уровень
+NOTIFY_INVALID,Action not available,Действие недоступно
+NOTIFY_SAVED,Progress saved,Прогресс сохранён
+NOTIFY_SAVE_FAILED,Could not save progress,Не удалось сохранить прогресс
+NOTIFY_RECOVERED,Save file was damaged and has been restored from a backup.,Файл сохранения был повреждён и восстановлен из резервной копии.
+NOTIFY_LOAD_FAILED,Save file could not be read. A new game was started; the damaged file was kept.,"Не удалось прочитать сохранение. Начата новая игра, повреждённый файл сохранён."
+NOTIFY_NEWER_VERSION,This save was made by a newer version of the game. Please update — saving is paused to protect it.,Сохранение создано более новой версией игры. Обновите игру — запись приостановлена для защиты данных.
+NOTIFY_UPGRADED,{name} upgraded to Lv. {level},{name}: уровень {level}
+UNIT_LITERS,{value} L,{value} л
+UNIT_LPS,{value} L/s,{value} л/с
+UPG_TRAFFIC_NAME,Roadside sign,Придорожный щит
+UPG_TRAFFIC_DESC,A bigger sign brings more drivers to your pumps.,Большой щит привлекает больше водителей.
+UPG_EFFECT_ARRIVAL_RATE_BONUS,Customers: {cur} › {next},Клиенты: {cur} › {next}
+UPG_EFFECT_MAXED_ARRIVAL_RATE_BONUS,Customers: {cur},Клиенты: {cur}
+UPG_ATTENDANT_NAME,Fuel attendant,Заправщик
+UPG_ATTENDANT_DESC,Your first employee. Reorders fuel when the tank runs low.,"Первый сотрудник. Сам заказывает топливо, когда бак пустеет."
+UPG_EFFECT_AUTO_RESTOCK,Restocks below {cur} · {next},Закупка ниже {cur} · {next}
+UPG_EFFECT_MAXED_AUTO_RESTOCK,Restocks below {cur} · {next},Закупка ниже {cur} · {next}
+UPG_HIRE,Hire,Нанять
+UPG_HIRED,HIRED,НАНЯТ
+UNIT_PER_MIN,{value} / min,{value} / мин
+ATTENDANT_STATUS,Attendant on duty: refills the tank below {cur},Заправщик на смене: пополняет бак ниже {cur}
+STATS_WAGES,Wages paid,Выплачено зарплат
+NAV_MISSIONS,Missions,Задания
+MIS_TITLE,Missions,Задания
+MIS_SUMMARY,Completed: {done} of {total},Выполнено: {done} из {total}
+MIS_CURRENT_GOAL,Current goal,Текущая цель
+MIS_CLAIM,Claim,Забрать
+MIS_CLAIMED,Done,Готово
+MIS_REWARD,Reward: {cash},Награда: {cash}
+MIS_BUY_FUEL,Buy a batch of fuel,Купите партию топлива
+MIS_SERVE_5,Serve 5 customers,Обслужите 5 клиентов
+MIS_DISPENSER_1,Upgrade the dispenser,Улучшите колонку
+MIS_TANK_1,Expand the fuel tank,Расширьте бак
+MIS_REVENUE_1000,"Earn $1,000 in sales","Заработайте $1,000 на продажах"
+MIS_HIRE,Hire a fuel attendant,Наймите заправщика
+MIS_DISPENSER_6,Upgrade the dispenser to level 6,Улучшите колонку до 6 уровня
+MIS_TRAFFIC_1,Put up a roadside sign,Установите придорожный щит
+MIS_SERVE_250,Serve 250 customers,Обслужите 250 клиентов
+MIS_PROFIT_5000,"Make $5,000 profit","Получите $5,000 прибыли"
+NOTIFY_MISSION_REWARD,Reward collected: {cash},Награда получена: {cash}
+NOTIFY_MISSION_NOT_DONE,Mission not completed yet,Задание ещё не выполнено
+NOTIFY_MISSION_CLAIMED,Reward already collected,Награда уже получена
+OFFLINE_TITLE,Welcome back!,С возвращением!
+OFFLINE_BODY,Your garage kept working for {time}.,Ваш гараж работал без вас {time}.
+OFFLINE_DURATION,{h} h {m} min,{h} ч {m} мин
+OFFLINE_CAPPED,Offline earnings are limited to {h} hours.,Офлайн-доход ограничен {h} часами.
+OFFLINE_TANK_EMPTY,"The tank was empty, so nothing was sold. Hire an attendant to restock automatically.","Бак был пуст, продаж не было. Наймите заправщика, чтобы топливо закупалось само."
+OFFLINE_SOLD,Fuel sold,Продано топлива
+OFFLINE_REVENUE,Revenue,Выручка
+OFFLINE_FUEL_COST,Fuel purchases,Закупка топлива
+OFFLINE_WAGES,Wages,Зарплаты
+OFFLINE_NET,Net cash,Итого на счёт
+OFFLINE_COLLECT,Collect,Забрать
+SETTINGS_SOUND,Sound,Звук
+SETTINGS_MUSIC,Music,Музыка
+SETTINGS_SFX,Effects,Эффекты
+SETTINGS_VIBRATION,Vibration,Вибрация
+SETTINGS_PRIVACY,Privacy,Конфиденциальность
+SETTINGS_ANALYTICS,Share anonymous usage stats,Отправлять анонимную статистику
+SETTINGS_ANALYTICS_HINT,"Off by default. Only gameplay events, no personal data. Nothing is sent yet in this version.","По умолчанию выключено. Только игровые события, без личных данных. В этой версии ничего не отправляется."
+NOTIFY_HIRED,{name} hired,{name}: нанят
+UNIT_WAGE,{value}/min,{value}/мин
+STAGE_2_NAME,Fuel Business,Топливный бизнес
+STAGE_2_DESC,"Open real gas stations: several pumps, automatic fuel supply and staff.","Открывайте настоящие заправки: несколько колонок, автозакупка топлива и персонал."
+STAGE_NEXT,Next: stage {n},Далее: этап {n}
+STAGE_OPEN,Open for {cost},Открыть за {cost}
+COND_STAT_LIFETIME_REVENUE,Sales revenue,Выручка от продаж
+COND_STAT_CUSTOMERS_SERVED,Customers served,Обслужено клиентов
+COND_STAT_LIFETIME_PROFIT,Profit,Прибыль
+COND_UPGRADE,{name}: level,{name}: уровень
+COND_STAGE,Business stage,Этап бизнеса
+COND_STATIONS,Stations owned,Заправок во владении
+NAV_STATIONS,Stations,Заправки
+STATIONS_TITLE,Gas stations,Заправки
+STATIONS_SUMMARY,Stations: {n} · net profit {profit}/min,Заправок: {n} · чистая прибыль {profit}/мин
+STATION_ROADSIDE,Roadside station,Придорожная заправка
+STATION_ROADSIDE_DESC,A small station on a country road.,Небольшая заправка у загородной дороги.
+STATION_HIGHWAY,Highway station,Заправка на трассе
+STATION_HIGHWAY_DESC,Busy traffic and bigger tanks to fill.,Плотный поток и большие баки.
+STATION_CITY,City station,Городская заправка
+STATION_CITY_DESC,Constant flow of cars at premium prices.,Непрерывный поток машин и высокие цены.
+STATION_STATS,Pumps: {pumps} · {cust} customers/min · {profit}/min,Колонок: {pumps} · {cust} клиентов/мин · {profit}/мин
+STATION_PREVIEW,{pumps} pumps · about {profit}/min,{pumps} колонки · около {profit}/мин
+STATION_REQUIRES,Requires: {name},Нужно: {name}
+STATION_BUY,Buy,Купить
+STATION_STATUS_OK,Open,Работает
+STATION_STATUS_NO_FUEL,No fuel,Нет топлива
+STATION_STATUS_NO_CASH,No cash,Нет денег
+SUPG_PUMPS,Extra pump,Доп. колонка
+SUPG_SPEED,Fast pumps,Быстрые колонки
+SUPG_TRAFFIC,Advertising,Реклама
+SUPG_STORAGE,Storage,Хранилище
+SUPG_EFFECT_PROFIT,Profit: {cur} › {next} /min,Прибыль: {cur} › {next} /мин
+SUPG_EFFECT_PROFIT_MAX,Profit: {cur} /min,Прибыль: {cur} /мин
+SUPG_EFFECT_TANK,Tank: {cur} › {next},Бак: {cur} › {next}
+SUPG_EFFECT_TANK_MAX,Tank: {cur},Бак: {cur}
+DAILY_TITLE,Daily missions,Ежедневные задания
+DAILY_RESETS_IN,New missions in {h} h {m} min,Новые задания через {h} ч {m} мин
+DAILY_SERVE,Serve {n} customers,Обслужите {n} клиентов
+DAILY_SELL,Sell {n} of fuel,Продайте {n} топлива
+DAILY_REVENUE,Earn {n} in sales,Заработайте {n} на продажах
+DAILY_UPGRADES,Buy {n} upgrades,Купите {n} улучшения
+DAILY_RESTOCK,Buy {n} of fuel,Закупите {n} топлива
+MIS_TUTORIAL_TITLE,Getting started,Обучение
+ACH_TITLE,Achievements,Достижения
+ACH_REV_10K,Earn $10K in sales,Выручка $10K
+ACH_REV_100K,Earn $100K in sales,Выручка $100K
+ACH_REV_1M,Earn $1M in sales,Выручка $1M
+ACH_CUST_1K,"Serve 1,000 customers","Обслужите 1,000 клиентов"
+ACH_CUST_10K,"Serve 10,000 customers","Обслужите 10,000 клиентов"
+ACH_LITERS_100K,Sell 100K L of fuel,Продайте 100K л топлива
+ACH_STAGE_2,Reach stage 2,Дойдите до 2 этапа
+ACH_STATION_1,Buy your first station,Купите первую заправку
+ACH_STATION_3,Own 3 stations,Владейте 3 заправками
+ACH_UPGRADES_50,Buy 50 upgrades,Купите 50 улучшений
+ACH_DAILY_10,Complete 10 daily missions,Выполните 10 ежедневных заданий
+NOTIFY_STAGE_UNLOCKED,Stage {n} open: {name},Открыт этап {n}: {name}
+NOTIFY_STAGE_NOT_READY,Requirements not met yet,Условия ещё не выполнены
+NOTIFY_STATION_BOUGHT,{name} is open!,{name}: открыта!
+NOTIFY_STATION_OWNED,You already own this station,Эта заправка уже ваша
+NOTIFY_ACHIEVEMENT,Achievement ready to claim: {name},Достижение выполнено: {name}
+NOTIFY_ACHIEVEMENTS,{n} achievements ready to claim,Готово к получению достижений: {n}
+OFFLINE_BODY_BUSINESS,Your business kept working for {time}.,Ваш бизнес работал без вас {time}.
+OFFLINE_OPERATING,Running costs,Расходы на работу
+STATS_OPERATING,Station costs,Расходы заправок
+STAGE_3_NAME,Oil Extraction,Нефтедобыча
+STAGE_3_DESC,"Buy oil fields, drill wells and sell crude oil by the barrel.","Покупайте месторождения, бурите скважины и продавайте нефть баррелями."
+STAGE_4_NAME,Refinery,Нефтепереработка
+STAGE_4_DESC,Build a refinery: turn crude into gasoline and diesel worth almost twice as much.,"Постройте НПЗ: перерабатывайте нефть в бензин и дизель, которые стоят почти вдвое дороже."
+COND_STAT_CRUDE_PRODUCED,Crude oil produced (bbl),Добыто нефти (барр.)
+COND_STAT_WELLS_DRILLED,Wells drilled,Пробурено скважин
+NAV_INDUSTRY,Industry,Промышл.
+IND_TITLE,Industry,Промышленность
+IND_SUMMARY,Crude {bpm} bbl/min · net profit {profit}/min,Нефть {bpm} барр./мин · чистая прибыль {profit}/мин
+IND_STOCKS,Stock and sales,Запасы и продажа
+IND_AUTO,Auto,Авто
+IND_SELL,Sell,Продать
+IND_PRICE_BBL,Market: {price} per barrel,Рынок: {price} за баррель
+IND_PRICE_L,Market: {price} per liter,Рынок: {price} за литр
+IND_STORAGE,Oil storage: {cur} › {next},Нефтехранилище: {cur} › {next}
+IND_STORAGE_MAX,Oil storage: {cur},Нефтехранилище: {cur}
+IND_FIELDS,Oil fields,Месторождения
+IND_STATUS_IDLE,Idle,Простой
+IND_STATUS_OK,Working,Работает
+IND_STATUS_NO_CASH,No cash,Нет денег
+IND_STATUS_FULL,Storage full,Склад полон
+IND_STATUS_NO_CRUDE,No crude,Нет нефти
+RES_CRUDE,Crude oil,Нефть
+RES_GASOLINE,Gasoline,Бензин
+RES_DIESEL,Diesel,Дизель
+UNIT_BBL,{value} bbl,{value} барр.
+FIELD_PRAIRIE,Prairie field,Степное месторождение
+FIELD_PRAIRIE_DESC,Shallow oil: cheap wells for a start.,Неглубокая нефть: дешёвые скважины для начала.
+FIELD_DESERT,Desert field,Пустынное месторождение
+FIELD_DESERT_DESC,Deep reservoirs: 2.5× output per well.,Глубокие пласты: в 2.5 раза больше нефти со скважины.
+FIELD_OFFSHORE,Offshore platform,Морская платформа
+FIELD_OFFSHORE_DESC,The richest wells: 6× output per well.,Самые богатые скважины: в 6 раз больше нефти.
+FIELD_INFO,Wells: {n} of {max} · {bpm} bbl/min,Скважин: {n} из {max} · {bpm} барр./мин
+FIELD_PREVIEW,Up to {max} wells · {bpm} bbl/min each,До {max} скважин · {bpm} барр./мин каждая
+WELL_N,Well {n},Скважина {n}
+WELL_EFFECT,Pumpjack: {cur} › {next} bbl/min,Качалка: {cur} › {next} барр./мин
+WELL_EFFECT_MAX,Pumpjack: {cur} bbl/min,Качалка: {cur} барр./мин
+WELL_DRILL,Drill a well · {cost} (+{bpm} bbl/min),Бурить скважину · {cost} (+{bpm} барр./мин)
+REF_NAME,Refinery,НПЗ
+REF_INFO,"Up to {cap} bbl/min · gasoline {g}%, diesel {d}%","До {cap} барр./мин · бензин {g}%, дизель {d}%"
+REF_BUILD,Build the refinery · {cost},Построить НПЗ · {cost}
+RUPG_CAPACITY,Capacity,Мощность
+RUPG_EFFICIENCY,Efficiency,Эффективность
+RUPG_STORAGE,Product tanks,Резервуары
+REF_EFFECT_CAPACITY,{cur} › {next} bbl/min,{cur} › {next} барр./мин
+REF_EFFECT_YIELD,Fuel per barrel: {cur}% › {next}%,Топлива из барреля: {cur}% › {next}%
+REF_EFFECT_STORAGE,Gasoline tank: {cur} › {next} L,Бак бензина: {cur} › {next} л
+NOTIFY_FIELD_BOUGHT,Oil field bought. Drill the first well!,Месторождение куплено. Бурите первую скважину!
+NOTIFY_WELL_DRILLED,New well is pumping!,Новая скважина качает нефть!
+NOTIFY_REFINERY_BUILT,The refinery is running!,НПЗ запущен!
+NOTIFY_SOLD,{what} sold for {cash},{what}: продано на {cash}
+NOTIFY_NOTHING_TO_SELL,Nothing to sell,Нечего продавать
+ACH_STAGE_3,Reach stage 3,Дойдите до 3 этапа
+ACH_WELL_1,Drill your first well,Пробурите первую скважину
+ACH_WELLS_10,Drill 10 wells,Пробурите 10 скважин
+ACH_CRUDE_10K,"Produce 10,000 barrels","Добудьте 10,000 баррелей"
+ACH_STAGE_4,Reach stage 4,Дойдите до 4 этапа
+ACH_REFINED_100K,Refine 100K L of gasoline,Произведите 100K л бензина
+OFFLINE_OIL_REVENUE,incl. oil and refined fuel,в т.ч. нефть и продукты НПЗ
+STATS_CRUDE_STOCK,Crude oil in storage,Нефть на складе
+STATS_CRUDE_PRODUCED,Crude oil produced,Добыто нефти
+STAGE_5_NAME,Logistics,Логистика
+STAGE_5_DESC,Buy fuel trucks: supply your stations from your refinery and take delivery contracts. Research opens.,Покупайте бензовозы: снабжайте заправки со своего НПЗ и берите контракты на доставку. Открываются исследования.
+STAGE_6_NAME,Oil Empire,Нефтяная империя
+STAGE_6_DESC,Your company is a national name. Sell it and start over with permanent Legacy.,Ваша компания известна всей стране. Продайте её и начните заново с постоянным Наследием.
+COND_STAT_GASOLINE_PRODUCED_L,Gasoline refined (L),Произведено бензина (л)
+COND_STAT_LITERS_DELIVERED,Fuel delivered by trucks (L),Доставлено бензовозами (л)
+ACH_STAGE_5,Reach stage 5,Дойдите до 5 этапа
+ACH_DELIVERED_100K,Deliver 100K L by truck,Доставьте 100K л бензовозами
+ACH_CONTRACTS_10,Complete 10 contracts,Выполните 10 контрактов
+ACH_RESEARCH_5,Complete 5 research projects,Завершите 5 исследований
+ACH_STAGE_6,Build an Oil Empire,Постройте нефтяную империю
+ACH_PRESTIGE_1,Sell your company once,Продайте компанию в первый раз
+ACH_REPUTATION_50,Earn 50 Legacy,Заработайте 50 Наследия
+TECH_MARKETING,Station marketing,Маркетинг заправок
+TECH_MARKETING_DESC,+10% customers at all stations,+10% клиентов на всех заправках
+TECH_DRILL,Diamond drill bits,Алмазные долота
+TECH_DRILL_DESC,+15% oil from every well,+15% нефти с каждой скважины
+TECH_ROUTES,Route planning,Планирование маршрутов
+TECH_ROUTES_DESC,+15% truck speed,+15% к скорости бензовозов
+TECH_CATALYST,Catalytic cracking,Каталитический крекинг
+TECH_CATALYST_DESC,+20% refinery capacity,+20% к мощности НПЗ
+TECH_LOYALTY,Loyalty cards,Карты лояльности
+TECH_LOYALTY_DESC,+5% fuel price at stations,+5% к цене топлива на заправках
+TECH_SEISMIC,Seismic survey,Сейсморазведка
+TECH_SEISMIC_DESC,+20% oil from every well,+20% нефти с каждой скважины
+TECH_TANKERS,Larger tankers,Большие цистерны
+TECH_TANKERS_DESC,+25% truck capacity,+25% к вместимости бензовозов
+TECH_HYDRO,Hydrocracking,Гидрокрекинг
+TECH_HYDRO_DESC,+25% refinery capacity,+25% к мощности НПЗ
+TECH_LEAN,Lean operations,Бережливое производство
+TECH_LEAN_DESC,"-10% running costs of stations, wells, refinery and trucks","-10% расходов заправок, скважин, НПЗ и бензовозов"
+TECH_TRADING,Fuel trading desk,Отдел торговли топливом
+TECH_TRADING_DESC,+10% contract prices,+10% к цене контрактов
+TECH_AUTOMATION,Remote monitoring,Удалённый мониторинг
+TECH_AUTOMATION_DESC,Offline earnings for 4 more hours,Офлайн-доход ещё на 4 часа дольше
+TECH_BRAND,National brand,Национальный бренд
+TECH_BRAND_DESC,+10% fuel price at stations,+10% к цене топлива на заправках
+NAV_COMPANY,Company,Компания
+COMPANY_TITLE,Company,Компания
+COMPANY_REPUTATION,Legacy: {points},Наследие: {points}
+COMPANY_REPUTATION_BONUS,+{pct}% to all sales prices · sold {n} times,+{pct}% ко всем ценам продажи · продана {n} раз
+RESEARCH_TITLE,Research,Исследования
+RESEARCH_HINT,One project at a time. Research is kept when you sell the company.,Одно исследование за раз. Исследования сохраняются при продаже компании.
+RESEARCH_START,Start · {cost},Начать · {cost}
+RESEARCH_DONE,Done,Готово
+RESEARCH_TIME,{time} of research,Исследование: {time}
+RESEARCH_IN_PROGRESS,In progress · {time} left,Идёт · осталось {time}
+RESEARCH_REQUIRES,Requires: {names},Нужно: {names}
+RESEARCH_NEEDS_STAGE,Opens at stage {n},Откроется на этапе {n}
+RESEARCH_BUSY,Another project is running,Идёт другое исследование
+PRESTIGE_TITLE,Sell the company,Продать компанию
+PRESTIGE_LOCKED,Opens at stage 6. Each sale gives permanent Legacy: +2% to all sales prices per point.,Откроется на этапе 6. Каждая продажа даёт постоянное Наследие: +2% ко всем ценам продажи за очко.
+PRESTIGE_GAIN,Sale now: +{points} Legacy (+{pct}% prices). Revenue this run: {revenue}.,Продажа сейчас: +{points} Наследия (+{pct}% к ценам). Выручка за этот забег: {revenue}.
+PRESTIGE_BUTTON,Sell for +{points} Legacy,Продать за +{points} Наследия
+PRESTIGE_CONFIRM_TITLE,Sell the company?,Продать компанию?
+PRESTIGE_CONFIRM_BODY,"You get +{points} Legacy (+{pct}% to all sales prices, forever).
+
+Reset: cash, fuel, garage upgrades, stations, oil fields, refinery, trucks, contracts, cafe, land and everything on it, cities, bought companies, loans, staff (except Mark), stage (back to 1).
+
+Kept: Legacy, research, player level and skills, brand, statistics, achievements and collected rewards, daily missions, settings.
+
+Your current save is archived first.","Вы получите +{points} Наследия (+{pct}% ко всем ценам продажи навсегда).
+
+Сбросится: деньги, топливо, улучшения гаража, заправки, месторождения, НПЗ, бензовозы, контракты, кафе, земля и всё на ней, города, купленные компании, кредиты, сотрудники (кроме Марка), этап (снова 1).
+
+Сохранится: Наследие, исследования, уровень игрока и навыки, бренд, статистика, достижения и полученные награды, ежедневные задания, настройки.
+
+Текущее сохранение будет заархивировано заранее."
+PRESTIGE_CONFIRM_OK,Sell,Продать
+NOTIFY_PRESTIGE,Company sold: +{points} Legacy. A new start!,Компания продана: +{points} Наследия. Новое начало!
+NOTIFY_REPUTATION_TOO_LOW,Not enough revenue for Legacy yet,Пока мало выручки для Наследия
+NOTIFY_RESEARCH_STARTED,Research started: {name},Исследование начато: {name}
+NOTIFY_RESEARCH_DONE,Research complete: {name},Исследование завершено: {name}
+NOTIFY_RESEARCH_BUSY,Another project is already running,Уже идёт другое исследование
+NOTIFY_ALREADY_DONE,Already done,Уже готово
+LOG_TITLE,History,История
+LOG_SUMMARY,Trucks: {n} of {max} · {cap} L each · trip {trip},Бензовозов: {n} из {max} · по {cap} л · рейс {trip}
+LOG_BUY_TRUCK,Buy a truck · {cost},Купить бензовоз · {cost}
+LOG_FLEET_FULL,Depot is full,Депо заполнено
+LOG_DEPOT,Depot: {cur} › {next} trucks,Депо: {cur} › {next} бензовозов
+LOG_DEPOT_MAX,Depot: {cur} trucks,Депо: {cur} бензовозов
+LOG_QUEUE,Delivery queue: {n},Очередь доставок: {n}
+LOG_COSTS,Running costs: {cost}/min,Расходы: {cost}/мин
+LOG_NO_CASH,No cash: trucks are standing,Нет денег: бензовозы стоят
+LOG_TRUCK_IDLE,Truck {n}: waiting at the depot,Бензовоз {n}: ждёт в депо
+LOG_TRUCK_OUT,Truck {n}: {cargo} L › {target} · {time},Бензовоз {n}: {cargo} л › {target} · {time}
+LOG_TRUCK_BACK,Truck {n}: returning · {time},Бензовоз {n}: возвращается · {time}
+LUPG_CAPACITY,Tank size,Объём цистерны
+LUPG_SPEED,Engine,Двигатель
+LUPG_EFFECT_CAPACITY,{cur} › {next} L per truck,{cur} › {next} л на бензовоз
+LUPG_EFFECT_SPEED,Trip {cur} › {next},Рейс {cur} › {next}
+CONTRACT_TITLE,Delivery contracts,Контракты на доставку
+CONTRACT_HINT,Clients pay more than the market. Deliver the whole volume in time for a +15% bonus.,Клиенты платят больше рынка. Доставьте весь объём вовремя и получите бонус +15%.
+CONTRACT_OFFER,{volume} L of {product} · {region},"{volume} л, {product} · {region}"
+CONTRACT_TERMS,{price}/L · {time} to deliver · trip {trip},{price}/л · срок {time} · рейс {trip}
+CONTRACT_ACCEPT,Accept,Принять
+CONTRACT_SKIP,Skip,Другой
+CONTRACT_ACTIVE,{delivered} of {volume} L · {time} left,{delivered} из {volume} л · осталось {time}
+CONTRACT_FULL,Active contracts: {n} of {max},Активных контрактов: {n} из {max}
+CONTRACT_NEED_TRUCK,Buy a truck to deliver contracts,Купите бензовоз для доставки
+REGION_NORTH,North,Север
+REGION_COAST,Coast,Побережье
+REGION_CAPITAL,Capital,Столица
+NOTIFY_CONTRACT_DONE,Contract complete: bonus paid!,Контракт выполнен: бонус выплачен!
+NOTIFY_CONTRACT_EXPIRED,A contract expired,Срок контракта истёк
+NOTIFY_CONTRACTS_FULL,Too many active contracts,Слишком много активных контрактов
+NOTIFY_FLEET_FULL,The depot is full: expand it,Депо заполнено: расширьте его
+NOTIFY_TRUCK_BOUGHT,New truck in the fleet!,Новый бензовоз в автопарке!
+STATION_SUPPLY_OWN,Supply: own trucks,Снабжение: свои бензовозы
+STATION_SUPPLY_MARKET,Supply: wholesale,Снабжение: закупка
+STATION_SUPPLY_HINT,Own trucks bring gasoline from your refinery: no wholesale price.,Свои бензовозы везут бензин с вашего НПЗ: без оптовой наценки.
+UNIT_DURATION_MS,{m} min {s} s,{m} мин {s} с
+UNIT_DURATION_HM,{h} h {m} min,{h} ч {m} мин
+UNIT_DURATION_S,{s} s,{s} с
+UNIT_DURATION_M,{m} min,{m} мин
+SETTINGS_GRAPHICS,Graphics,Графика
+SETTINGS_GRAPHICS_HIGH,High quality,Высокое качество
+SETTINGS_GRAPHICS_HINT,Shadows and smooth edges. Turn off on a slow phone to save battery.,"Тени и сглаженные края. Выключите на слабом телефоне, чтобы экономить заряд."
+PRICE_TITLE,Fuel price,Цена топлива
+PRICE_PER_LITER,{price} / L,{price} / л
+PRICE_LEVEL,{pct}% of the standard price,{pct}% от обычной цены
+PRICE_EFFECT_MORE,Customers: +{pct}% vs. the standard price,Клиентов: +{pct}% к обычному
+PRICE_EFFECT_LESS,Customers: −{pct}% vs. the standard price,Клиентов: −{pct}% к обычному
+PRICE_EFFECT_SAME,Customers: as at the standard price,Клиентов: как при обычной цене
+PRICE_MARGIN,Margin {margin} per liter (fuel costs you {cost}),Маржа {margin} с литра (топливо обходится в {cost})
+PRICE_MATCH,Match the rivals' average,Как в среднем у конкурентов
+PRICE_HINT,"Applies to the garage and all your stations. Cheaper than the rivals: more cars, less profit per liter. Dearer: fewer cars. If your pumps already have a queue, a higher price earns more.","Действует в гараже и на всех заправках. Дешевле конкурентов — больше машин, но меньше прибыли с литра. Дороже — машин меньше. Если у колонок уже очередь, выгоднее поднять цену."
+RIVALS_TITLE,Rivals,Конкуренты
+RIVALS_NEXT,They change prices in {time},Сменят цены через {time}
+RIVAL_BLUE,Blue Fuel,Blue Fuel
+RIVAL_ROCKET,Rocket Gas,Rocket Gas
+RIVAL_SUNNY,Sunny Petrol,Sunny Petrol
+EXCHANGE_TITLE,Oil exchange,Нефтяная биржа
+EXCHANGE_NEXT,New quotes in {time},Новые цены через {time}
+EXCHANGE_PRICE,Crude: {price} per barrel ({change}),Нефть: {price} за баррель ({change})
+EXCHANGE_HINT,"Oil companies buy and sell crude at their own prices, a limited amount each time. Green: better than the market. Buy cheap crude for your refinery, sell when they pay more.","Нефтяные компании покупают и продают нефть по своим ценам, понемногу за раз. Зелёным — выгоднее рынка. Покупайте дешёвую нефть для своего НПЗ и продавайте, когда за неё платят больше."
+EXCHANGE_BUYS,Buys at {price} · {left} more,Покупает по {price} · ещё {left}
+EXCHANGE_SELLS,Sells at {price} · {left} more,Продаёт по {price} · ещё {left}
+EXCHANGE_SELL,Sell {bbl} bbl,Продать {bbl} барр.
+EXCHANGE_BUY,Buy {bbl} bbl,Купить {bbl} барр.
+TRADER_NORTHSTAR,North Star Trading,«Северная звезда»
+TRADER_GULF,Gulf Barrel Co.,«Залив Баррель»
+TRADER_STEPPE,Steppe Oil,«Степная нефть»
+ERR_NO_SPACE,Not enough storage space,Не хватает места в хранилище
+ERR_NO_STOCK,Nothing to sell,Нечего продавать
+ERR_SOLD_OUT,"This company is done for now, wait for new quotes","Эта компания пока больше не торгует, ждите новых цен"
+ENT_GARAGE,Garage station,Гараж с заправкой
+ENT_FLEET,Tanker fleet,Автопарк бензовозов
+FEAT_GARAGE,Your garage,Ваш гараж
+FEAT_GARAGE_DESC,Buy fuel and sell it to passing drivers.,Покупайте топливо и продавайте его водителям.
+FEAT_PRICING,Your own fuel price,Своя цена топлива
+FEAT_PRICING_DESC,Set the price per liter and watch the competitors.,Ставьте цену за литр и следите за конкурентами.
+FEAT_PERKS,Skills,Навыки
+FEAT_PERKS_DESC,Every level gives development points for permanent bonuses.,Каждый уровень даёт очки развития на постоянные бонусы.
+FEAT_TANK,Bigger tank,Большой резервуар
+FEAT_TANK_DESC,Store more fuel and shop less often.,Храните больше топлива и реже закупайтесь.
+FEAT_EMPLOYEE,First employee and advertising,Первый сотрудник и реклама
+FEAT_EMPLOYEE_DESC,"An attendant buys fuel by himself, a billboard brings customers.","Заправщик сам закупает топливо, реклама приводит клиентов."
+FEAT_EVENTS,Events,События
+FEAT_EVENTS_DESC,"Demand surges, breakdowns and special orders: decide what to do.","Скачки спроса, поломки и особые заказы: решать вам."
+FEAT_STATIONS,Second gas station,Вторая заправка
+FEAT_STATIONS_DESC,Open gas stations that work by themselves.,"Открывайте заправки, которые работают сами."
+FEAT_STAFF,Company staff,Сотрудники компании
+FEAT_STAFF_DESC,"Hire an engineer and an accountant, later whole departments.","Наймите инженера и бухгалтера, а позже целые отделы."
+FEAT_CAFE,Station cafe,Кафе при АЗС
+FEAT_CAFE_DESC,"Coffee, food, your own menu prices and staff: a second source of income.","Кофе, еда, свои цены и персонал: второй источник дохода."
+FEAT_SHOP,Shop and parking,Магазин и парковка
+FEAT_SHOP_DESC,"A roadside shop, plus modern equipment for the garage.",Магазин у дороги и современное оборудование для гаража.
+FEAT_MAP,World map,Карта мира
+FEAT_MAP_DESC,"Open cities, buy land, build and compete with rivals.","Открывайте города, покупайте землю, стройте и соперничайте."
+FEAT_OIL,Oil fields,Нефтяные месторождения
+FEAT_OIL_DESC,"Buy a field, drill wells and sell your own crude oil.","Купите участок, бурите скважины и продавайте свою нефть."
+FEAT_WASH,Car wash,Автомойка
+FEAT_WASH_DESC,Clean cars and an extra income at the garage.,Чистые машины и ещё один доход у гаража.
+FEAT_DEALS,Buying companies,Покупка компаний
+FEAT_DEALS_DESC,Negotiate with owners and buy their businesses.,Торгуйтесь с владельцами и покупайте их бизнес.
+FEAT_REFINERY,Oil refinery,Нефтеперерабатывающий завод
+FEAT_REFINERY_DESC,Turn crude oil into gasoline and diesel.,Превращайте нефть в бензин и дизель.
+FEAT_TRUCKPARK,Truck parking,Парковка для грузовиков
+FEAT_TRUCKPARK_DESC,Truckers stop for the night and pay for it.,Дальнобойщики остаются на ночь и платят за место.
+FEAT_SERVICE,Service centre,Сервисный центр
+FEAT_SERVICE_DESC,Repairs with a high bill per car.,Ремонт машин с высоким чеком.
+FEAT_LOGISTICS,Tanker trucks and contracts,Бензовозы и контракты
+FEAT_LOGISTICS_DESC,Carry your own fuel to your stations and to customers.,Возите своё топливо на заправки и заказчикам.
+FEAT_RESEARCH,Research,Исследования
+FEAT_RESEARCH_DESC,Technologies for the whole company.,Технологии для всей компании.
+FEAT_HOTEL,Trucker hotel,Гостиница для дальнобойщиков
+FEAT_HOTEL_DESC,Rooms by the road. Needs a good reputation.,Номера у дороги. Нужна хорошая репутация.
+FEAT_TRADE,International trade,Международная торговля
+FEAT_TRADE_DESC,Port terminals and better prices for your oil products.,Терминалы в портах и лучшие цены на ваши продукты.
+FEAT_EV,EV charging,Зарядка электромобилей
+FEAT_EV_DESC,Fast chargers for electric cars.,Быстрые зарядки для электромобилей.
+FEAT_INTERNATIONAL,Foreign countries,Другие страны
+FEAT_INTERNATIONAL_DESC,Take your network abroad.,Выведите свою сеть за границу.
+FEAT_PRESTIGE,Company legacy,Наследие компании
+FEAT_PRESTIGE_DESC,Sell the empire and start over with a permanent bonus.,Продайте империю и начните заново с постоянным бонусом.
+FEAT_CORPORATIONS,Buying rival corporations,Покупка корпораций-конкурентов
+FEAT_CORPORATIONS_DESC,"Take over Blue Fuel, Rocket Gas and Sunny Petrol.","Поглотите Blue Fuel, Rocket Gas и Sunny Petrol."
+TITLE_1,Garage Owner,Владелец гаража
+TITLE_2,Aspiring Entrepreneur,Начинающий предприниматель
+TITLE_3,Station Owner,Владелец АЗС
+TITLE_4,Manager,Управляющий
+TITLE_5,Network Owner,Владелец сети
+TITLE_6,Entrepreneur,Предприниматель
+TITLE_7,Regional Businessperson,Региональный бизнесмен
+TITLE_8,Oil Entrepreneur,Нефтяной предприниматель
+TITLE_9,Dealmaker,Мастер сделок
+TITLE_10,Fuel Producer,Производитель топлива
+TITLE_12,Industrialist,Промышленник
+TITLE_14,Fuel Magnate,Топливный магнат
+TITLE_16,Trade Baron,Торговый барон
+TITLE_18,International Player,Международный игрок
+TITLE_20,Corporation Owner,Владелец корпорации
+TITLE_25,Oil Tycoon,Нефтяной магнат
+TITLE_30,Market Ruler,Хозяин рынка
+TITLE_40,Energy Titan,Титан энергетики
+TITLE_50,Petroleum Empire Founder,Основатель нефтяной империи
+TITLE_60,Legend of the Industry,Легенда отрасли
+ERA_1,Garage Owner,Владелец гаража
+ERA_2,Gas Station Owner,Хозяин заправки
+ERA_3,Regional Business,Региональный бизнес
+ERA_4,Oil Tycoon,Нефтяной магнат
+ERA_5,Petroleum Empire,Нефтяная империя
+PERK_PROFIT1,Good margins I,Хорошая наценка I
+PERK_PROFIT2,Good margins II,Хорошая наценка II
+PERK_FLOW1,Word of mouth I,Сарафанное радио I
+PERK_FLOW2,Word of mouth II,Сарафанное радио II
+PERK_COSTS1,Tax planning I,Налоговый план I
+PERK_COSTS2,Tax planning II,Налоговый план II
+PERK_CONTRACTS1,Skilled negotiator,Умелый переговорщик
+PERK_EMPIRE,Business empire,Бизнес-империя
+PERK_OPT1,Production optimization I,Оптимизация производства I
+PERK_OPT2,Production optimization II,Оптимизация производства II
+PERK_AUTO,Industrial automation,Промышленная автоматизация
+PERK_STORE1,Roomy warehouses I,Большие склады I
+PERK_STORE2,Roomy warehouses II,Большие склады II
+PERK_OIL1,Deep drilling I,Глубокое бурение I
+PERK_OIL2,Deep drilling II,Глубокое бурение II
+PERK_REFINE1,Fast refining,Быстрая переработка
+PERK_SPEED1,Fast routes I,Быстрые маршруты I
+PERK_SPEED2,Fast routes II,Быстрые маршруты II
+PERK_HAUL1,Cheap haulage I,Дешёвая перевозка I
+PERK_HAUL2,Cheap haulage II,Дешёвая перевозка II
+PERK_LOAD1,Bigger loads,Больше груза
+PERK_NIGHT,Night shift,Ночная смена
+PERK_FLEET1,Bigger fleet I,Большой автопарк I
+PERK_FLEET2,Bigger fleet II,Большой автопарк II
+BRANCH_BUSINESS,Business,Бизнес
+BRANCH_PRODUCTION,Production,Производство
+BRANCH_LOGISTICS,Logistics,Логистика
+BONUS_REVENUE,{v} to sales prices,{v} к ценам продажи
+BONUS_DEMAND,{v} customers,{v} клиентов
+BONUS_RUNNING_COSTS,{v} running costs,{v} к расходам на работу
+BONUS_PRODUCTION_COSTS,{v} production costs,{v} к затратам на производство
+BONUS_CONTRACT_PRICE,{v} to contract prices,{v} к цене контрактов
+BONUS_STORAGE,{v} storage,{v} к вместимости складов
+BONUS_WELL_OUTPUT,{v} oil from wells,{v} к добыче нефти
+BONUS_REFINERY_CAPACITY,{v} refinery capacity,{v} к мощности НПЗ
+BONUS_TRUCK_SPEED,{v} truck speed,{v} к скорости бензовозов
+BONUS_TRUCK_CAPACITY,{v} truck capacity,{v} к вместимости бензовозов
+BONUS_TRANSPORT_COSTS,{v} transport costs,{v} к стоимости перевозок
+BONUS_OFFLINE_HOURS,{v} h of offline income,{v} ч офлайн-дохода
+BONUS_EXTRA_TRUCKS,{v} trucks in the fleet,{v} машины в автопарке
+BONUS_SERVICE_SPEED,{v} service speed,{v} к скорости обслуживания
+BONUS_CITY_INCOME,{v} income in the cities,{v} к доходу в городах
+BONUS_CLEANING,Keeps the station clean,Следит за чистотой
+BONUS_WORK,{v} work done,{v} к работе
+BONUS_CAFE_SPEED,{v} cafe speed,{v} к скорости кафе
+BONUS_HOT_DRINKS,{v} hot drinks,{v} горячих напитков
+BONUS_COLD_DRINKS,{v} cold drinks,{v} холодных напитков
+BONUS_MARKET_CRUDE,{v} to the oil price,{v} к цене нефти
+BONUS_CITY_DEMAND,{v} fuel demand in the city,{v} спроса на топливо в городе
+ROLE_MANAGER,Station manager,Менеджер АЗС
+ROLE_ENGINEER,Engineer,Инженер
+ROLE_ACCOUNTANT,Accountant,Бухгалтер
+ROLE_REGION_MANAGER,Regional director,Управляющий регионом
+ROLE_LOGISTICIAN,Logistics manager,Логист
+ROLE_DIRECTOR,Production director,Директор производства
+ROLE_BARISTA,Barista,Бариста
+ROLE_CASHIER,Cashier,Продавец-кассир
+ROLE_COOK,Cook,Повар
+ROLE_ADMIN,Cafe administrator,Администратор
+ING_BEANS,Coffee beans,Кофейные зёрна
+ING_TEA,Tea leaves,Чай (листовой)
+ING_MILK,Milk,Молоко
+ING_SUGAR,Sugar,Сахар
+ING_CUPS,Cups,Стаканчики
+ING_BREAD,Bread,Хлеб
+ING_SAUSAGE,Sausages,Сосиски
+ING_PASTRY,Fresh pastry,Свежая выпечка
+ING_SODA,Soda,Газировка
+CAFE_COFFEE,Coffee,Кофе
+CAFE_TEA,Tea,Чай
+CAFE_PASTRY,Pastry,Выпечка
+CAFE_AMERICANO,Americano,Американо
+CAFE_CAPPUCCINO,Cappuccino,Капучино
+CAFE_COLD,Cold drinks,Холодные напитки
+CAFE_HOTDOG,Hot dog,Хот-дог
+CAFE_SANDWICH,Sandwich,Сэндвич
+CAFE_LATTE,Latte,Латте
+CAFE_LEVEL_1,Small coffee counter,Маленькая кофейная стойка
+CAFE_LEVEL_2,Small cafe with tables,Небольшое кафе со столиками
+CAFE_LEVEL_3,Roadside cafe,Придорожное кафе
+CAFE_LEVEL_4,Modern cafe,Современное кафе
+CAFE_LEVEL_5,Premium cafe,Премиальное кафе
+SITE_SHOP,Shop,Магазин
+SITE_SHOP_DESC,"Snacks, water and road trifles.","Перекус, вода и мелочи в дорогу."
+SITE_WASH,Car wash,Автомойка
+SITE_WASH_DESC,A quick wash while the tank is full.,Быстрая мойка после заправки.
+SITE_TRUCKPARK,Truck parking,Парковка для грузовиков
+SITE_TRUCKPARK_DESC,Guarded places for heavy trucks.,Охраняемые места для тяжёлых грузовиков.
+SITE_SERVICE,Service centre,Сервисный центр
+SITE_SERVICE_DESC,"Tyres, oil change and repairs.","Шины, замена масла и ремонт."
+SITE_HOTEL,Trucker hotel,Гостиница
+SITE_HOTEL_DESC,Rooms for drivers on a long trip.,Номера для водителей в дальней дороге.
+SITE_EV,EV charging,Зарядная станция
+SITE_EV_DESC,Fast charging for electric cars.,Быстрая зарядка электромобилей.
+CITY_GREENHILL,Greenhill,Гринхилл
+CITY_IRONFORD,Ironford,Айронфорд
+CITY_BLACKWELL,Blackwell,Блэквелл
+CITY_RIVERTON,Riverton,Ривертон
+CITY_NORTHGATE,Northgate,Нортгейт
+CITY_SEAPORT,Seaport,Сипорт
+CITY_GOLDBRIDGE,Goldbridge,Голдбридж
+CITY_EMIRATA,Emirata,Эмирата
+CITY_KAIDO,Kaido,Кайдо
+CITY_LONDRA,Londra,Лондра
+CTYPE_SUBURB,Suburb,Пригород
+CTYPE_SUBURB_DESC,"Cheap land, a calm start.","Дешёвая земля, спокойный старт."
+CTYPE_INDUSTRIAL,Industrial city,Промышленный город
+CTYPE_INDUSTRIAL_DESC,"High demand for diesel, refineries can be built.","Высокий спрос на дизель, можно строить НПЗ."
+CTYPE_MEGACITY,Megacity,Мегаполис
+CTYPE_MEGACITY_DESC,"Lots of customers, offices bring more.","Очень много клиентов, офисы приводят ещё больше."
+CTYPE_OIL,Oil region,Нефтяной регион
+CTYPE_OIL_DESC,Cheap crude oil: build rigs here.,Дешёвое сырьё: стройте здесь вышки.
+CTYPE_PORT,Trade port,Торговый порт
+CTYPE_PORT_DESC,Terminals for international trade.,Терминалы для международной торговли.
+CTYPE_FINANCE,Financial centre,Финансовый центр
+CTYPE_FINANCE_DESC,Rich customers and headquarters.,Богатые клиенты и штаб-квартиры.
+KIND_STATION,Gas station,Заправка
+KIND_STATION_DESC,Sells fuel to the city.,Продаёт топливо городу.
+KIND_CAFE,Cafe,Кафе
+KIND_CAFE_DESC,Income and more customers for your stations.,Доход и больше клиентов вашим заправкам.
+KIND_WAREHOUSE,Warehouse,Склад
+KIND_WAREHOUSE_DESC,"Cheaper fuel in the city, more storage for the company.","Дешевле топливо в городе, больше хранилищ компании."
+KIND_DEPOT,Transport centre,Транспортный центр
+KIND_DEPOT_DESC,Carries cargo for other companies.,Возит грузы других компаний.
+KIND_RIG,Oil rig,Нефтяная вышка
+KIND_RIG_DESC,Crude oil goes to your storage.,Нефть идёт в ваше хранилище.
+KIND_REFINERY,City refinery,Городской НПЗ
+KIND_REFINERY_DESC,Refines and sells fuel by itself.,Сам перерабатывает и продаёт топливо.
+KIND_TERMINAL,Port terminal,Портовый терминал
+KIND_TERMINAL_DESC,Exports; better prices for your oil products.,Экспорт; выше цены на ваши нефтепродукты.
+KIND_OFFICE,Company office,Офис компании
+KIND_OFFICE_DESC,"More customers in the city, better contracts.","Больше клиентов в городе, выгоднее контракты."
+PART_MORNING,Morning,Утро
+PART_DAY,Day,День
+PART_EVENING,Evening,Вечер
+PART_NIGHT,Night,Ночь
+WEATHER_SUNNY,Sunny,Солнечно
+WEATHER_HOT,Heat,Жара
+WEATHER_CLOUDY,Cloudy,Облачно
+WEATHER_RAIN,Rain,Дождь
+WEATHER_SNOW,Snow,Снег
+WEATHER_WIND,Strong wind,Сильный ветер
+WEATHER_FOG,Fog,Туман
+SEASON_SPRING,Spring,Весна
+SEASON_SUMMER,Summer,Лето
+SEASON_AUTUMN,Autumn,Осень
+SEASON_WINTER,Winter,Зима
+EVENT_DEMAND_SURGE,Holiday traffic!,Праздничный поток!
+EVENT_DEMAND_SURGE_DESC,Everyone is on the road: far more customers for a while.,Все выехали на дорогу: клиентов временно гораздо больше.
+EVENT_OIL_DROP,Oil got cheaper,Нефть подешевела
+EVENT_OIL_DROP_DESC,"The oil price fell. Good time to buy, bad time to sell.","Цена нефти упала. Хорошее время покупать, плохое — продавать."
+EVENT_BREAKDOWN,Equipment breakdown,Поломка оборудования
+EVENT_BREAKDOWN_DESC,A pump is failing. Repair it now or serve customers slower for a while.,Колонка барахлит. Почините сейчас или временно обслуживайте медленнее.
+EVENT_BREAKDOWN_REPAIR,Repair,Починить
+EVENT_BREAKDOWN_WAIT,Put up with it,Потерпеть
+EVENT_RIVAL_PROMO,A rival's promotion,Акция конкурента
+EVENT_RIVAL_PROMO_DESC,A big competitor gives gifts for refuelling. Answer with your own promotion?,Крупный конкурент раздаёт подарки за заправку. Ответите своей акцией?
+EVENT_RIVAL_PROMO_ANSWER,Own promotion,Своя акция
+EVENT_RIVAL_PROMO_IGNORE,Ignore it,Не отвечать
+EVENT_TRANSPORT_UP,Haulage got dearer,Перевозки подорожали
+EVENT_TRANSPORT_UP_DESC,Tyres and tolls: trucks cost more for a while.,Шины и дороги: бензовозы временно обходятся дороже.
+EVENT_SPECIAL_ORDER,Special fuel order,Особый заказ на топливо
+EVENT_SPECIAL_ORDER_DESC,A farm needs {liters} from your garage tank right away and pays {pay}.,"Ферме срочно нужно {liters} из бака вашего гаража, заплатят {pay}."
+EVENT_SPECIAL_ORDER_DELIVER,Deliver,Отгрузить
+EVENT_SPECIAL_ORDER_REFUSE,Refuse,Отказаться
+EVENT_CITY_DEMAND,Demand is up in the city,Спрос в городе вырос
+EVENT_CITY_DEMAND_DESC,"{city}: a big festival, everyone needs fuel.","{city}: большой фестиваль, всем нужно топливо."
+TARGET_OLDPUMP,Old Pump,«Старая колонка»
+TARGET_BAKERY,Greenhill Bakery,«Пекарня Гринхилла»
+TARGET_IRONSTORE,Ironstore,«Айронсклад»
+TARGET_WILDCAT,Wildcat Oil,«Дикая скважина»
+TARGET_RIVERCHAIN,Riverside Stations,«Речные АЗС»
+TARGET_LONGHAUL,Long Haul,«Дальний рейс»
+TARGET_SMALLREF,Smallworks Refinery,«Малый НПЗ»
+TKIND_STATION,Gas station,Заправка
+TKIND_CAFE,Cafe,Кафе
+TKIND_WAREHOUSE,Warehouse,Склад
+TKIND_FIELD,Oil field,Месторождение
+TKIND_CHAIN,Chain of stations,Сеть заправок
+TKIND_FLEET,Trucking company,Автопарк
+TKIND_REFINERY,Small refinery,Небольшой НПЗ
+TKIND_RIVAL,Corporation,Корпорация
+OWNER_TOUGH,Tough owner,Жёсткий владелец
+OWNER_NORMAL,Reasonable owner,Разумный владелец
+OWNER_DESPERATE,Wants to sell soon,Хочет скорее продать
+DAILY_CAFE,Serve {n} cafe guests,Обслужите {n} гостей кафе
+DAILY_CONTRACTS,Complete {n} contracts,Выполните {n} контракта
+WEEKLY_TITLE,Weekly tasks,Задания недели
+WEEKLY_RESETS_IN,New tasks in {d} d {h} h,Новые задания через {d} д {h} ч
+WEEKLY_DAILY,Collect {n} daily missions,Выполните {n} ежедневных заданий
+WEEKLY_OBJECTS,Open or improve {n} enterprises,Откройте предприятий: {n}
+GOALS_TITLE,Great goals,Большие цели
+GOALS_HINT,Each one gives a permanent bonus.,Каждая даёт постоянный бонус.
+ACH_FIRST_CUSTOMER,Serve the first customer,Обслужите первого клиента
+ACH_REV_1K,"Earn the first $1,000","Заработайте первые $1,000"
+ACH_LITERS_1K,"Sell 1,000 L of fuel","Продайте 1,000 л топлива"
+ACH_STAFF_1,Hire a company employee,Наймите сотрудника компании
+ACH_CAFE_1,Open the cafe,Откройте кафе
+ACH_CAFE_1K,"Serve 1,000 cafe guests","Обслужите 1,000 гостей кафе"
+ACH_PROFIT_1M,"$1,000,000 of profit","$1,000,000 прибыли"
+ACH_CITY_1,Open the first city,Откройте первый город
+ACH_LEVEL_10,Reach level 10,Достигните 10 уровня
+ACH_LEVEL_20,Reach level 20,Достигните 20 уровня
+ACH_EVENTS_10,Make 10 decisions in events,Примите 10 решений в событиях
+GOAL_REFINERY,Start your own refinery,Запустите свой НПЗ
+GOAL_STATIONS_10,10 stations in the cities,10 заправок в городах
+GOAL_CITIES_5,Work in 5 cities,Работайте в 5 городах
+GOAL_COMPANY_1,Buy the first company,Купите первую компанию
+GOAL_LEADER,Lead the market of a city,Станьте лидером рынка в городе
+GOAL_SHARE_25,25% of the whole fuel market,25% всего рынка топлива
+GOAL_RIVAL,Take over a rival corporation,Поглотите корпорацию-конкурента
+GOAL_INTERNATIONAL,Enter a foreign market,Выйдите на зарубежный рынок
+GOAL_NETWORK,Work in 3 foreign cities,Работайте в 3 зарубежных городах
+GOAL_BILLION,Company worth $1 billion,Капитализация $1 миллиард
+UPG_PARKING_NAME,Bigger parking,Расширение парковки
+UPG_PARKING_DESC,More cars can wait in line.,Больше машин может ждать в очереди.
+UPG_MODERN_NAME,Modern equipment,Современное оборудование
+UPG_MODERN_DESC,"A bright, modern station attracts drivers.",Светлая современная заправка привлекает водителей.
+UPG_CHECKOUT_NAME,Automatic checkout,Автоматическая касса
+UPG_CHECKOUT_DESC,Drivers pay at the pump and leave sooner.,Оплата у колонки: машины уезжают быстрее.
+UPG_EFFECT_QUEUE_BONUS,Places in line: {cur} › {next},Мест в очереди: {cur} › {next}
+UPG_EFFECT_MAXED_QUEUE_BONUS,Places in line: {cur},Мест в очереди: {cur}
+UPG_EFFECT_OVERHEAD_CUT_S,Paying takes: {cur} › {next},Оплата занимает: {cur} › {next}
+UPG_EFFECT_MAXED_OVERHEAD_CUT_S,Paying takes: {cur},Оплата занимает: {cur}
+UNIT_SECONDS,{value} s,{value} с
+UNIT_PER_MIN_CASH,{value}/min,{value}/мин
+NAV_MAP,Map,Карта
+STAFF_NAME_0,Mark,Марк
+STAFF_NAME_1,Anna,Анна
+STAFF_NAME_2,Victor,Виктор
+STAFF_NAME_3,Lena,Лена
+STAFF_NAME_4,Oscar,Оскар
+STAFF_NAME_5,Maria,Мария
+STAFF_NAME_6,Tom,Том
+STAFF_NAME_7,Sofia,София
+STAFF_NAME_8,Igor,Игорь
+STAFF_NAME_9,Emma,Эмма
+STAFF_NAME_10,Daniel,Даниэль
+STAFF_NAME_11,Olga,Ольга
+STAFF_NAME_12,Max,Макс
+STAFF_NAME_13,Nina,Нина
+STAFF_NAME_14,Pavel,Павел
+STAFF_NAME_15,Julia,Юлия
+STAFF_NAME_16,Leo,Лео
+STAFF_NAME_17,Vera,Вера
+STAFF_NAME_18,Artem,Артём
+STAFF_NAME_19,Alice,Алиса
+STAFF_NAME_20,Roman,Роман
+STAFF_NAME_21,Diana,Диана
+STAFF_NAME_22,Felix,Феликс
+STAFF_NAME_23,Kira,Кира
+NEWS_LOAN,{company} took a loan.,{company}: компания взяла кредит.
+NEWS_CLOSED,{company} closed a station in {city}.,{company}: закрыта заправка ({city}).
+NEWS_PRICE_CUT,{company} cut its prices in answer to yours.,{company}: снижены цены в ответ на ваши.
+NEWS_STATION,{company} opened a station in {city}.,{company}: новая заправка ({city}).
+NEWS_TRUCK,{company} bought a tanker truck.,{company}: куплен бензовоз.
+NEWS_CAFE,{company} opened a cafe.,{company}: открыто кафе.
+NEWS_LEVEL,{company} grew to level {n}.,{company}: компания выросла до уровня {n}.
+NEWS_CONTRACT,{company} took a contract off the board.,{company}: перехвачен контракт с доски.
+NEWS_OFFER_SALE,{company} offers to sell its business.,{company}: предлагают купить их бизнес.
+NEWS_OFFER_TRUCE,{company} offers a partnership.,{company}: предлагают партнёрство.
+TIP_NO_FUEL,"The tank is empty! Buy some fuel, the customers are leaving.","Бак пуст! Купи топливо, клиенты уезжают."
+TIP_STATION_FUEL,One of our stations is out of fuel. Take a look.,На одной из заправок кончилось топливо. Загляни туда.
+TIP_LOAN_LATE,We are late with a loan payment. Let's find the money.,Мы просрочили платёж по кредиту. Нужно найти деньги.
+TIP_UNPAID,People have not been paid and stopped working.,"Людям не заплатили, и они не работают."
+TIP_CAFE_STOCK,The cafe has run out of something. Order supplies.,В кафе что-то закончилось. Закажи продукты.
+TIP_CAFE_STAFF,There is a queue in the cafe. We need: {role}.,В кафе очередь. Нам нужен сотрудник: {role}.
+TIP_DIRTY,It got dirty here. Clean up or hire an engineer.,У нас грязновато. Прибери или найми инженера.
+TIP_PROMOTE,I know this business inside out. Make me regional director!,Я знаю этот бизнес насквозь. Сделай меня региональным директором!
+TIP_POINTS,You have development points: {n}. Spend them on skills.,Есть очки развития: {n}. Вложи их в навыки.
+TIP_STAGE,We are ready for the next stage of the business!,Мы готовы к следующему этапу бизнеса!
+TIP_CAFE_OPEN,Drivers keep asking for coffee. Let's open a cafe!,Водители всё время просят кофе. Давай откроем кафе!
+TIP_CAFE_GROW,The cafe is ready to grow.,Кафе пора расширять.
+TIP_SITE,We can afford a new building: {name}.,Нам по карману новый объект: {name}.
+TIP_HIRE,We could use a new person: {role}.,Нам пригодится новый человек: {role}.
+TIP_CITY,We can enter a new city: {city}.,Можно выйти в новый город: {city}.
+TIP_PLOT,There is an empty plot: {city}. Build something!,Пустует участок: {city}. Построй что-нибудь!
+TIP_UPGRADE,You can afford an upgrade: {name}.,Хватает на улучшение: {name}.
+TIP_NEXT,"Next up: {name}, at level {n}.","Дальше нас ждёт: {name}, уровень {n}."
+TIP_KEEP_GOING,Business is booming. Keep it up!,Дела идут отлично. Так держать!
+CHAIN_TITLE,Where the fuel goes,Путь топлива
+CHAIN_HINT,"From the well to the customer, amounts per minute.","От скважины до клиента, объёмы в минуту."
+CHAIN_BUY,Fuel bought from wholesalers,Закупка готового топлива
+CHAIN_WELLS,Oil from your wells,Добыча на ваших скважинах
+CHAIN_CRUDE,Crude oil in storage,Нефть в хранилище
+CHAIN_REFINE,Refined at your plant,Переработка на НПЗ
+CHAIN_PRODUCTS,Gasoline and diesel made,Произведено бензина и дизеля
+CHAIN_TRUCKS,Carried by your trucks at once,Бензовозы везут за раз
+CHAIN_OWN,Your fuel at your stations,Своё топливо на ваших АЗС
+CHAIN_SALES,Sold to drivers,Продано водителям
+CHAIN_CLOSED,not open yet,ещё не открыто
+OFF_TITLE,WHILE YOU WERE AWAY,ПОКА ВАС НЕ БЫЛО
+OFF_CAFE,incl. cafe,в т.ч. кафе
+OFF_SITES,incl. service area,в т.ч. объекты у гаража
+OFF_CITIES,incl. cities,в т.ч. города
+OFF_DIVIDENDS,incl. dividends,в т.ч. дивиденды
+OFF_SALARIES,Staff salaries,Зарплаты сотрудников
+OFF_DELIVERIES,Deliveries made,Выполнено доставок
+OFF_CONTRACTS,Contracts completed,Выполнено контрактов
+OFF_ENTERPRISES,Enterprises at work,Работало предприятий
+OFF_PROBLEMS,Problems,Проблемы
+OFF_NO_PROBLEMS,"No problems, everything worked.","Проблем не было, всё работало."
+OFF_PROBLEM_FUEL,The garage ran out of fuel.,В гараже закончилось топливо.
+OFF_PROBLEM_STATION,Some station stood still.,Одна из заправок простаивала.
+OFF_PROBLEM_CAFE,The cafe ran out of supplies.,В кафе закончились продукты.
+OFF_PROBLEM_UNPAID,Not enough cash for salaries.,Не хватило денег на зарплаты.
+OFF_PROBLEM_LOAN,A loan payment is late.,Просрочен платёж по кредиту.
+OFF_PROBLEM_CONTRACT,A contract expired.,Сорван срок контракта.
+OFF_PROBLEM_DIRTY,The station got dirty.,На заправке стало грязно.
+LOCK_TITLE,Locked,Заблокировано
+LOCK_NEED,Required: level {n},Требуется: уровень {n}
+LOCK_NOW,Current level: {n},Текущий уровень: {n}
+LOCK_LEFT,Levels to go: {n},Осталось уровней: {n}
+LOCK_STAGE,Open business stage {n}: {name},Откройте этап бизнеса {n}: {name}
+LOCK_STAGE_HINT,The level is reached. Open the stage on the Home screen.,Уровень достигнут. Откройте этап на главном экране.
+LOCK_LEVEL_SHORT,Level {n},Уровень {n}
+LVL_LABEL,Level {n},Уровень {n}
+LVL_XP,{cur} / {need} XP,{cur} / {need} опыта
+LVL_MAX,Highest level,Высший уровень
+LVL_UP_TITLE,NEW LEVEL!,НОВЫЙ УРОВЕНЬ!
+LVL_UP_REWARD,Reward,Награда
+LVL_UP_POINTS,Development points: +{n},Очки развития: +{n}
+LVL_UP_TOKENS,Gold barrels: +{n},Золотые бочки: +{n}
+LVL_UP_BONUS,Permanent bonus: {v},Постоянный бонус: {v}
+LVL_UP_UNLOCKED,Unlocked,Открыто
+LVL_UP_OK,Great!,Отлично!
+ROAD_TITLE,Path to the empire,Путь к империи
+ROAD_OPEN,Path to the empire,Путь к империи
+ROAD_DONE,Open,Открыто
+HOME_ERA,Chapter {n} of 5: {name},Глава {n} из 5: {name}
+HOME_PROFIT,Total profit,Общая прибыль
+HOME_ENTERPRISES,Enterprises,Предприятия
+HOME_TASKS,Active tasks,Задания
+HOME_REPUTATION,Reputation,Репутация
+HOME_NEXT,Opening soon,Скоро откроется
+HOME_SERVICE,Your land,Ваша территория
+MARK_ROLE,Your first manager,Ваш первый управляющий
+MARK_GO,Show me,Показать
+INTRO_1,"Hi! So you are the new owner? Glad to meet you. To be honest, things haven't gone too well for me. The station is old, the equipment needs repair, and there are fewer customers.","Привет! Значит, ты и есть новый владелец? Рад познакомиться. Честно говоря, дела у меня пошли не очень. Заправка старая, оборудование требует ремонта, а клиентов стало меньше."
+INTRO_2,"I decided to sell this business. But you know what? I can stay and help you. I have worked in this field for 20 years, I know how gas stations run, and I can be your first manager.","Я решил продать этот бизнес. Но знаешь что? Я могу остаться и помочь тебе. Я 20 лет работал в этой сфере, знаю, как устроены заправки, и смогу стать твоим первым управляющим."
+INTRO_3,"Well, shall we try to build something big?","Ну что, попробуем построить что-нибудь большое?"
+INTRO_MORE_1,"It's simple: buy fuel cheaper, sell it dearer. Cars drive up by themselves, just don't let the tank run dry.","Всё просто: покупаем топливо дешевле, продаём дороже. Машины приезжают сами, главное, чтобы бак не пустел."
+INTRO_MORE_2,"Put the money into the pump and the tank. Later there will be a cafe, new cities, your own oil and a refinery.","Деньги вкладываем в колонку и бак. Потом будут кафе, новые города, своя нефть и завод."
+INTRO_MORE_3,And I will tell you what to do next. Deal?,"А я буду подсказывать, что делать дальше. По рукам?"
+INTRO_BUY,Buy the business,Купить бизнес
+INTRO_LISTEN,Tell me more,Послушать подробнее
+INTRO_NEXT,Next,Дальше
+INTRO_DONE,Mark is your first manager now!,Марк теперь ваш первый управляющий!
+CAFE_TITLE,Station cafe,Кафе при АЗС
+CAFE_BUILD,"Open the cafe
+{cost}","Открыть кафе
+{cost}"
+CAFE_UPGRADE,"Improve
+{cost}","Улучшить
+{cost}"
+CAFE_NEXT,Next: {name},Дальше: {name}
+CAFE_NEXT_GAIN,Guests: {a} › {b} per min · workplaces: {c} › {d},Гостей: {a} › {b} в мин · рабочих мест: {c} › {d}
+CAFE_NEW_ITEMS,New on the menu: {names},Новое в меню: {names}
+CAFE_GUESTS,Guests per minute,Гостей в минуту
+CAFE_SERVED,Buy something,Покупают
+CAFE_LEAVE,Leave because of the queue,Уходят из-за очереди
+CAFE_REVENUE,Revenue,Выручка
+CAFE_GOODS,Ingredients,Продукты
+CAFE_WAGES,Salaries,Зарплаты
+CAFE_UPKEEP,Upkeep,Содержание
+CAFE_PROFIT,Profit per minute,Прибыль в минуту
+CAFE_LIMIT,Not enough hands: {role},Не хватает рук: {role}
+CAFE_NO_LIMIT,Everyone is served in time.,Все гости обслужены вовремя.
+CAFE_MENU,Menu and prices,Меню и цены
+CAFE_ITEM,Cost {cost} · profit {profit} · {time} to make,Закупка {cost} · прибыль {profit} · готовим {time}
+CAFE_ITEM_SHARE,Popularity: {pct}% of orders,Популярность: {pct}% заказов
+CAFE_ITEM_OUT,Out of stock: {names},Закончилось: {names}
+CAFE_STOCK,Supplies,Запасы
+CAFE_AUTO,Automatic restocking (+{pct}% to the price),Автозакупка (+{pct}% к цене)
+CAFE_FILL_ALL,Fill everything · {cost},Пополнить всё · {cost}
+CAFE_STAFF,Cafe staff,Персонал кафе
+CAFE_OPEN_SCREEN,Go to the cafe,Перейти в кафе
+CAFE_ADMIN_NOTE,"Without staff Mark helps out, but slowly.","Без персонала помогает Марк, но медленно."
+SITE_BUILD,"Build
+{cost}","Построить
+{cost}"
+SITE_UPGRADE,"Improve
+{cost}","Улучшить
+{cost}"
+SITE_STATS,Customers: {n}/min · average bill {ticket},Клиентов: {n}/мин · средний чек {ticket}
+SITE_PROFIT,Profit {profit}/min · costs {costs}/min,Прибыль {profit}/мин · расходы {costs}/мин
+SITE_WORKERS,Workers: {n} of {max},Работники: {n} из {max}
+SITE_HIRE,Hire · {cost},Нанять · {cost}
+SITE_DISMISS,Let go,Уволить
+SITE_SHORT,People leave: not enough workers,Клиенты уходят: мало работников
+SITE_CLOSED,Closed: no cash for costs,Закрыто: нет денег на расходы
+SITE_NEED_REP,"Needs reputation {n}, yours is {cur}","Нужна репутация {n}, у вас {cur}"
+COMPANY_TAB_ALL,Company,Компания
+COMPANY_TAB_STAFF,Staff,Персонал
+COMPANY_TAB_SKILLS,Skills,Навыки
+COMPANY_TAB_DEALS,Market,Рынок
+COMPANY_TAB_BRAND,Brand,Бренд
+COMPANY_TAB_LAB,Research,Наука
+CAT_ALL,All,Все
+CAT_STATIONS,Gas stations,Заправочные станции
+CAT_SERVICE,Cafes and services,Кафе и сервис
+CAT_FIELDS,Oil fields,Нефтяные месторождения
+CAT_WAREHOUSES,Warehouses,Склады
+CAT_REFINERIES,Refineries,Нефтеперерабатывающие заводы
+CAT_TRANSPORT,Transport centres,Транспортные центры
+CAT_OFFICES,Company offices,Офисы компании
+CAT_EMPTY,Nothing here yet,Пока ничего нет
+ENT_ROW,Level {lv} · staff {staff},Уровень {lv} · людей {staff}
+ENT_MONEY,{profit}/min · costs {costs}/min,{profit}/мин · расходы {costs}/мин
+ENT_CONDITION,Condition {pct}%,Состояние {pct}%
+ENT_OPEN,Manage,Управлять
+ENT_TOTAL,Profit {profit}/min,Прибыль {profit}/мин
+ENT_WORTH,Company value {value} · debts {debt},Стоимость компании {value} · долги {debt}
+ENT_STATUS_OK,Working,Работает
+ENT_STATUS_NO_FUEL,No fuel,Нет топлива
+ENT_STATUS_NO_GOODS,No supplies,Нет продуктов
+ENT_STATUS_NO_CASH,No cash,Нет денег
+ENT_STATUS_IDLE,Idle,Простой
+ENT_STATUS_FULL,Storage full,Склад полон
+ENT_STATUS_NO_CRUDE,No crude,Нет нефти
+LOAN_TITLE,Loans,Кредиты
+LOAN_ROW,"{name}: {left} left, {per}/min","{name}: осталось {left}, {per}/мин"
+LOAN_LATE,payment is late,платёж просрочен
+LOAN_REPAY,"Repay
+{cost}","Погасить
+{cost}"
+STAFF_SALARY,Salary {v}/min,Зарплата {v}/мин
+STAFF_FREE,Works for the love of it,Работает из любви к делу
+STAFF_TALENT,Talent {pct}%,Талант {pct}%
+STAFF_WORKED,Worked {n} min,Отработано {n} мин
+STAFF_UNPAID,Not paid: does not work,Нет зарплаты: не работает
+STAFF_TRAIN,"Train
+{cost}","Обучить
+{cost}"
+STAFF_TRAIN_TOKEN,For 1 gold barrel,За 1 золотую бочку
+STAFF_NEXT_AT,Training in {n} min of work,До обучения {n} мин работы
+STAFF_HIRE,"Hire
+{cost}","Нанять
+{cost}"
+STAFF_OTHERS,Other candidates,Другие кандидаты
+STAFF_VACANCY,Vacancy,Вакансия
+STAFF_DISMISS,Dismiss,Уволить
+STAFF_DISMISS_TITLE,Dismiss {name}?,Уволить: {name}?
+STAFF_DISMISS_BODY,The bonus and the level are lost.,Бонус и уровень пропадут.
+STAFF_PROMOTE,Promote to regional director,Повысить до регионального директора
+STAFF_PROMOTE_AT,Level {n} and the world map: regional director,Уровень {n} и карта мира: региональный директор
+STAFF_PLACES,{n} of {max},{n} из {max}
+STAFF_TITLE,Company staff,Сотрудники компании
+STAFF_HINT,Each person works while the salary is paid. Total: {v}/min.,"Каждый работает, пока получает зарплату. Всего: {v}/мин."
+PERK_POINTS,Development points: {n},Очки развития: {n}
+PERK_HINT,"One point per level, two on every fifth. Tap a skill to see it.","Одно очко за уровень, два за каждый пятый. Нажмите на навык."
+PERK_COST,Cost in points: {n},Стоимость в очках: {n}
+PERK_BUY,Learn · {n},Изучить · {n}
+PERK_OWNED,Learned,Изучено
+PERK_NEEDS,Requires: {names},Требуется: {names}
+TOKENS_LABEL,Gold barrels: {n},Золотые бочки: {n}
+TOKENS_HINT,A rare resource: trains staff at once and finishes research.,Редкий ресурс: сразу обучает сотрудника или завершает исследование.
+RESEARCH_RUSH,Finish for 1 gold barrel,Завершить за 1 золотую бочку
+DEALS_RIVALS,Competitors,Конкуренты
+DEALS_FOR_SALE,Businesses for sale,Бизнес на продажу
+DEALS_YOU,Your market share: {pct}%,Ваша доля рынка: {pct}%
+DEALS_RIVAL_ROW,Share {pct}% · stations {n} · staff {staff},Доля {pct}% · АЗС {n} · людей {staff}
+DEALS_RIVAL_MONEY,Capital {cash} · profit {profit}/min · level {lv},Капитал {cash} · прибыль {profit}/мин · уровень {lv}
+DEALS_RIVAL_FLEET,Trucks {trucks} · cafes {cafes} · price {price}/L,Бензовозов {trucks} · кафе {cafes} · цена {price}/л
+DEALS_PARTNER,Partner: +4% to contracts,Партнёр: +4% к контрактам
+DEALS_ON_SALE,Selling 15% cheaper,Продают на 15% дешевле
+DEALS_DETAILS,Details,Подробнее
+DEALS_OWNED,Yours,Ваша
+DEALS_NEWS,Market news,Новости рынка
+DEALS_NO_NEWS,Quiet so far.,Пока тихо.
+DEAL_VALUE,Market value,Рыночная стоимость
+DEAL_ASK,Asking price,Цена владельца
+DEAL_PROFIT,You would earn per minute,Принесёт вам в минуту
+DEAL_COSTS,Costs per minute,Расходы в минуту
+DEAL_DEBT,Debts (pass to you),Долги (перейдут к вам)
+DEAL_STAFF,Employees,Сотрудников
+DEAL_OBJECTS,Objects,Объектов
+DEAL_REPUTATION,Reputation,Репутация
+DEAL_CONDITION,Equipment condition,Состояние оборудования
+DEAL_STAKE,Your stake,Ваша доля
+DEAL_BUY,"Buy now
+{cost}","Купить сразу
+{cost}"
+DEAL_LOAN,"With a loan
+{down} now","В кредит
+{down} сейчас"
+DEAL_LOAN_HINT,"Then {per}/min, {loan} in total.","Потом {per}/мин, всего {loan}."
+DEAL_STAKE_BUY,"25% stake
+{cost}","Доля 25%
+{cost}"
+DEAL_STAKE_HINT,"A stake pays dividends. 50% stops price wars, 100% is a takeover.","Доля приносит дивиденды. 50% прекращает ценовые войны, 100% — поглощение."
+DEAL_TALK,Negotiate,Переговоры
+DEAL_OFFER,Your offer: {v},Ваше предложение: {v}
+DEAL_TRADE,In exchange: {name} ({v}),В обмен: {name} ({v})
+DEAL_NO_TRADE,No exchange,Без обмена
+DEAL_SEND,Make the offer,Предложить
+DEAL_SAY_START,I'm listening. What do you offer?,Слушаю вас. Что предложите?
+DEAL_SAY_COUNTER,Not enough. I would agree to {v}.,Маловато. Согласен на {v}.
+DEAL_SAY_REJECT,That is not serious.,Это несерьёзно.
+DEAL_SAY_BROKEN,I have had enough. Come back later.,С меня хватит. Приходите позже.
+DEAL_SAY_ACCEPT,Deal! The company is yours.,По рукам! Компания ваша.
+DEAL_CLOSE,Leave,Уйти
+DEAL_DONE,{name} is part of your company now!,{name}: теперь часть вашей компании!
+OFFER_SALE_TITLE,Offer to sell,Предложение о продаже
+OFFER_SALE_BODY,"{company}: ""You run half the city. Buy us 15% cheaper than usual.""",{company}: «Вы держите полгорода. Купите нас на 15% дешевле обычного».
+OFFER_TRUCE_TITLE,Offer of partnership,Предложение о партнёрстве
+OFFER_TRUCE_BODY,"{company}: ""Let's not fight. No price wars, no new stations in your cities, and +4% to your contracts for a while.""","{company}: «Давайте не воевать. Никаких ценовых войн и новых заправок в ваших городах, а вам +4% к контрактам на время»."
+OFFER_YES,Agree,Согласиться
+OFFER_NO,Refuse,Отказать
+BRAND_TITLE,Your brand,Ваш бренд
+BRAND_NAME,Company name,Название компании
+BRAND_LOGO,Logo,Логотип
+BRAND_COLOR,Corporate colour,Корпоративный цвет
+BRAND_HINT,"The colour is used on your stations, trucks and signs.","Цветом оформлены ваши заправки, бензовозы и вывески."
+REP_TITLE,Reputation: {n} of 100,Репутация: {n} из 100
+REP_HINT,"Now it brings: customers {c}, contracts {k}. Heading to {t}.","Сейчас даёт: клиенты {c}, контракты {k}. Движется к {t}."
+REP_SERVICE,Service quality,Качество обслуживания
+REP_SPEED,Service speed,Скорость обслуживания
+REP_PRICES,Fuel prices,Цены на топливо
+REP_CLEAN,Cleanliness,Чистота АЗС
+REP_CAFE,Cafe quality,Качество кафе
+REP_CONTRACTS,Contracts kept,Выполнение контрактов
+REP_SUPPLY,Reliable supply,Надёжность поставок
+REP_CLEAN_UP,Clean up · {cost},Прибрать · {cost}
+REP_CLEANER,The engineer keeps it clean.,За чистотой следит инженер.
+MAP_TITLE,World map,Карта мира
+MAP_YOU,You,Вы
+MAP_LOCALS,Local stations,Местные АЗС
+MAP_HOME,Homeland,Родина
+MAP_ABROAD,Abroad,За границей
+MAP_HINT,Tap a city.,Нажмите на город.
+MAP_SUMMARY,Cities: {n} · objects: {o} · profit {p}/min,Городов: {n} · объектов: {o} · прибыль {p}/мин
+MAP_POPULATION,Population,Население
+MAP_DEMAND,Fuel demand,Спрос на топливо
+MAP_DIESEL,Diesel share,Доля дизеля
+MAP_COMPETITION,Competition,Конкуренция
+MAP_LAND,Land price,Стоимость земли
+MAP_PRICE,Average fuel price,Средняя цена топлива
+MAP_BUILD_COST,Construction costs,Стоимость строительства
+MAP_POTENTIAL,Potential profit,Потенциальная прибыль
+MAP_RESOURCES,Oil resources,Запасы нефти
+MAP_PEOPLE,{n}K,{n} тыс.
+MAP_LOW,low,низкая
+MAP_MEDIUM,medium,средняя
+MAP_HIGH,high,высокая
+MAP_NONE,none,нет
+MAP_OPEN_CITY,Enter the city · {cost},Выйти в город · {cost}
+MAP_CITY_PROFIT,Profit {p}/min · market share {s}%,Прибыль {p}/мин · доля рынка {s}%
+MAP_PLOTS,"Plots: {n} of {max}, free {f}","Участки: {n} из {max}, свободно {f}"
+MAP_BUY_LAND,Buy a plot · {cost},Купить участок · {cost}
+MAP_BUILD_TITLE,Build,Построить
+MAP_BUILD_GAIN,{p}/min,{p}/мин
+MAP_MARKET,Market shares,Доли рынка
+MAP_MARKET_ROW,{share}% · stations {n} · {price}/L,{share}% · АЗС {n} · {price}/л
+MAP_REPAIR,Repair · {cost},Ремонт · {cost}
+MAP_UPGRADE,Improve · {cost},Улучшить · {cost}
+MAP_NEED_LAND,Buy a plot first,Сначала купите участок
+MAP_NEW_REGION,NEW REGION AVAILABLE!,НОВЫЙ РЕГИОН ДОСТУПЕН!
+MAP_NEW_REGION_BODY,{city} is ready for your company.,{city} ждёт вашу компанию.
+MAP_OPENED,You are in {city} now!,Город открыт: {city}!
+MAP_GO,Open the map,Открыть карту
+EVENT_TIMER,{time} left,Осталось {time}
+EVENT_COST,{name} · {cost},{name} · {cost}
+EVENT_NOW,Now: {name},Сейчас: {name}
+EVENT_ENDED,It is over: {name},Закончилось: {name}
+WORLD_DAY,"Day {n}, {season}","День {n}, {season}"
+SETTINGS_TIME,Game time,Игровое время
+SETTINGS_TIME_HINT,How fast day and weather change. Income does not depend on it.,Как быстро меняются день и погода. На доход не влияет.
+SETTINGS_SPEED_0,Slow,Медленно
+SETTINGS_SPEED_1,Normal,Обычно
+SETTINGS_SPEED_2,Fast,Быстро
+SETTINGS_ABOUT,About the game,Об игре
+ABOUT_TITLE,PETROLEUM EMPIRE,PETROLEUM EMPIRE
+ABOUT_VERSION,Version {v},Version {v}
+ABOUT_BODY,"From an old garage to an international oil company. Models, icons, music and sounds were made for this game. Font: Nunito (SIL Open Font License). Engine: Godot (MIT).","От старого гаража до международной нефтяной компании. Модели, иконки, музыка и звуки сделаны для этой игры. Шрифт: Nunito (SIL Open Font License). Движок: Godot (MIT)."
+ABOUT_PLAYED,Time played,Время в игре
+ABOUT_LEVEL,Level,Уровень
+ABOUT_WORTH,Company value,Стоимость компании
+NOTIFY_LEVEL_LOCKED,A higher level is needed,Нужен уровень выше
+NOTIFY_NO_POINTS,Not enough development points,Не хватает очков развития
+NOTIFY_STAFF_FULL,No free place for this job,На этой должности нет места
+NOTIFY_STAFF_NOT_READY,More work experience is needed,Нужно больше опыта работы
+NOTIFY_NO_TOKENS,No gold barrels,Нет золотых бочек
+NOTIFY_LOW_REPUTATION,Reputation is too low,Репутация слишком низкая
+NOTIFY_NO_LAND,No free plot of land,Нет свободного участка
+NOTIFY_LAND_MAX,No more land here,Земли здесь больше нет
+NOTIFY_TALKS_BROKEN,The owner does not want to talk now,Владелец пока не хочет говорить
+NOTIFY_OWNED,You already have it,Это уже ваше
+MIS_REWARD_XP,{cash} · +{xp} XP,{cash} · +{xp} опыта
+MIS_REWARD_TOKENS,", barrels: {n}",", бочек: {n}"
+COND_LEVEL,Player level,Уровень игрока
+LVL_UP_MORE,and {n} more: see the road to the empire,и ещё {n}: смотрите «Путь к империи»
+CHAIN_OFF,off,выключено
+COND_STAT_CAFES_OPENED,Cafes opened,Открыто кафе
+COND_STAT_CITIES_OPENED,Cities opened,Открыто городов
+COND_STAT_CONTRACTS_COMPLETED,Contracts completed,Выполнено контрактов
+COND_STAT_COUNTRIES_OPENED,Countries entered,Открыто стран
+COND_STAT_DAILY_CLAIMED,Daily tasks done,Выполнено ежедневных заданий
+COND_STAT_FUEL_PURCHASED_L,"Fuel bought, L","Куплено топлива, л"
+COND_STAT_LITERS_SOLD,"Fuel sold, L","Продано топлива, л"
+COND_STAT_OBJECTS_BUILT,Objects in cities,Объектов в городах
+COND_STAT_PRESTIGES,Companies sold,Продано компаний
+COND_STAT_REPUTATION_EARNED,Legacy earned,Получено Наследия
+COND_STAT_RESEARCH_COMPLETED,Research completed,Завершено исследований
+COND_STAT_UPGRADES_BOUGHT,Upgrades bought,Куплено улучшений
+DEAL_DEBT_PAY,Debt payments per minute,Платежи по долгу в минуту
+COND_STAT_STAFF_HIRED,People hired,Нанято сотрудников
+COND_STAT_CAFE_SERVED,Cafe guests served,Обслужено гостей кафе
+COND_STAT_EVENTS_DECIDED,Events decided,Принято решений в событиях
+COND_STAT_CRUDE_REFINED,"Oil refined, bbl","Переработано нефти, барр."
+COND_STAT_BEST_CAPITALIZATION,"Company worth, $","Стоимость компании, $"
+COND_STAT_BEST_TOTAL_SHARE,Best market share,Лучшая доля рынка
+COND_STAT_CITIES_LED,Cities where you lead,"Городов, где вы лидер"
+COND_STAT_CITY_STATIONS,Stations in cities,АЗС в городах
+COND_STAT_COMPANIES_BOUGHT,Companies bought,Куплено компаний
+COND_STAT_RIVALS_BOUGHT,Rivals bought,Куплено конкурентов
+LOG_HEAD,The story of {name},История игрока {name}
+LOG_EMPTY,"Nothing yet. Levels, rewards and purchases will appear here.","Пока пусто. Здесь появятся уровни, награды и покупки."
+LOG_START,{name} took over the old garage,{name} принимает старый гараж
+LOG_TASK,Mission done: {name},Задание выполнено: {name}
+LOG_DAILY,Daily task done,Ежедневное задание выполнено
+LOG_WEEKLY,Weekly task done,Недельное задание выполнено
+LOG_STAGE,Stage {n} opened: {name},Открыт этап {n}: {name}
+LOG_LEVEL,Level {n}: {name},Уровень {n}: {name}
+LOG_STATION,Station opened: {name},Открыта заправка: {name}
+LOG_CITY,New city: {name},Новый город: {name}
+LOG_ACHIEVEMENT,Achievement: {name},Достижение: {name}
+LOG_RESEARCH,Research finished: {name},Исследование завершено: {name}
+LOG_CONTRACT,Delivery contract completed,Контракт на доставку выполнен
+LOG_PRESTIGE,Company sold. Legacy: +{n},Компания продана. Наследие: +{n}
+LOG_EVENT,Event: {name},Событие: {name}
+LOG_GIFT,"Daily gift, day {n}","Ежедневный подарок, день {n}"
+LOG_BOOST,Bonus started: {name},Включён бонус: {name}
+LOG_COMPANY,Company bought: {name},Куплена компания: {name}
+REWARD_XP,+{n} XP,+{n} опыта
+BOOST_SALES,Sales boom,Бум продаж
+BOOST_SALES_DESC,{v} to all sales for {m} min,{v} ко всем продажам на {m} мин
+BOOST_CROWD,Rush hour,Час пик
+BOOST_CROWD_DESC,{v} drivers and guests for {m} min,{v} водителей и гостей на {m} мин
+BOOST_GUSHER,Gusher,Фонтан нефти
+BOOST_GUSHER_DESC,{v} oil from your wells for {m} min,{v} нефти из скважин на {m} мин
+BOOST_TITLE,Temporary bonuses,Временные бонусы
+BOOST_HINT,"Paid with gold barrels from levels and tasks. They run only while the game is open; buying again adds time, up to an hour.","Оплачиваются золотыми бочками за уровни и задания. Работают, только пока игра открыта; повторная покупка добавляет время, до часа."
+BOOST_LEFT,Running: {t},Работает: {t}
+BONUS_TITLE,Gifts and bonuses,Подарки и бонусы
+GIFT_TITLE,Daily gift,Ежедневный подарок
+GIFT_HINT,One gift a day. A missed day keeps your place on the calendar.,Один подарок в день. Пропуск не сбрасывает место в календаре.
+GIFT_TAKE,Take the gift,Забрать подарок
+GIFT_TOMORROW,Next gift tomorrow,Следующий завтра
+GIFT_DAY,Day {n},День {n}
+GIFT_BOOST,Bonus,Бонус
+WELCOME_TO,WELCOME TO,ДОБРО ПОЖАЛОВАТЬ В
+WELCOME_START,Start the game,Начать игру
+WELCOME_NOTE,"A game name, not your real one. It stays on this device.","Игровое имя, не настоящее. Хранится только на этом устройстве."
+PROFILE_TITLE,Profile,Профиль
+PROFILE_EDIT,Edit profile,Изменить профиль
+PROFILE_SAVE,Save,Сохранить
+PROFILE_AVATAR,Choose your character,Выберите персонажа
+PROFILE_NAME_HINT,Your nickname,Ваш никнейм
+PROFILE_NO_NAME,Nickname,Никнейм
+PROFILE_NAME_OK,Good name!,Отличное имя!
+PROFILE_ERR_EMPTY,Enter a nickname: {min} to {max} characters.,Введите никнейм: от {min} до {max} символов.
+PROFILE_ERR_SHORT,Too short: at least {min} characters.,Слишком коротко: минимум {min} символа.
+PROFILE_ERR_LONG,Too long: at most {max} characters.,Слишком длинно: максимум {max} символов.
+PROFILE_ERR_CHARS,"Only letters, digits, space and _ - .","Только буквы, цифры, пробел и _ - ."
+PROFILE_ERR_LETTER,Add at least one letter.,Добавьте хотя бы одну букву.
+PROFILE_ERR_WAIT,The nickname can change again in {t}.,Сменить никнейм снова можно через {t}.
+PROFILE_RULES,"The avatar can change any time, the nickname once a day.","Аватар можно менять когда угодно, никнейм раз в сутки."
+PROFILE_MONEY,Money,Деньги
+PROFILE_BUSINESS,Business,Бизнес
+PROFILE_CAREER,Career,Карьера
+PSTAT_BALANCE,Balance,Баланс
+PSTAT_EARNED,Earned in total,Заработано всего
+PSTAT_WORTH,Company value,Стоимость компании
+PSTAT_TOKENS,Gold barrels,Золотые бочки
+PSTAT_ENTERPRISES,Enterprises,Предприятия
+PSTAT_STATIONS,Gas stations,Заправки
+PSTAT_CITIES,Cities,Города
+PSTAT_COMPANIES,Companies bought,Куплено компаний
+PSTAT_UPGRADES,Upgrades bought,Куплено улучшений
+PSTAT_ACHIEVEMENTS,Achievements,Достижения
+PSTAT_TASKS,Tasks done,Выполнено заданий
+PSTAT_SERVED,Customers served,Обслужено клиентов
+PSTAT_SOLD,Fuel sold,Продано топлива
+PSTAT_REPUTATION,Reputation,Репутация
+PSTAT_PLAYED,Time played,Время в игре
+PSTAT_SINCE,In business since,В деле с
+AVATAR_01_YOUNG_ENTREPRENEUR,Young entrepreneur,Молодой предприниматель
+AVATAR_02_BUSINESSMAN,Experienced businessman,Опытный бизнесмен
+AVATAR_03_OIL_ENGINEER,Oil engineer,Инженер-нефтяник
+AVATAR_04_NETWORK_DIRECTOR,Station network director,Директор сети заправок
+AVATAR_05_MECHANIC,Mechanic,Механик
+AVATAR_06_OIL_OWNER,Oil company owner,Владелец нефтяной компании
+AVATAR_07_WOMAN_ENTREPRENEUR,Businesswoman,Предпринимательница
+AVATAR_08_YOUNG_MANAGER,Young manager,Молодой менеджер
+AVATAR_09_CORPORATE_DIRECTOR,Corporate director,Корпоративный директор
+AVATAR_10_PLATFORM_WORKER,Oil platform worker,Рабочий нефтяной платформы
+AVATAR_11_FLEET_OWNER,Fleet owner,Владелец автопарка
+AVATAR_12_FINANCE_DIRECTOR,Finance director,Финансовый директор
+AVATAR_13_ENERGY_MAGNATE,Energy magnate,Энергетический магнат
+AVATAR_14_LOGISTICIAN,Professional logistician,Профессиональный логист
+AVATAR_15_CORPORATION_FOUNDER,Founder of a corporation,Основатель корпорации
+LVLS_TITLE,Level progression,Развитие уровня
+LVLS_BONUS,Bonus of your level: {v},Бонус вашего уровня: {v}
+LVLS_LEFT,{n} XP to go,осталось {n}
+LVLS_NEXT_TITLE,Next title: {name} (level {n}),Следующее звание: {name} (уровень {n})
+LVLS_HOW,How to earn experience,Как получать опыт
+LVLS_HOW_BODY,"Sell fuel and goods, serve customers, buy upgrades, finish tasks, open enterprises and complete contracts.","Продавайте топливо и товары, обслуживайте клиентов, покупайте улучшения, выполняйте задания и контракты, открывайте предприятия."
+LVLS_AHEAD,Coming levels,Следующие уровни
+LVL_UP_NEW_TITLE,New title: {name},Новое звание: {name}
+FIN_TITLE,Finance report,Финансовый отчёт
+FIN_PER_MIN,Profit now,Прибыль сейчас
+FIN_INCOME,Income after goods,Доход за вычетом товара
+FIN_COSTS,"Wages, upkeep, loans","Зарплаты, содержание, кредиты"
+FIN_HINT,"Average per minute at today's prices. Contracts, events and rewards come on top.","В среднем за минуту по текущим ценам. Контракты, события и награды идут сверху."
+FIN_BY_BUSINESS,By business,По направлениям
+FIN_TOTALS,Since the start,С начала игры
+FIN_DIVIDENDS,Dividends,Дивиденды
+FIN_SALARIES,Staff salaries,Зарплаты сотрудников
+FIN_LOANS,Loan payments,Платежи по кредитам
+FIN_T_GARAGE,Garage sales,Продажи гаража
+FIN_T_STATIONS,Station sales,Продажи заправок
+FIN_T_OIL,Oil and products,Нефть и продукты
+FIN_T_CONTRACTS,Contracts,Контракты
+FIN_T_CAFE,Cafe,Кафе
+FIN_T_SITES,Service area,Объекты у гаража
+FIN_T_CITIES,Cities,Города
+FIN_T_REWARDS,Task rewards,Награды за задания
+FIN_T_FUEL,Fuel purchases,Закупка топлива
+FIN_T_SUPPLIES,Cafe supplies,Продукты для кафе
+FIN_T_WAGES,Attendant's wage,Зарплата заправщика
+FIN_T_OPERATING,Upkeep,Содержание
+HOME_TAB_UPGRADES,Upgrades,Улучшения
+HOME_TAB_FUEL,Fuel,Топливо
+HOME_TAB_LOT,Territory,Территория
+HOME_TAB_BUSINESS,Business,Бизнес
+GOAL_TAKE,Take!,Забрать!
+STAGE_GO_NEXT,"GO TO THE NEXT STAGE
+{cost}","ПЕРЕЙТИ НА СЛЕДУЮЩИЙ ЭТАП
+{cost}"
+CUT_CONTINUE,Let's go!,Вперёд!
+CUT_STAGE_2,"{name}, look at this road! We can open real gas stations here. They work by themselves, day and night.","{name}, смотрите, какая трасса! Здесь можно открывать настоящие заправки. Они работают сами, днём и ночью."
+CUT_STAGE_3,"Oil, {name}! Buy the first field, drill a well, and we will sell our own crude.","Нефть, {name}! Купите первый участок, пробурите скважину, и будем продавать своё сырьё."
+CUT_STAGE_4,"Here we will build a refinery, {name}. Gasoline is worth far more than crude oil.","Здесь мы построим завод, {name}. Бензин стоит намного дороже сырой нефти."
+CUT_STAGE_5,"Our own trucks, {name}! They will carry fuel to our stations and to customers.","Свои бензовозы, {name}! Они повезут топливо на наши заправки и заказчикам."
+CUT_STAGE_6,"{name}, all of this is yours. An empire that began with one old garage!","{name}, всё это ваше. Империя, которая началась с одного старого гаража!"
+UNLOCK_TITLE,NEW ENTERPRISE!,НОВОЕ ПРЕДПРИЯТИЕ!
+UNLOCK_GO,Open,Перейти
+UNLOCK_LATER,Later,Позже
+UNLOCK_CITY,Your first enterprise in this city.,Ваше первое предприятие в этом городе.
+GUIDE_1,"{name}, let me show you the business. It takes a minute.","{name}, покажу, как тут всё устроено. Это займёт минуту."
+GUIDE_2,"No fuel, no sales. Open the Fuel page.","Нет топлива, нет продаж. Откройте раздел «Топливо»."
+GUIDE_3,Buy fuel. We sell it to drivers for more.,Купите топливо. Водителям мы продаём его дороже.
+GUIDE_4,Now the upgrades: they make us faster and richer.,Теперь улучшения: с ними мы быстрее и богаче.
+GUIDE_5,"Upgrade the pump. If you are short of money, wait for a few customers.","Улучшите колонку. Если не хватает денег, подождите пару клиентов."
+GUIDE_6,Great! Follow the goals and take the rewards. I will be near with advice.,Отлично! Выполняйте цели и забирайте награды. Я рядом и подскажу.
+GUIDE_SKIP,Skip,Пропустить
+UPG_LEVEL_OF,Lv. {level} / {max},Ур. {level} / {max}
+UPG_PROFIT,"+{v}/min profit, pays back in {m} min","+{v}/мин прибыли, окупится за {m} мин"
+UPG_NO_CASH,{left} short,Не хватает {left}
+NOTIFY_PROFILE,Profile saved: {name},Профиль сохранён: {name}
+SETTINGS_MASTER,Volume,Громкость
+SETTINGS_GUIDE,Repeat Mark's lesson,Повторить обучение
+SETTINGS_PRIVACY_POLICY,Privacy policy,Конфиденциальность
+PRIVACY_1_TITLE,Your progress stays with you,Прогресс остаётся у вас
+PRIVACY_1_BODY,"Nickname, avatar, progress and settings are stored only on your device. Android may include them in your own backup.","Никнейм, аватар, прогресс и настройки хранятся только на вашем устройстве. Android может добавить их в вашу резервную копию."
+PRIVACY_2_TITLE,Nothing is sent,Ничего не отправляется
+PRIVACY_2_BODY,"This version has no ads, no purchases and no account, and sends no data anywhere. The statistics setting only allows a log on this device.","В этой версии нет рекламы, покупок и учётной записи, данные никуда не отправляются. Настройка статистики разрешает только журнал на этом устройстве."
+PRIVACY_3_TITLE,Permissions,Разрешения
+PRIVACY_3_BODY,"The game asks only for vibration, and you can turn it off in Settings.","Игра использует только вибрацию, её можно выключить в настройках."
+PRIVACY_4_TITLE,Deleting data,Удаление данных
+PRIVACY_4_BODY,Uninstall the game or clear its data in the Android settings: everything is deleted.,Удалите игру или очистите её данные в настройках Android: всё будет стёрто.
+PROFILE_RANDOM_NAMES,"Oil Baron,Fuel Boss,Captain Gas,Lucky Drop,Pump King,Black Gold,Road Tycoon,Big Barrel","Нефтебарон,Король АЗС,Капитан Бак,Магнат,Чёрное Золото,Босс Трассы,Дядя Бензин,Барон Дизель"
+OFF_GREETING,"Welcome back, {name}! Here is what we did.","С возвращением, {name}! Вот что мы успели."
+LVL_SHORT,Lv. {n},Ур. {n}
+LVL_UP_MARK_0,"{name}, the whole town talks about us. Keep going!","{name}, о нас говорит весь город. Так держать!"
+LVL_UP_MARK_1,"I knew it, {name}! You were made for this business.","Я так и знал, {name}! Вы созданы для этого дела."
+LVL_UP_MARK_2,"Another step up, {name}. Let's put the reward to work!","Ещё одна ступень, {name}. Пустим награду в дело!"
+LVL_UP_MARK_3,"Twenty years in fuel, {name}, and I never grew this fast!","Двадцать лет в топливе, {name}, а так быстро не рос!"
+MAP_YOURS,Your enterprises here,Ваши предприятия здесь
+WELCOME_TYCOON,"Welcome, future oil tycoon!","Добро пожаловать, будущий нефтяной магнат!"
+ROAD_FEATURES,What opens and when,Что и когда откроется
+OFF_EARNED,Earned while you were away,Заработано без вас
+AD_OFFLINE,Watch a video: +{cash},Видео: ещё +{cash}
+AD_BOOST,Watch a video for a sales boost,Бум продаж за видео
+AD_RESEARCH,Watch a video: research 10 min faster,Видео: исследование на 10 мин быстрее
+NOTIFY_AD,Thank you! The reward is yours.,Спасибо! Награда ваша.
+ACH_STATE_0,Locked: requires level {n},Закрыто: нужен уровень {n}
+ACH_STATE_1,In progress: {pct}%,Выполняется: {pct}%
+ACH_STATE_2,"All done, waiting for level {n}","Всё выполнено, ждёт уровня {n}"
+ACH_STATE_3,Ready! Take the reward,Выполнено! Заберите награду
+ACH_STATE_4,Reward received,Награда получена
+ACH_NEED_LEVEL,Level {n} — you have {now},Уровень {n} — сейчас {now}
+ACH_LEVEL_OK,Level {n} reached,Уровень {n} достигнут
+ACH_BTN_LOCKED,Locked,Закрыто
+ACH_BTN_PROGRESS,In progress,В процессе
+ACH_FIRST_EMPIRE,First business empire: 3 enterprises,Первая бизнес-империя: 3 предприятия
+ACH_FULL_CHAIN,Full chain: from the well to the pump,Полный цикл: от скважины до колонки
+SETTINGS_MUSIC_ON,Music on,Включить музыку
+SETTINGS_SFX_ON,Sound effects on,Включить звуки
+NOTIFY_SPENT,-{cash},−{cash}
+HOME_NEXT_LEVEL,Level {n} opens: {name},Уровень {n} откроет: {name}
+LOG_CORP,Corporation level {n}: {name},Уровень корпорации {n}: {name}
+LOG_STRATEGY,New strategy: {name},Новая стратегия: {name}
+LOG_OFFER,Offer of the day: {name},Предложение дня: {name}
+LOG_SEASON,Season chest: {name},Сундук сезона: {name}
+LOG_SEASON_TASK,Season task done,Сезонное задание выполнено
+CORP_1,Garage,Гараж
+CORP_2,Local business,Местный бизнес
+CORP_3,Growing company,Растущая компания
+CORP_4,City network,Городская сеть
+CORP_5,Regional company,Региональная компания
+CORP_6,Holding,Холдинг
+CORP_7,Corporation,Корпорация
+CORP_8,National leader,Лидер страны
+CORP_9,International group,Международная группа
+CORP_10,World oil empire,Мировая нефтяная империя
+CORP_LEVEL,Corporation level {n},Уровень корпорации {n}
+CORP_NEXT,{have} of {need} company value · sales {v},Стоимость {have} из {need} · продажи {v}
+CORP_TOP,The top of the oil world · sales {v},Вершина нефтяного мира · продажи {v}
+CORP_UP,Corporation level {n}!,Уровень корпорации {n}!
+CORP_REVENUE,Income/min,Доход/мин
+CORP_PROFIT,Net profit/min,Чистая прибыль/мин
+CORP_STAFF,Employees,Сотрудники
+CORP_CAPACITY,Refining,Переработка
+CORP_CAPACITY_V,{n} bbl/min,{n} барр/мин
+CORP_CAPACITY_NONE,none yet,пока нет
+CORP_RATING,Rating,Рейтинг
+CORP_PLACE,Place,Место
+CORP_PLACE_V,{n} of {of},{n} из {of}
+CORP_STRATEGY,Strategy: {name},Стратегия: {name}
+CORP_HISTORY,Growth and rivals,Рост и соперники
+CORP_CHART,Company value by day,Стоимость компании по дням
+CORP_CHART_EMPTY,The chart appears after two days of the game clock.,График появится через два игровых дня.
+CORP_CHART_ROW,Day {n}: {worth} · {profit}/min · enterprises: {e},День {n}: {worth} · {profit}/мин · предприятий: {e}
+CORP_RANKING,Companies by value,Компании по стоимости
+CORP_RATING_HINT,"The rating {r} counts reputation, debts, corporation level and profit.","Рейтинг {r} учитывает репутацию, долги, уровень корпорации и прибыль."
+STRATEGY_TITLE,Company strategy,Стратегия компании
+STRATEGY_HINT,One strategy at a time. It works everywhere and can be changed every 10 minutes.,"Одна стратегия одновременно. Она действует на всю компанию, менять можно раз в 10 минут."
+STRATEGY_BALANCE,Balance,Баланс
+STRATEGY_BALANCE_DESC,No bonuses and no costs: everything works as usual.,Без бонусов и потерь: всё работает как обычно.
+STRATEGY_PROFIT,Profit first,Прибыль
+STRATEGY_PROFIT_DESC,"Higher prices now, fewer guests and a weaker name later.","Выше цены сейчас, но меньше гостей и слабее имя."
+STRATEGY_GROWTH,Expansion,Расширение
+STRATEGY_GROWTH_DESC,"Build cheaper and faster, but pay more for daily work.","Строить дешевле, но платить больше за работу."
+STRATEGY_QUALITY,Quality,Качество
+STRATEGY_QUALITY_DESC,"The best service: reputation grows, prices are friendlier.","Лучший сервис: репутация растёт, цены мягче."
+STRATEGY_CHOOSE,Choose,Выбрать
+STRATEGY_NOW,In force,Действует
+STRATEGY_WAIT,Can be changed in {time},Сменить можно через {time}
+REASON_STRATEGY_WAIT,The strategy was changed recently.,Стратегию недавно меняли.
+INVEST_TITLE,Where to invest,Куда вложить
+INVEST_HINT,"Everything on sale, compared by how soon it pays back.","Всё, что можно купить, по скорости окупаемости."
+INVEST_ROW,"+{gain}/min
+pays back in {time}","+{gain}/мин
+окупится за {time}"
+INVEST_BEST,Best choice,Лучший выбор
+INVEST_EMPTY,Nothing to buy right now. A new level or stage opens more.,Сейчас вкладывать не во что. Новый уровень или этап откроет больше.
+INVEST_NEW,new,новое
+INVEST_KIND_GARAGE,Improve the garage,Улучшить гараж
+INVEST_KIND_STATION,Open a station,Открыть заправку
+INVEST_KIND_STATION_UP,Improve a station,Улучшить заправку
+INVEST_KIND_CAFE,Invest in the cafe,Вложить в кафе
+INVEST_KIND_SERVICE,Service by the garage,Сервис у гаража
+INVEST_KIND_WELLS,Pump more oil,Добывать больше нефти
+INVEST_KIND_REFINERY,Refine more,Перерабатывать больше
+INVEST_KIND_CITY,Enter a new city,Выйти в новый город
+INVEST_KIND_BUILD,Build in a city,Строить в городе
+INVEST_KIND_CITY_UP,Improve in a city,Улучшить в городе
+INV_NEW,new,новое
+INV_WELL,New well,Новая скважина
+INV_PUMPJACK,Better pumpjack,Мощнее качалка
+SMAN_TITLE,Station manager,Управляющий станцией
+SMAN_NONE,"{t} customers, runs the station for you","{t} клиентов, ведёт станцию за вас"
+SMAN_ROW,{name} · level {n} · {t} customers · {pay}/min,{name} · ур. {n} · {t} клиентов · {pay}/мин
+SMAN_AUTO,Improves the station alone,Сам улучшает станцию
+SMAN_AUTO_HINT,Spends at most {pct}% of the cash at a time,Тратит не больше {pct}% денег за раз
+SMAN_DISMISS,Dismiss,Уволить
+SMAN_DISMISS_ASK,The station loses the manager's customers and experience.,Станция потеряет клиентов и опыт управляющего.
+SMAN_DID,{name}: manager bought {up},{name}: управляющий купил «{up}»
+STREAK_TITLE,Days in a row: {n},Дней подряд: {n}
+STREAK_HINT,"Every day in a row adds to the gift. Now {v}, best {b}.","Каждый день подряд увеличивает подарок. Сейчас {v}, рекорд {b}."
+STREAK_MARK,day {n},день {n}
+OFFERS_TITLE,Offers of the day,Предложения дня
+OFFERS_HINT,"For game money, once a day. New ones tomorrow.","За игровые деньги, раз в день. Завтра будут новые."
+OFFER_TAKEN,Taken,Взято
+OFFER_DAY_FUEL,Tanker at a discount,Топливо со скидкой
+OFFER_DAY_FUEL_DESC,Fills all your tanks {v} cheaper.,Заправит все баки на {v} дешевле.
+OFFER_DAY_CROWD,Radio advert,Реклама на радио
+OFFER_DAY_CROWD_DESC,More customers for a few minutes.,Больше клиентов на несколько минут.
+OFFER_DAY_SALES,Sales campaign,Кампания продаж
+OFFER_DAY_SALES_DESC,Higher income for a few minutes.,Выше доход на несколько минут.
+OFFER_DAY_COURSE,Business course,Бизнес-курс
+OFFER_DAY_COURSE_DESC,+{n} XP for you.,+{n} опыта для вас.
+OFFER_DAY_CLEANING,General cleaning,Генеральная уборка
+OFFER_DAY_CLEANING_DESC,A spotless station and +{n} reputation.,Чистая заправка и +{n} репутации.
+OFFER_DAY_BARREL,Gold barrel,Золотая бочка
+OFFER_DAY_BARREL_DESC,One barrel for game money.,Одна бочка за игровые деньги.
+REASON_OFFER_TAKEN,Already taken today.,Сегодня уже взято.
+SEASON_TITLE,Season: {name},Сезон: {name}
+SEASON_LEFT,Days left: {n},Осталось дней: {n}
+SEASON_WINTER_DESC,Holiday traffic is on: keep everyone warm and fuelled.,Праздничные поездки: согрейте и заправьте всех.
+SEASON_SPRING_DESC,"Time to repair, improve and decide.","Время чинить, улучшать и решать."
+SEASON_SUMMER_DESC,The whole country drives to the sea.,Вся страна едет к морю.
+SEASON_AUTUMN_DESC,Fill the tanks before the cold comes.,Наполните хранилища до холодов.
+SEASON_EVENTS,Answer events: {n},Ответьте на события: {n}
+SEASON_CHEST,Season chest: {t} gold barrels and {x} XP,Сундук сезона: золотых бочек {t} и {x} опыта
+SEASON_CHEST_TAKE,Open the chest,Открыть сундук
+SEASON_CHEST_WAIT,Finish all three tasks,Выполните все три задания
+SEASON_CHEST_DONE,Chest opened,Сундук открыт
+OFF_EVENTS,While you were away,Пока вас не было
+OFF_EVENT_ROW,{name}: {cash},{name}: {cash}
+OFF_NEWS,Rivals,Соперники
+OFF_EXPENSES,Expenses,Расходы
+CHAIN_PROFIT,What each link earns per minute,Сколько приносит каждое звено в минуту
+CHAIN_L_WELLS,Extraction,Добыча
+CHAIN_L_REFINE,Refining,Переработка
+CHAIN_L_TRUCKS,Transport,Перевозки
+CHAIN_L_SALES,Stations,Заправки
+CHAIN_L_CITIES,Cities,Города
+CHAIN_LOSS,You lose about {lost}/min here,Здесь теряется около {lost}/мин
+CHAIN_FINE,No weak link: the whole chain keeps pace.,Слабых мест нет: вся цепочка успевает.
+NECK_REFINE,The refinery cannot keep up: {n} bbl/min go unrefined.,НПЗ не успевает: {n} барр/мин уходят сырыми.
+NECK_WELLS,Too little oil: the refinery works at {pct}%.,Мало нефти: НПЗ загружен на {pct}%.
+NECK_TRUCKS,Too few trucks: they carry {pct}% of your own fuel.,Мало бензовозов: везут {pct}% своего топлива.
+NECK_OWN,Stations buy fuel although you make your own.,"Станции закупают топливо, хотя есть своё."
+NECK_SALES,Queues: customers leave without fuel.,Очереди: клиенты уезжают без топлива.
+NECK_FUEL,Empty tanks: there is nothing to sell.,Пустые баки: продавать нечего.
+BRAND_SHAPE,Badge shape,Форма эмблемы
+BRAND_COLOR2,Emblem colour,Цвет знака
+MAP_MODE_ALL,Map,Карта
+MAP_MODE_PROFIT,Profit,Прибыль
+MAP_MODE_RIVALS,Rivals,Соперники
+MAP_MODE_INVEST,Invest,Вложения
+MAP_MODE_PROFIT_HINT,What your enterprises earn per minute in every city.,Сколько приносят ваши предприятия в каждом городе за минуту.
+MAP_MODE_RIVALS_HINT,The strongest company in every city and its share.,Самая сильная компания в каждом городе и её доля.
+MAP_MODE_INVEST_HINT,"How soon the best building pays back, land included.",Как скоро окупится лучшая постройка вместе с землёй.
+ROLE_OPERATOR,Pump operator,Оператор колонок
+ROLE_MECHANIC,Mechanic,Механик
+CITY_CROSSWAY,Crossway,Кроссуэй
+CITY_UNIONHUB,Union Hub,Юнион-Хаб
+CTYPE_HIGHWAY,Highway,Трасса
+CTYPE_HIGHWAY_DESC,"Endless traffic, little land.","Нескончаемый поток машин, мало земли."
+CTYPE_HUB,Transport hub,Транспортный узел
+CTYPE_HUB_DESC,Trucks and warehouses: diesel sells best.,Фуры и склады: лучше всего идёт дизель.
+BONUS_SUPPLY_DISCOUNT,{v} to the wholesale fuel price,{v} к закупочной цене топлива
+BONUS_SALARY_COSTS,{v} salaries,{v} к зарплатам
+BONUS_BUILD_COSTS,{v} building and land costs,{v} к цене строек и земли
+BONUS_STAFF_XP,{v} staff experience,{v} опыта сотрудников
+BONUS_REFINERY_YIELD,{v} fuel from oil,{v} топлива из нефти
+BONUS_REPUTATION,{v} reputation,{v} репутации
+BONUS_STATION_PRICE,{v} to station prices,{v} к ценам на заправках
+BONUS_STATION_TRAFFIC,{v} station customers,{v} клиентов на заправках
+BONUS_MARKET_GASOLINE,{v} to the gasoline price,{v} к цене бензина
+BONUS_MARKET_DIESEL,{v} to the diesel price,{v} к цене дизеля
+BRANCH_FUEL,Fuel,Топливо
+BRANCH_MANAGEMENT,Management,Управление
+BRANCH_BRAND,Brand,Бренд
+TECH_PUMPS,Fast pumps,Быстрые колонки
+TECH_PUMPS_DESC,+8% service speed,+8% к скорости обслуживания
+TECH_QUALITY,Quality control,Контроль качества
+TECH_QUALITY_DESC,+3% fuel price at stations,+3% к цене топлива на заправках
+TECH_SUPPLY,Direct contracts,Прямые договоры
+TECH_SUPPLY_DESC,-6% to the wholesale fuel price,-6% к закупочной цене топлива
+TECH_TANK,Double-wall tanks,Двустенные резервуары
+TECH_TANK_DESC,+15% storage,+15% к вместимости складов
+TECH_ADDITIVES,Fuel additives,Присадки
+TECH_ADDITIVES_DESC,+4% fuel price at stations,+4% к цене топлива на заправках
+TECH_DISPATCH,Dispatch centre,Диспетчерская
+TECH_DISPATCH_DESC,-15% transport costs,-15% к стоимости перевозок
+TECH_CONVOY,Truck convoys,Автоколонны
+TECH_CONVOY_DESC,2 more trucks in the fleet,Ещё 2 машины в автопарке
+TECH_LOSSES,Loss control,Борьба с потерями
+TECH_LOSSES_DESC,+3% fuel from every barrel,+3% топлива с каждого барреля
+TECH_PAYROLL,Fair payroll,Прозрачные зарплаты
+TECH_PAYROLL_DESC,-10% salaries,-10% к зарплатам
+TECH_ACADEMY,Company academy,Академия компании
+TECH_ACADEMY_DESC,+30% staff experience,+30% опыта сотрудников
+TECH_BUILDERS,Own builders,Свои строители
+TECH_BUILDERS_DESC,-8% building and land costs,-8% к цене строек и земли
+TECH_DIRECTORS,City directors,Городские дирекции
+TECH_DIRECTORS_DESC,+10% income in the cities,+10% к доходу в городах
+TECH_SERVICE,Service standard,Стандарт сервиса
+TECH_SERVICE_DESC,+5% reputation,+5% репутации
+TECH_SPONSOR,Sponsorship,Спонсорство
+TECH_SPONSOR_DESC,+6% customers everywhere,+6% клиентов везде
+EVENT_GROUP_STATION,At the station,На заправке
+EVENT_GROUP_BUSINESS,Business,Бизнес
+EVENT_GROUP_MARKET,Oil market,Рынок нефти
+EVENT_WHO,Mark: {t},Марк: {t}
+EVENT_NO_ANSWER,Without an answer: {name},Без ответа: {name}
+EVENT_FREE,free,бесплатно
+EVENT_GET,+{cash},+{cash}
+EVENT_REP,{n} reputation,{n} репутации
+EVENT_CHECK,"depends on cleanliness: now {pct}%, needed {need}%","зависит от чистоты: сейчас {pct}%, нужно {need}%"
+EVENT_PLOT,one more plot,ещё один участок
+EVENT_RAISE,"salary {v}, works better","зарплата {v}, работает лучше"
+EVENT_RECENT,Recent decisions,Недавние решения
+EVENT_RESULT,{name}: {what},{name}: {what}
+EVENT_RESULT_PASS,passed,успешно
+EVENT_RESULT_FAIL,not passed,не пройдено
+EVENT_RESULT_DONE,done,готово
+EVENT_FUEL_SHORTAGE,Fuel is running short,Топлива становится меньше
+EVENT_FUEL_SHORTAGE_DESC,Suppliers warn: prices go up for a while. Fill the tanks now or wait it out?,Поставщики предупреждают: цены временно вырастут. Залить баки сейчас или переждать?
+EVENT_FUEL_SHORTAGE_STOCK,Fill all tanks,Залить все баки
+EVENT_FUEL_SHORTAGE_WAIT,Wait it out,Переждать
+EVENT_INSPECTION,Inspection,Проверка
+EVENT_INSPECTION_DESC,An inspector is coming to look at the station.,Инспектор едет посмотреть на заправку.
+EVENT_INSPECTION_PREPARE,Get ready,Подготовиться
+EVENT_INSPECTION_AS_IS,Show it as it is,Показать как есть
+EVENT_TOUR_BUS,A tour bus,Туристический автобус
+EVENT_TOUR_BUS_DESC,Forty tourists want coffee. How do we meet them?,Сорок туристов хотят кофе. Как встретим?
+EVENT_TOUR_BUS_TREAT,Treat them,Угостить
+EVENT_TOUR_BUS_USUAL,Serve as usual,Обслужить как обычно
+EVENT_RIVAL_OPENS,A rival opens nearby,Рядом открылся конкурент
+EVENT_RIVAL_OPENS_DESC,A new station down the road is luring your customers.,Новая заправка неподалёку переманивает ваших клиентов.
+EVENT_RIVAL_OPENS_CARDS,Loyalty cards,Карты лояльности
+EVENT_RIVAL_OPENS_DISCOUNT,Lower the price,Снизить цену
+EVENT_RIVAL_OPENS_IGNORE,Do nothing,Ничего не делать
+EVENT_SUPPLIER_DISCOUNT,A supplier's offer,Предложение поставщика
+EVENT_SUPPLIER_DISCOUNT_DESC,Pay a fee now and buy fuel cheaper for a while.,Заплатите взнос и временно покупайте топливо дешевле.
+EVENT_SUPPLIER_DISCOUNT_SIGN,Sign,Подписать
+EVENT_SUPPLIER_DISCOUNT_DECLINE,Decline,Отказаться
+EVENT_STAFF_RAISE,{who} asks for a raise,{who}: просьба о прибавке
+EVENT_STAFF_RAISE_DESC,Your most experienced employee wants to be valued.,"Ваш самый опытный сотрудник хочет, чтобы его ценили."
+EVENT_STAFF_RAISE_RAISE,Raise the salary,Поднять зарплату
+EVENT_STAFF_RAISE_BONUS,One-time bonus,Разовая премия
+EVENT_STAFF_RAISE_REFUSE,Refuse,Отказать
+EVENT_NEIGHBOUR_PLOT,The plot next door,Соседний участок
+EVENT_NEIGHBOUR_PLOT_DESC,{city}: a neighbour sells land well below the market.,{city}: сосед продаёт землю намного дешевле рынка.
+EVENT_NEIGHBOUR_PLOT_BUY,Buy the plot,Купить участок
+EVENT_NEIGHBOUR_PLOT_PASS,Not now,Не сейчас
+EVENT_ROOF_LEAK,The roof leaks,Протекла крыша
+EVENT_ROOF_LEAK_DESC,"The storm damaged the canopy. A good repair costs money, a leak costs more every minute.","Буря повредила навес. Ремонт стоит денег, а течь дорожает каждую минуту."
+EVENT_ROOF_LEAK_FIX,Repair it well,Починить как следует
+EVENT_ROOF_LEAK_PATCH,Patch it,Залатать
+EVENT_ROOF_LEAK_LEAVE,Leave it,Оставить
+EVENT_PARTNERSHIP,A partnership,Партнёрство
+EVENT_PARTNERSHIP_DESC,Two companies want to work with you. Choose one.,Две компании хотят работать с вами. Выберите одну.
+EVENT_PARTNERSHIP_TAXI,Taxi company,Таксопарк
+EVENT_PARTNERSHIP_PREMIUM,Premium car club,Клуб дорогих машин
+EVENT_PARTNERSHIP_DECLINE,Decline both,Отказать обоим
+EVENT_FESTIVAL,Town festival,Городской праздник
+EVENT_FESTIVAL_DESC,The organisers are looking for a sponsor. Everyone will see your logo.,Организаторы ищут спонсора. Ваш логотип увидят все.
+EVENT_FESTIVAL_SPONSOR,Main sponsor,Главный спонсор
+EVENT_FESTIVAL_SMALL,Small gift,Небольшой подарок
+EVENT_FESTIVAL_PASS,Pass,Пропустить
+EVENT_OIL_RALLY,Oil is going up,Нефть дорожает
+EVENT_OIL_RALLY_DESC,A good time to sell crude oil.,Хорошее время продавать сырую нефть.
+EVENT_GAS_DEMAND,Fuel demand is up,Спрос на топливо вырос
+EVENT_GAS_DEMAND_DESC,The exchange pays more for gasoline and diesel.,Биржа платит больше за бензин и дизель.
+EVENT_EXPORT_ORDER,Export contract,Экспортный контракт
+EVENT_EXPORT_ORDER_DESC,A ship waits for {liters} of gasoline from your storage and pays {pay}.,"Судно ждёт {liters} бензина с вашего склада, заплатят {pay}."
+EVENT_EXPORT_ORDER_SHIP,Ship it,Отгрузить
+EVENT_EXPORT_ORDER_REFUSE,Refuse,Отказаться
+EVENT_PUMP_WEAR,Worn pumpjacks,Качалки износились
+EVENT_PUMP_WEAR_DESC,The bearings are loud. Service them now or pump slower for a while?,Подшипники гудят. Обслужить сейчас или временно качать медленнее?
+EVENT_PUMP_WEAR_SERVICE,Service them,Обслужить
+EVENT_PUMP_WEAR_SLOW,Pump slower,Качать медленнее
+EVENT_REFINERY_RUSH,A rush at the refinery,Аврал на НПЗ
+EVENT_REFINERY_RUSH_DESC,The engineers can push the plant for a while - for overtime pay.,"Инженеры готовы разогнать завод на время, за сверхурочные."
+EVENT_REFINERY_RUSH_FULL,Full power,На полную мощность
+EVENT_REFINERY_RUSH_STEADY,Keep the pace,Работать как обычно
+NOTIFY_TEXT,{text},{text}
+TIP_INVEST,"Best use of our money now: {name}. Pays back in {m} min.","Выгоднее всего сейчас: {name}. Окупится за {m} мин."
+SITE_REST,Rest zone,Зона отдыха
+SITE_REST_DESC,"Shade, tables and a fountain: more drivers stop with you.","Тень, столики и фонтан: водители охотнее останавливаются у вас."
+SITE_WAREHOUSE,Warehouse,Склад
+SITE_WAREHOUSE_DESC,Bulk buying: fuel from suppliers gets cheaper.,Закупки оптом: топливо у поставщиков дешевле.
+SITE_OFFICE,Head office,Административное здание
+SITE_OFFICE_DESC,Order in the papers: lower salaries and building costs.,Порядок в делах: дешевле зарплаты и стройка.
+SITE_RESTAURANT,Restaurant,Ресторан
+SITE_RESTAURANT_DESC,A full dinner by the motorway. Needs a good name.,Полноценный ужин у трассы. Нужна хорошая репутация.
+SITE_DISPATCH,Dispatch centre,Диспетчерская
+SITE_DISPATCH_DESC,Tankers drive faster and contracts pay more.,"Бензовозы ездят быстрее, контракты дороже."
+SITE_TANKFARM,Tank farm,Нефтебаза
+SITE_TANKFARM_DESC,Large tanks: more storage everywhere and cheaper fuel.,Большие резервуары: больше запас и дешевле топливо.
+SITE_TERMINAL,Shipping terminal,Терминал отгрузки
+SITE_TERMINAL_DESC,Loads fuel for wholesale buyers from other regions.,Отгружает топливо оптовым покупателям из других регионов.
+SITE_COSTS,Costs {costs}/min,Расходы {costs}/мин
+PLOT_NAME,Plot {n},Участок {n}
+PLOT_TITLE,{name} · {area} m² · {size},{name} · {area} м² · {size}
+PLOT_SIZE_M,medium,средний
+PLOT_SIZE_L,large,большой
+PLOT_OFFER,"Free land beside the motorway. Buy it, then choose what to build.","Свободная земля у автомагистрали. Купите её и выберите, что построить."
+PLOT_BUY,Buy · {cost},Купить · {cost}
+PLOT_PRICE,{cost},{cost}
+PLOT_FREE,ready for building,готов к стройке
+PLOT_SHOW,Show,Показать
+PLOT_PICK,See it on the map,Посмотреть на карте
+PLOT_FITS,What can stand here,Что здесь можно построить
+PLOT_NEED_LEVEL,"Opens at level {n}, yours is {cur}","Откроется на уровне {n}, у вас {cur}"
+PLOT_NEED_NEXT,First buy the plot next to it,Сначала купите соседний участок
+PLOT_CHOOSE,Choose · {cost},Выбрать · {cost}
+PLOT_INCOME,About {profit}/min at the start,Около {profit}/мин на старте
+PLOT_NOTHING,Everything that fits here stands already. New enterprises open with your level.,"Всё, что сюда подходит, уже построено. Новые предприятия открываются с уровнем."
+PLOT_PREVIEW,This is how it will stand on {plot}. Building starts at once.,Так это будет стоять: {plot}. Стройка начнётся сразу.
+PLOT_WITH_LAND,Includes the land: {land},В цену входит земля: {land}
+PLOT_BACK,Other choice,Другой вариант
+PLOT_BUILD,Build · {cost},Построить · {cost}
+PLOT_SHORT,{left} more needed,Не хватает {left}
+PLOT_MOVE_TITLE,Move here for free,Перенести сюда бесплатно
+PLOT_MOVE,Move,Перенести
+PLOT_MOVE_HINT,"To move it, tap a free plot of your own.","Чтобы перенести, нажмите на свой свободный участок."
+LAND_SUMMARY,Your land: {n} of {max} plots · {area} m²,Ваша земля: {n} из {max} участков · {area} м²
+NOTIFY_NO_PLOT,A free plot is needed for that,Для этого нужен свободный участок
+NOTIFY_PLOT_SMALL,This plot is too small,Этот участок мал для такого здания

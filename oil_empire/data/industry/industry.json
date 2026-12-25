@@ -1,0 +1,101 @@
+{
+  "_comment": "Stages 3-4: oil extraction and refining. Volumes: crude in barrels (1 bbl = liters_per_barrel L), products in liters. Prices are bulk market prices (below the $0.80/L the stations pay). Production = base * field multiplier * (1 + pumpjack bonus). Costs = base * growth ^ count_or_level. See ECONOMY_BALANCE.md.",
+  "liters_per_barrel": 159,
+  "market": {
+    "crude_per_bbl": 50.0,
+    "gasoline_per_l": 0.62,
+    "diesel_per_l": 0.68
+  },
+  "well_base_bbl_per_s": 0.05,
+  "pumpjack": {
+    "per_level": 0.25,
+    "max_level": 10,
+    "cost_factor": 0.3,
+    "growth": 1.35
+  },
+  "crude_storage": {
+    "base_bbl": 400,
+    "per_level_bbl": 400,
+    "max_level": 10,
+    "base_cost": 3000,
+    "growth": 1.5
+  },
+  "fields": [
+    {
+      "id": "prairie",
+      "name_key": "FIELD_PRAIRIE",
+      "desc_key": "FIELD_PRAIRIE_DESC",
+      "price": 15000,
+      "requires": "",
+      "max_wells": 4,
+      "well_cost": 4000,
+      "well_growth": 1.5,
+      "output_multiplier": 1.0,
+      "well_cost_per_min": 15.0
+    },
+    {
+      "id": "desert",
+      "name_key": "FIELD_DESERT",
+      "desc_key": "FIELD_DESERT_DESC",
+      "price": 90000,
+      "requires": "prairie",
+      "max_wells": 6,
+      "well_cost": 16000,
+      "well_growth": 1.45,
+      "output_multiplier": 2.5,
+      "well_cost_per_min": 30.0
+    },
+    {
+      "id": "offshore",
+      "name_key": "FIELD_OFFSHORE",
+      "desc_key": "FIELD_OFFSHORE_DESC",
+      "price": 400000,
+      "requires": "desert",
+      "max_wells": 8,
+      "well_cost": 60000,
+      "well_growth": 1.4,
+      "output_multiplier": 6.0,
+      "well_cost_per_min": 70.0
+    }
+  ],
+  "refinery": {
+    "build_cost": 30000,
+    "capacity_bbl_per_s": 0.25,
+    "gasoline_yield": 0.45,
+    "diesel_yield": 0.3,
+    "max_total_yield": 0.95,
+    "cost_per_min": 80.0,
+    "gasoline_storage_l": 20000,
+    "diesel_storage_l": 15000,
+    "crude_reserve_s": 120,
+    "upgrades": [
+      {
+        "id": "capacity",
+        "name_key": "RUPG_CAPACITY",
+        "stat": "capacity_bonus",
+        "per_level": 0.25,
+        "max_level": 12,
+        "cost_factor": 0.3,
+        "growth": 1.4
+      },
+      {
+        "id": "efficiency",
+        "name_key": "RUPG_EFFICIENCY",
+        "stat": "yield_bonus",
+        "per_level": 0.0125,
+        "max_level": 8,
+        "cost_factor": 0.25,
+        "growth": 1.5
+      },
+      {
+        "id": "storage",
+        "name_key": "RUPG_STORAGE",
+        "stat": "storage_bonus",
+        "per_level": 0.5,
+        "max_level": 8,
+        "cost_factor": 0.1,
+        "growth": 1.3
+      }
+    ]
+  }
+}

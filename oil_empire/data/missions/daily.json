@@ -1,0 +1,13 @@
+{
+ "_comment": "Daily missions: 'count' templates are picked per calendar day (deterministic from the day number). Progress = stat growth since the day started. target/reward are lists indexed by business stage (1-based; the last value is used for higher stages). 'feature': only picked once that feature is open. 'xp' and 'tokens' are paid on top of the cash.",
+ "count": 3,
+ "templates": [
+  { "id": "d_serve", "title_key": "DAILY_SERVE", "stat": "customers_served", "target": [ 60, 400, 1200, 2400 ], "reward": [ 60, 500, 1500, 3000 ], "xp": 10 },
+  { "id": "d_sell", "title_key": "DAILY_SELL", "stat": "liters_sold", "target": [ 1500, 12000, 36000, 72000 ], "reward": [ 60, 500, 1500, 3000 ], "xp": 10 },
+  { "id": "d_revenue", "title_key": "DAILY_REVENUE", "stat": "lifetime_revenue", "target": [ 2000, 18000, 54000, 108000 ], "reward": [ 80, 600, 1800, 3600 ], "xp": 10 },
+  { "id": "d_upgrades", "title_key": "DAILY_UPGRADES", "stat": "upgrades_bought", "target": [ 3, 5, 6, 8 ], "reward": [ 50, 400, 1200, 2400 ], "xp": 10 },
+  { "id": "d_restock", "title_key": "DAILY_RESTOCK", "stat": "fuel_purchased_l", "target": [ 1000, 10000, 30000, 60000 ], "reward": [ 50, 400, 1200, 2400 ], "xp": 10 },
+  { "id": "d_cafe", "title_key": "DAILY_CAFE", "stat": "cafe_served", "feature": "cafe", "target": [ 60, 120, 250, 500 ], "reward": [ 150, 600, 1800, 3600 ], "xp": 10 },
+  { "id": "d_contracts", "title_key": "DAILY_CONTRACTS", "stat": "contracts_completed", "feature": "logistics", "target": [ 2 ], "reward": [ 12000 ], "xp": 15 }
+ ]
+}

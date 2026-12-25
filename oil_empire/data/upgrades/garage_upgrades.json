@@ -1,0 +1,132 @@
+{
+  "_comment": "Upgrade definitions. cost = base_cost * growth_rate ^ current_level. Effects stack linearly per level. Optional action_key/maxed_key override the button labels. Level caps follow ECONOMY_BALANCE.md: past them the other bottleneck (arrivals vs pumping) makes further levels useless. min_level: player level the upgrade opens at.",
+  "upgrades": [
+    {
+      "id": "dispenser_speed",
+      "category": "dispensers",
+      "name_key": "UPG_DISPENSER_NAME",
+      "desc_key": "UPG_DISPENSER_DESC",
+      "base_cost": 40.0,
+      "growth_rate": 1.18,
+      "max_level": 20,
+      "effect": {
+        "stat": "pump_rate_bonus",
+        "per_level": 0.25
+      },
+      "prerequisites": [],
+      "min_level": 1
+    },
+    {
+      "id": "tank_capacity",
+      "category": "fuel_storage",
+      "name_key": "UPG_TANK_NAME",
+      "desc_key": "UPG_TANK_DESC",
+      "base_cost": 60.0,
+      "growth_rate": 1.22,
+      "max_level": 20,
+      "effect": {
+        "stat": "tank_capacity_bonus_l",
+        "per_level": 50.0
+      },
+      "prerequisites": [
+        {
+          "upgrade": "dispenser_speed",
+          "level": 1
+        }
+      ],
+      "min_level": 2
+    },
+    {
+      "id": "customer_traffic",
+      "category": "customer_service",
+      "name_key": "UPG_TRAFFIC_NAME",
+      "desc_key": "UPG_TRAFFIC_DESC",
+      "base_cost": 120.0,
+      "growth_rate": 1.25,
+      "max_level": 5,
+      "effect": {
+        "stat": "arrival_rate_bonus",
+        "per_level": 0.2
+      },
+      "prerequisites": [
+        {
+          "upgrade": "dispenser_speed",
+          "level": 6
+        }
+      ],
+      "min_level": 3
+    },
+    {
+      "id": "fuel_attendant",
+      "category": "employees",
+      "name_key": "UPG_ATTENDANT_NAME",
+      "desc_key": "UPG_ATTENDANT_DESC",
+      "action_key": "UPG_HIRE",
+      "maxed_key": "UPG_HIRED",
+      "base_cost": 250.0,
+      "growth_rate": 1.0,
+      "max_level": 1,
+      "effect": {
+        "stat": "auto_restock",
+        "per_level": 1.0
+      },
+      "prerequisites": [
+        {
+          "upgrade": "tank_capacity",
+          "level": 1
+        }
+      ],
+      "min_level": 3
+    },
+    {
+      "id": "parking",
+      "category": "customer_service",
+      "name_key": "UPG_PARKING_NAME",
+      "desc_key": "UPG_PARKING_DESC",
+      "base_cost": 350,
+      "growth_rate": 2.4,
+      "max_level": 2,
+      "effect": {
+        "stat": "queue_bonus",
+        "per_level": 1
+      },
+      "prerequisites": [],
+      "min_level": 4
+    },
+    {
+      "id": "modern_equipment",
+      "category": "dispensers",
+      "name_key": "UPG_MODERN_NAME",
+      "desc_key": "UPG_MODERN_DESC",
+      "base_cost": 1800,
+      "growth_rate": 1.9,
+      "max_level": 3,
+      "effect": {
+        "stat": "arrival_rate_bonus",
+        "per_level": 0.1
+      },
+      "prerequisites": [
+        {
+          "upgrade": "customer_traffic",
+          "level": 5
+        }
+      ],
+      "min_level": 6
+    },
+    {
+      "id": "auto_checkout",
+      "category": "customer_service",
+      "name_key": "UPG_CHECKOUT_NAME",
+      "desc_key": "UPG_CHECKOUT_DESC",
+      "base_cost": 3000,
+      "growth_rate": 2.2,
+      "max_level": 2,
+      "effect": {
+        "stat": "overhead_cut_s",
+        "per_level": 0.5
+      },
+      "prerequisites": [],
+      "min_level": 7
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "_comment": "Stage 1 garage balance. All money in USD, volumes in liters, time in seconds. See ECONOMY_BALANCE.md.",
+  "starting_cash": 100.0,
+  "starting_fuel_l": 120.0,
+  "base_tank_capacity_l": 150.0,
+  "wholesale_price_per_l": 0.8,
+  "retail_price_per_l": 1.5,
+  "buy_batch_l": 50.0,
+  "customer_interval_s": 8.0,
+  "customer_demand_pattern_l": [
+    20.0,
+    25.0,
+    15.0,
+    30.0,
+    20.0,
+    18.0
+  ],
+  "queue_max": 3,
+  "base_pump_rate_lps": 1.5,
+  "service_overhead_s": 2.0,
+  "income_window_s": 60.0,
+  "employee": {
+    "_comment": "First employee (Phase 2): restocks fuel automatically while paid.",
+    "wage_per_min": 3.0,
+    "restock_below_ratio": 0.3
+  },
+  "offline": {
+    "_comment": "Offline progress: closed-form, capped. Shorter absences are ignored.",
+    "max_hours": 8.0,
+    "min_seconds": 60.0,
+    "live_gap_seconds": 5.0
+  },
+  "prestige": {
+    "base_revenue": 5000000,
+    "points_at_base": 10,
+    "bonus_per_point": 0.02
+  }
+}

@@ -1,0 +1,53 @@
+{
+ "_comment": "Company reputation (0-100) moves toward the average of its parts, weighted; follow_min is roughly how many minutes that takes. Above 50 it adds customers and contract prices, below 50 it costs them. Dirt builds up in dirty_min minutes unless an engineer is hired.",
+ "start": 50,
+ "follow_min": 8,
+ "dirty_min": 40,
+ "clean_cost_min": 0.5,
+ "clean_floor": 20,
+ "demand_at_100": 0.15,
+ "contract_at_100": 0.1,
+ "weights": {
+  "service": 2,
+  "prices": 2,
+  "clean": 1.5,
+  "speed": 1.5,
+  "cafe": 1,
+  "contracts": 1,
+  "supply": 1.5
+ },
+ "logos": [
+  "drop",
+  "flame",
+  "star",
+  "rocket",
+  "sun",
+  "leaf",
+  "crown",
+  "bolt",
+  "wheel",
+  "globe",
+  "tower",
+  "gear"
+ ],
+ "colors": [
+  "#FF8A1E",
+  "#EC4C3C",
+  "#3E86D0",
+  "#3FA86B",
+  "#9B6BD8",
+  "#F2B705",
+  "#2B2D35",
+  "#4CC3C9",
+  "#1F4E9C",
+  "#FFFFFF"
+ ],
+ "shapes": [
+  "circle",
+  "shield",
+  "hexagon",
+  "square",
+  "diamond",
+  "ribbon"
+ ]
+}

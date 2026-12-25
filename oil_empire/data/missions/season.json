@@ -1,0 +1,291 @@
+{
+ "_comment": "Seasons by calendar date (month-day, both days included, may cross New Year). Three tasks each, same rules as daily.json; progress counts from the first visit in the season. 'chest' is paid once when all three are done. Ids start with 's_'.",
+ "seasons": [
+  {
+   "id": "winter",
+   "enabled": true,
+   "from": "12-15",
+   "to": "01-15",
+   "icon": "w_snow",
+   "name_key": "SEASON_WINTER",
+   "desc_key": "SEASON_WINTER_DESC",
+   "count": 3,
+   "chest": {
+    "tokens": 3,
+    "xp": 150
+   },
+   "templates": [
+    {
+     "id": "s_winter_serve",
+     "title_key": "DAILY_SERVE",
+     "stat": "customers_served",
+     "target": [
+      1200,
+      8000,
+      24000,
+      60000
+     ],
+     "reward": [
+      1500,
+      10000,
+      30000,
+      70000
+     ],
+     "xp": 60,
+     "tokens": 1
+    },
+    {
+     "id": "s_winter_up",
+     "title_key": "DAILY_UPGRADES",
+     "stat": "upgrades_bought",
+     "target": [
+      25,
+      40,
+      50,
+      60
+     ],
+     "reward": [
+      1200,
+      9000,
+      26000,
+      60000
+     ],
+     "xp": 60,
+     "tokens": 1
+    },
+    {
+     "id": "s_winter_deliver",
+     "title_key": "DAILY_SELL",
+     "stat": "liters_sold",
+     "target": [
+      30000,
+      240000,
+      700000,
+      1500000
+     ],
+     "reward": [
+      1500,
+      10000,
+      30000,
+      70000
+     ],
+     "xp": 60,
+     "tokens": 1
+    }
+   ]
+  },
+  {
+   "id": "spring",
+   "enabled": true,
+   "from": "03-01",
+   "to": "03-31",
+   "icon": "w_sunny",
+   "name_key": "SEASON_SPRING",
+   "desc_key": "SEASON_SPRING_DESC",
+   "count": 3,
+   "chest": {
+    "tokens": 3,
+    "xp": 150
+   },
+   "templates": [
+    {
+     "id": "s_spring_serve",
+     "title_key": "DAILY_SERVE",
+     "stat": "customers_served",
+     "target": [
+      1200,
+      8000,
+      24000,
+      60000
+     ],
+     "reward": [
+      1500,
+      10000,
+      30000,
+      70000
+     ],
+     "xp": 60,
+     "tokens": 1
+    },
+    {
+     "id": "s_spring_up",
+     "title_key": "DAILY_UPGRADES",
+     "stat": "upgrades_bought",
+     "target": [
+      25,
+      40,
+      50,
+      60
+     ],
+     "reward": [
+      1200,
+      9000,
+      26000,
+      60000
+     ],
+     "xp": 60,
+     "tokens": 1
+    },
+    {
+     "id": "s_spring_events",
+     "title_key": "SEASON_EVENTS",
+     "stat": "events_decided",
+     "target": [
+      10
+     ],
+     "reward": [
+      1500,
+      10000,
+      30000,
+      70000
+     ],
+     "xp": 60,
+     "tokens": 1
+    }
+   ]
+  },
+  {
+   "id": "summer",
+   "enabled": true,
+   "from": "06-15",
+   "to": "08-31",
+   "icon": "car",
+   "name_key": "SEASON_SUMMER",
+   "desc_key": "SEASON_SUMMER_DESC",
+   "count": 3,
+   "chest": {
+    "tokens": 3,
+    "xp": 150
+   },
+   "templates": [
+    {
+     "id": "s_summer_serve",
+     "title_key": "DAILY_SERVE",
+     "stat": "customers_served",
+     "target": [
+      1200,
+      8000,
+      24000,
+      60000
+     ],
+     "reward": [
+      1500,
+      10000,
+      30000,
+      70000
+     ],
+     "xp": 60,
+     "tokens": 1
+    },
+    {
+     "id": "s_summer_up",
+     "title_key": "DAILY_UPGRADES",
+     "stat": "upgrades_bought",
+     "target": [
+      25,
+      40,
+      50,
+      60
+     ],
+     "reward": [
+      1200,
+      9000,
+      26000,
+      60000
+     ],
+     "xp": 60,
+     "tokens": 1
+    },
+    {
+     "id": "s_summer_revenue",
+     "title_key": "DAILY_REVENUE",
+     "stat": "lifetime_revenue",
+     "target": [
+      40000,
+      350000,
+      1000000,
+      2500000
+     ],
+     "reward": [
+      1500,
+      10000,
+      30000,
+      70000
+     ],
+     "xp": 60,
+     "tokens": 1
+    }
+   ]
+  },
+  {
+   "id": "autumn",
+   "enabled": true,
+   "from": "09-15",
+   "to": "10-20",
+   "icon": "barrel",
+   "name_key": "SEASON_AUTUMN",
+   "desc_key": "SEASON_AUTUMN_DESC",
+   "count": 3,
+   "chest": {
+    "tokens": 3,
+    "xp": 150
+   },
+   "templates": [
+    {
+     "id": "s_autumn_serve",
+     "title_key": "DAILY_SERVE",
+     "stat": "customers_served",
+     "target": [
+      1200,
+      8000,
+      24000,
+      60000
+     ],
+     "reward": [
+      1500,
+      10000,
+      30000,
+      70000
+     ],
+     "xp": 60,
+     "tokens": 1
+    },
+    {
+     "id": "s_autumn_up",
+     "title_key": "DAILY_UPGRADES",
+     "stat": "upgrades_bought",
+     "target": [
+      25,
+      40,
+      50,
+      60
+     ],
+     "reward": [
+      1200,
+      9000,
+      26000,
+      60000
+     ],
+     "xp": 60,
+     "tokens": 1
+    },
+    {
+     "id": "s_autumn_daily",
+     "title_key": "WEEKLY_DAILY",
+     "stat": "daily_claimed",
+     "target": [
+      20
+     ],
+     "reward": [
+      1500,
+      10000,
+      30000,
+      70000
+     ],
+     "xp": 60,
+     "tokens": 1
+    }
+   ]
+  }
+ ]
+}

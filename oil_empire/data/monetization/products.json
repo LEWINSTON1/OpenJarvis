@@ -1,0 +1,4 @@
+{
+  "_comment": "Google Play products. Kept empty until they exist in the Play Console: the game must not offer what cannot be bought. Format: {\"id\": \"play_product_id\", \"tokens\": 10, \"consumable\": true}.",
+  "products": []
+}
