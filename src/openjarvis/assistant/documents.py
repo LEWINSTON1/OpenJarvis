@@ -25,7 +25,7 @@ DOC_EXT = {".docx", ".pdf", ".xlsx", ".xlsm", ".pptx"} | TEXT_EXT | HTML_EXT
 # Pictures are read with Windows's OCR, only when asked (never while searching).
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".gif"}
 READABLE_EXT = DOC_EXT | IMAGE_EXT
-SCAN_NOTE = "[Текст распознан со скана"
+SCAN_NOTE = "[Текст распознан"
 MAX_BYTES = 30 << 20  # bigger files are not opened
 MAX_CHARS = 300_000
 PDF_PAGES = 80
@@ -137,7 +137,7 @@ def _pdf(path: Path, max_pages: int = PDF_PAGES, scans: bool = False) -> str:
     if not text.strip():
         raise UnsupportedDocument("это скан, но текста на страницах не нашёл")
     part = f": {read} из {total} страниц" if read < total else ""
-    return f"{SCAN_NOTE}{part}]\n{text}"
+    return f"{SCAN_NOTE} со скана{part}]\n{text}"
 
 
 def _xlsx(path: Path, rows: int = SHEET_ROWS) -> str:

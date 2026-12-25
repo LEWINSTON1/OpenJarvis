@@ -381,7 +381,10 @@ class UICommands:
         def go() -> ActionResult:
             image, _ = screen.capture(win.handle)
             if image is None:
-                return ActionResult(False, "Не получилось снять окно.")
+                return ActionResult(
+                    False,
+                    "Не получилось снять окно: экран заблокирован или выключен.",
+                )
             words = " ".join(line.text for line in screen.lines(image))
             self._screen_text = words
             if not words.strip():

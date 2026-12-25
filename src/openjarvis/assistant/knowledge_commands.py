@@ -169,7 +169,7 @@ class KnowledgeCommands:
                     True, f"Модель сейчас недоступна. Начало {path.name}: {start}…"
                 )
             scanned = content.startswith(docs.SCAN_NOTE)
-            scan = " (скан, текст распознан)" if scanned else ""
+            scan = " (текст распознан с изображения)" if scanned else ""
             return ActionResult(True, f"{path.name}{scan}: {summary}")
 
         return self._run(  # type: ignore[attr-defined]

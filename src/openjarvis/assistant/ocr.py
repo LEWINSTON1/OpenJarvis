@@ -254,7 +254,10 @@ class Screen:
             rect = window_rect(hwnd)
             if rect is None:
                 return None, (0, 0)
-            image = ImageGrab.grab(bbox=rect, all_screens=True)
+            try:
+                image = ImageGrab.grab(bbox=rect, all_screens=True)
+            except OSError:  # the screen is locked or switched off
+                return None, (0, 0)
         return image, (rect[0], rect[1])
 
     def lines(self, image) -> List[OcrLine]:
