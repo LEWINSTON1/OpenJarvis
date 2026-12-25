@@ -246,6 +246,58 @@ def set_autostart(enabled: bool) -> None:
                 winreg.DeleteValue(key, RUN_NAME)
             except FileNotFoundError:
                 pass
+    try:
+        _logon_task(enabled)
+    except Exception:  # noqa: BLE001 - the Run entry alone still works
+        logger.warning("Logon task could not be changed", exc_info=True)
+
+
+TASK_NAME = "JarvisAssistant"
+
+
+def logon_task_script(enabled: bool, command: List[str]) -> str:
+    """PowerShell for the backup start at logon: a Task Scheduler task for
+    this user (no admin rights), 45 s after logon, started again if it
+    fails. It does nothing when the Run entry already started Jarvis."""
+    if not enabled:
+        return (
+            f"Unregister-ScheduledTask -TaskName '{TASK_NAME}' -Confirm:$false "
+            "-ErrorAction SilentlyContinue"
+        )
+
+    def ps(text: str) -> str:
+        return "'" + text.replace("'", "''") + "'"
+
+    exe, args = command[0], _quote(command[1:])
+    return "; ".join(
+        [
+            f"$a = New-ScheduledTaskAction -Execute {ps(exe)} -Argument {ps(args)}",
+            "$t = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME",
+            "$t.Delay = 'PT45S'",
+            "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries "
+            "-DontStopIfGoingOnBatteries -RestartCount 3 "
+            "-RestartInterval (New-TimeSpan -Minutes 1) "
+            "-ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable "
+            "-MultipleInstances IgnoreNew",
+            f"Register-ScheduledTask -TaskName '{TASK_NAME}' -Action $a -Trigger $t "
+            "-Settings $s -Description 'J.A.R.V.I.S. (backup start at logon)' "
+            "-Force | Out-Null",
+        ]
+    )
+
+
+def _logon_task(enabled: bool) -> None:
+    import base64
+
+    script = logon_task_script(enabled, gui_command() + ["--autostart"])
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+        capture_output=True,
+        timeout=60,
+        check=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
 
 
 def autostart_enabled() -> bool:
@@ -379,6 +431,28 @@ class _Quiet:
         logger.debug("speech output (%d parts)", len(args))
 
 
+def _local_engine(config: Any):
+    """The configured local engine (Ollama) even while it is not answering.
+
+    At logon Ollama often starts later than Jarvis, or is updating itself;
+    picking «any engine that answers» then switched Jarvis to a cloud one
+    with no key. The health check starts Ollama and the model comes back.
+    """
+    try:
+        from openjarvis.core.registry import EngineRegistry
+        from openjarvis.engine._discovery import _make_engine
+
+        key = getattr(config.engine, "default", "") or ""
+        if not key or not EngineRegistry.contains(key):
+            return None
+        if getattr(EngineRegistry.get(key), "is_cloud", False):
+            return None
+        return (key, _make_engine(key, config))
+    except Exception:  # noqa: BLE001
+        logger.debug("Local engine could not be made", exc_info=True)
+        return None
+
+
 def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
     """Make every part; nothing is started yet."""
     from openjarvis.assistant.app.activity import ActivityMonitor, ActivitySettings
@@ -407,7 +481,7 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
         from openjarvis.intelligence import register_builtin_models
 
         register_builtin_models()
-        resolved = get_engine(config, None)
+        resolved = _local_engine(config) or get_engine(config, None)
         if resolved is not None:
             engine_name, engine = resolved
             from openjarvis.cli._model_switch import variant_preset_model
@@ -641,6 +715,8 @@ def run(
 
     existing = running_instance()
     if existing is not None:
+        if autostart:
+            return 0  # started twice at logon (Run entry and the backup task)
         if window and not show_running(existing):
             open_window(existing["port"], existing["token"])
         return 0
@@ -1105,6 +1181,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     _no_console_streams()
     _setup_logging()
     args = list(sys.argv[1:] if argv is None else argv)
+    logger.info(
+        "Starting J.A.R.V.I.S. (pid %s%s)",
+        os.getpid(),
+        ", at logon" if "--autostart" in args else "",
+    )
     if "--wait-pid" in args:
         _wait_for_exit(args[args.index("--wait-pid") + 1 :][:1])
     try:

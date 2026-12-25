@@ -139,3 +139,34 @@ def test_autostart_api(tmp_path, monkeypatch) -> None:
     assert client.post("/api/autostart", json={"enabled": True}).json()["enabled"]
     assert state["on"] is True
     assert env.router.db.recent_actions(1)[0]["action"] == "autostart"
+
+
+def test_logon_task_script() -> None:
+    from openjarvis.assistant.app.launcher import logon_task_script
+
+    on = logon_task_script(True, [r"C:\J's\pythonw.exe", "-m", "x", "--autostart"])
+    assert "-AtLogOn" in on and "PT45S" in on and "IgnoreNew" in on
+    assert "'C:\\J''s\\pythonw.exe'" in on  # quoted for PowerShell
+    assert "-RestartCount 3" in on
+    assert on.isascii()
+    off = logon_task_script(False, [])
+    assert off.startswith("Unregister-ScheduledTask -TaskName 'JarvisAssistant'")
+
+
+def test_local_engine_is_kept_while_it_is_down(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from openjarvis.assistant.app import launcher
+    from openjarvis.core.registry import EngineRegistry
+    from openjarvis.engine import _discovery
+
+    class Local:
+        is_cloud = False
+
+    monkeypatch.setattr(EngineRegistry, "contains", classmethod(lambda c, k: True))
+    monkeypatch.setattr(EngineRegistry, "get", classmethod(lambda c, k: Local))
+    monkeypatch.setattr(_discovery, "_make_engine", lambda k, c: "engine")
+    config = SimpleNamespace(engine=SimpleNamespace(default="ollama"))
+    assert launcher._local_engine(config) == ("ollama", "engine")
+    Local.is_cloud = True
+    assert launcher._local_engine(config) is None
