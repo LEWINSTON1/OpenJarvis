@@ -1638,6 +1638,9 @@ class AssistantConfig:
     # The app window's cross hides it and Jarvis keeps working in the tray
     # (background mode); False: the cross quits Jarvis.
     close_to_tray: bool = True
+    # how long the language model stays in video memory after an answer
+    # ("" = Ollama's default, 5 minutes); short gives games the card back
+    model_keep_alive: str = "2m"
     # Stage 9: warn about overheating, full memory, low battery and disk.
     system_alerts: bool = True
 

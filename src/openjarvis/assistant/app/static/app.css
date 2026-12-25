@@ -310,3 +310,5 @@ body::before {
 .reactor.listening .glow, .reactor.speaking .glow { transform: scale(1.12); }
 .online.on, .states span.on, .hchip.ok i, .mic.on, .controls button.big,
 .task .progress i { box-shadow: none !important; }
+/* Minimal: no reactor, no wave */
+.reactor, #wave { display: none !important; }

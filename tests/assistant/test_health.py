@@ -170,3 +170,31 @@ def test_local_engine_is_kept_while_it_is_down(monkeypatch) -> None:
     assert launcher._local_engine(config) == ("ollama", "engine")
     Local.is_cloud = True
     assert launcher._local_engine(config) is None
+
+
+def test_ollama_keep_alive_goes_into_requests() -> None:
+    from openjarvis.engine.ollama import OllamaEngine
+
+    engine = OllamaEngine.__new__(OllamaEngine)
+    assert engine._keep_alive_field() == {}
+    engine.keep_alive = "2m"
+    assert engine._keep_alive_field() == {"keep_alive": "2m"}
+
+
+def test_glance_uses_the_small_model() -> None:
+    from openjarvis.assistant.app.wake import stt_transcriber
+
+    used = []
+
+    class Backend:
+        def __init__(self, name):
+            self.name = name
+
+        def transcribe(self, wav, format, language, **kw):  # noqa: A002
+            used.append((self.name, language))
+            return type("R", (), {"text": "x"})()
+
+    t = stt_transcriber(Backend("big"), "ru+en", quick_backend=Backend("small"))
+    t(b"", quick=True)
+    t(b"")
+    assert used == [("small", "ru"), ("big", "ru+en")]

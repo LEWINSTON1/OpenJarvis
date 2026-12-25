@@ -484,6 +484,11 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
         resolved = _local_engine(config) or get_engine(config, None)
         if resolved is not None:
             engine_name, engine = resolved
+            if hasattr(engine, "keep_alive"):
+                # free the graphics card two minutes after the last answer
+                engine.keep_alive = (
+                    getattr(config.assistant, "model_keep_alive", "2m") or None
+                )
             from openjarvis.cli._model_switch import variant_preset_model
 
             model = (
@@ -1094,6 +1099,27 @@ def _refresh_counts(router: Any, counts: dict) -> None:
         logger.debug("Telegram count failed", exc_info=True)
 
 
+def _quick_stt(backend: Any) -> Any:
+    """A small Whisper on the CPU for the glance at every phrase («is it
+    Джарвис?»), so background talk does not load the graphics card or a big
+    model. ``None`` when the main backend is small already or not Whisper."""
+    try:
+        from openjarvis.speech.faster_whisper import FasterWhisperBackend
+
+        if not isinstance(backend, FasterWhisperBackend):
+            return None
+        if getattr(backend, "_model_size", "") in ("tiny", "base"):
+            return None
+        quick = FasterWhisperBackend(
+            model_size="base", device="cpu", compute_type="int8"
+        )
+        quick._ensure_model()
+        return quick
+    except Exception:  # noqa: BLE001 - the main model does the glance then
+        logger.debug("Quick speech model unavailable", exc_info=True)
+        return None
+
+
 def _start_listener(core: Any, session: Any, config: Any = None):
     from openjarvis.assistant.app.wake import WakeListener, stt_transcriber
 
@@ -1111,7 +1137,9 @@ def _start_listener(core: Any, session: Any, config: Any = None):
             getattr(config, "speech", None), "english_commands", True
         ):
             language = "ru+en"  # English commands too («Jarvis, open Discord»)
-        listener.transcribe = stt_transcriber(backend, language)
+        listener.transcribe = stt_transcriber(
+            backend, language, quick_backend=_quick_stt(backend)
+        )
         listener.start()
 
     listener = WakeListener(core, transcribe=lambda wav: "")

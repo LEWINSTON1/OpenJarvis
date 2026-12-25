@@ -213,7 +213,7 @@ async function homeStats() {
   } catch (e) { /* the state line shows the connection problem */ }
 }
 homeStats();
-setInterval(homeStats, 5000);
+setInterval(homeStats, 15000);
 
 $("sayForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();

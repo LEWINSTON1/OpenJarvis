@@ -116,6 +116,14 @@ class OllamaEngine(AsyncHTTPEngineMixin, InferenceEngine):
 
     _DEFAULT_HOST = "http://localhost:11434"
 
+    # How long Ollama keeps the model in video memory after a request
+    # (None = Ollama's own default). The J.A.R.V.I.S. app sets a short time
+    # so a game gets the graphics card back.
+    keep_alive = None
+
+    def _keep_alive_field(self) -> Dict[str, Any]:
+        return {"keep_alive": self.keep_alive} if self.keep_alive else {}
+
     def __init__(
         self,
         host: str | None = None,
@@ -159,6 +167,7 @@ class OllamaEngine(AsyncHTTPEngineMixin, InferenceEngine):
                     except (json.JSONDecodeError, TypeError):
                         pass
         payload: Dict[str, Any] = {
+            **self._keep_alive_field(),
             "model": model,
             "messages": msg_dicts,
             "stream": False,
@@ -281,6 +290,7 @@ class OllamaEngine(AsyncHTTPEngineMixin, InferenceEngine):
         **kwargs: Any,
     ) -> AsyncIterator[str]:
         payload: Dict[str, Any] = {
+            **self._keep_alive_field(),
             "model": model,
             "messages": messages_to_dicts(messages),
             "stream": True,
@@ -380,6 +390,7 @@ class OllamaEngine(AsyncHTTPEngineMixin, InferenceEngine):
                         pass
 
         payload: Dict[str, Any] = {
+            **self._keep_alive_field(),
             "model": model,
             "messages": msg_dicts,
             "stream": True,

@@ -280,7 +280,6 @@ class WakeListener:
             logger.debug("Heard a phrase (%d characters)", len(text))
             self.core.heard(text, started_at)
 
-
     def _quick(self, wav: bytes) -> str:
         try:
             return self.transcribe(wav, quick=True)  # type: ignore[call-arg]
@@ -308,8 +307,12 @@ class WakeListener:
             return True  # when unsure, recognise the whole phrase
 
 
-def stt_transcriber(backend: Any, language: Optional[str]) -> Transcribe:
-    """Adapt a speech backend; biased towards the assistant's name."""
+def stt_transcriber(
+    backend: Any, language: Optional[str], quick_backend: Any = None
+) -> Transcribe:
+    """Adapt a speech backend; biased towards the assistant's name.
+
+    *quick_backend* (a small model) does the frequent glance for «Джарвис»."""
     lock = threading.Lock()
 
     def transcribe(wav: bytes, quick: bool = False) -> str:
@@ -318,8 +321,9 @@ def stt_transcriber(backend: Any, language: Optional[str]) -> Transcribe:
             kwargs["hotwords"] = "Джарвис, Jarvis, стоп, хватит"
         # the quick look for «Джарвис» skips the language check
         lang = language.split("+")[0] if quick and language else language
+        use = quick_backend if quick and quick_backend is not None else backend
         with lock:
-            result = backend.transcribe(wav, format="wav", language=lang, **kwargs)
+            result = use.transcribe(wav, format="wav", language=lang, **kwargs)
         return getattr(result, "text", "") or ""
 
     return transcribe
