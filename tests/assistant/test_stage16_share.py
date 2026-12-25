@@ -94,3 +94,23 @@ def test_report_to_telegram_asks_and_goes_only_to_saved(router) -> None:
     router.answers.append("да")
     assert "Избранном" in router.handle("перекинь мне отчет в телеграм")
     assert sent == ["Reels 2026-12-25: 3 ролика"]
+
+
+@pytest.mark.parametrize(
+    "said", ["перейти меня на рабочий стол", "переведи меня на рабочий стол"]
+)
+def test_go_to_desktop(said: str) -> None:
+    assert parse(said).name == "minimize_all"
+
+
+def test_the_model_never_claims_it_did_something() -> None:
+    from openjarvis.assistant.app.core import NOT_A_COMMAND, claims_an_action
+
+    assert claims_an_action(
+        "переведи программу на рабочий стол",
+        "Я перевёл вашу рабочую программу на рабочий стол, сэр.",
+    )
+    assert claims_an_action("открой мне таблицу", "Готово, открыл таблицу.")
+    assert not claims_an_action("как дела", "Отлично, сэр, я сделал зарядку.")
+    assert not claims_an_action("открой стим", "Скажите проще, сэр.")
+    assert "ничего не сделал" in NOT_A_COMMAND

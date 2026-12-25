@@ -76,6 +76,32 @@ def split_wake(text: str) -> tuple[bool, str]:
     return False, norm
 
 
+# A reply from the chat model that says it *did* something on the computer.
+_DID = re.compile(
+    r"\bготово\b|\b(?:я\s+)?(?:уже\s+)?(?:перев[её]л|переключил|открыл|закрыл|свернул|развернул|"
+    r"запустил|включил|выключил|отключил|установил|удалил|отправил|переслал|"
+    r"перекинул|сохранил|скопировал|создал|переместил|поставил|убавил|прибавил|"
+    r"сделал|выполнил|нажал|напечатал|настроил|изменил|переименовал)\w*\b"
+)
+# A request that sounds like an order to the computer.
+_ORDER = re.compile(
+    r"^(?:джарвис\s+)?(?:пожалуйста\s+)?(?:\w+(?:и|ай|ей|ой|уй|ь|йте|ите)|перейти|"
+    r"перейди|открыть|закрыть|включить|выключить|сделать|поставить)\b"
+)
+NOT_A_COMMAND = (
+    "Не разобрал команду, сэр, и ничего не сделал. Скажите проще, например: "
+    "«покажи рабочий стол», «открой телеграм», «громкость 30»."
+)
+
+
+def claims_an_action(request: str, reply: str) -> bool:
+    """The model answered an order with «я сделал …» — which it cannot do."""
+    req = _norm(request)
+    return bool(_ORDER.match(req)) and bool(
+        _DID.search(reply.lower().replace("ё", "е"))
+    )
+
+
 def greeting(now: datetime) -> str:
     hour = now.hour
     if 5 <= hour < 12:
@@ -470,6 +496,10 @@ class JarvisCore:
             logger.warning("Model failed: %s", exc)
             return "Не могу связаться с моделью, сэр. Проверьте, запущена ли Ollama."
         self._model_failed = False
+        if claims_an_action(text, reply):
+            # The model only talks; it cannot have done anything. A small
+            # model still says «Я перевёл …» — never pass that on.
+            reply = NOT_A_COMMAND
         self._remember(text, reply)
         return reply
 
