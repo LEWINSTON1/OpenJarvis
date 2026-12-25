@@ -129,6 +129,9 @@ STALL_SECONDS = 3.0
 # with less speech than this in it is skipped.
 NOISE_BLOCKS = int(2 * SAMPLE_RATE / BLOCK)
 MIN_SPEECH_SECONDS = 0.15
+# Waiting for «Джарвис»: a long phrase is first recognised only this far.
+HEAD_SECONDS = 2.5
+HEAD_BYTES = int(HEAD_SECONDS * SAMPLE_RATE) * 2
 # Transcription fell this far behind: drop the oldest audio, keep the rest.
 MAX_BACKLOG_BLOCKS = int(10 * SAMPLE_RATE / BLOCK)
 KEEP_BLOCKS = int(2 * SAMPLE_RATE / BLOCK)
@@ -249,6 +252,18 @@ class WakeListener:
                     pcm = denoise.denoise_blocks([pcm], list(self._noise))
                 except Exception:  # noqa: BLE001 - never lose the phrase over it
                     logger.debug("Noise suppression failed", exc_info=True)
+        if self._only_wake_word_counts() and len(pcm) > HEAD_BYTES * 1.4:
+            # Nobody called Jarvis yet: is «Джарвис» at the start? Only the
+            # first seconds are recognised (fast); background talk, videos
+            # and Discord stop there instead of loading the graphics card.
+            try:
+                head = self._quick(_frames_to_wav([pcm[:HEAD_BYTES]], SAMPLE_RATE))
+            except Exception:  # noqa: BLE001
+                logger.debug("Transcription failed", exc_info=True)
+                return
+            if not self._calls_jarvis(head):
+                self.skipped += 1
+                return
         try:
             text = self.transcribe(_frames_to_wav([pcm], SAMPLE_RATE))
         except Exception:  # noqa: BLE001 - one bad phrase, keep listening
@@ -266,16 +281,45 @@ class WakeListener:
             self.core.heard(text, started_at)
 
 
+    def _quick(self, wav: bytes) -> str:
+        try:
+            return self.transcribe(wav, quick=True)  # type: ignore[call-arg]
+        except TypeError:  # a transcriber without the quick mode
+            return self.transcribe(wav)
+
+    def _only_wake_word_counts(self) -> bool:
+        """Only a phrase that starts with «Джарвис» would be used now."""
+        core = self.core
+        if getattr(core, "ears_state", lambda: "wake")() != "wake":
+            return False
+        if getattr(core, "_question", None) is not None:
+            return False  # a yes/no answer is awaited
+        from openjarvis.speech.interrupt import SPEECH_STOP
+
+        return not SPEECH_STOP.speaking.is_set()  # «стоп» while he talks
+
+    @staticmethod
+    def _calls_jarvis(text: str) -> bool:
+        from openjarvis.assistant.app.core import split_wake
+
+        try:
+            return split_wake(text)[0]
+        except Exception:  # noqa: BLE001
+            return True  # when unsure, recognise the whole phrase
+
+
 def stt_transcriber(backend: Any, language: Optional[str]) -> Transcribe:
     """Adapt a speech backend; biased towards the assistant's name."""
     lock = threading.Lock()
 
-    def transcribe(wav: bytes) -> str:
+    def transcribe(wav: bytes, quick: bool = False) -> str:
         kwargs = {}
         if getattr(backend, "supports_hotwords", False) is True:
             kwargs["hotwords"] = "Джарвис, Jarvis, стоп, хватит"
+        # the quick look for «Джарвис» skips the language check
+        lang = language.split("+")[0] if quick and language else language
         with lock:
-            result = backend.transcribe(wav, format="wav", language=language, **kwargs)
+            result = backend.transcribe(wav, format="wav", language=lang, **kwargs)
         return getattr(result, "text", "") or ""
 
     return transcribe

@@ -381,3 +381,54 @@ def test_noise_only_phrases_are_not_transcribed() -> None:
     for block in [loud] * 20 + [quiet] * 40:
         ears.process(block)
     assert len(sent) == 1 and heard == ["джарвис"]
+
+
+def test_background_talk_is_only_glanced_at() -> None:
+    """Waiting for «Джарвис»: a long phrase is first recognised only in its
+    first seconds; without the name the rest is never transcribed."""
+    import numpy as np
+
+    from openjarvis.assistant.app.wake import BLOCK, HEAD_BYTES, WakeListener
+
+    calls, heard = [], []
+
+    class Core:
+        state = "wake"
+        _question = None
+
+        def wants_audio(self):
+            return True
+
+        def ears_state(self):
+            return self.state
+
+        def heard(self, text, started_at):
+            heard.append(text)
+
+    def transcribe(wav, quick=False):
+        calls.append((quick, len(wav)))
+        return reply
+
+    core = Core()
+    ears = WakeListener(core, transcribe)
+    quiet = np.zeros(BLOCK, dtype=np.int16).tobytes()
+    loud = (np.ones(BLOCK, dtype=np.int16) * 9000).tobytes()
+    long_phrase = [loud] * 200 + [quiet] * 40  # ~6 s of talk
+
+    reply = "ну и вот я ему говорю"
+    for block in long_phrase:
+        ears.process(block)
+    assert [q for q, _ in calls] == [True] and heard == []
+    assert calls[0][1] < HEAD_BYTES + 100
+
+    calls.clear()
+    reply = "джарвис открой стим и включи музыку"
+    for block in long_phrase:
+        ears.process(block)
+    assert [q for q, _ in calls] == [True, False] and len(heard) == 1
+
+    calls.clear()
+    core.state = "command"  # right after «Джарвис»: the whole phrase counts
+    for block in long_phrase:
+        ears.process(block)
+    assert [q for q, _ in calls] == [False]

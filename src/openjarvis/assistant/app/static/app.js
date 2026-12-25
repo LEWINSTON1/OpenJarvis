@@ -154,7 +154,7 @@ async function poll() {
     $("brandStatus").textContent = "нет связи";
     renderHud(null);
   }
-  setTimeout(poll, 700);
+  setTimeout(poll, document.hidden ? 3000 : 1000);  // light when hidden
 }
 
 // -- HUD (stage 10): state strip, microphone wave, clock, live stats ------------
@@ -175,7 +175,7 @@ function renderHud(s) {
   $("reactor").classList.toggle("err", state === "error");
   wave.levels.push(s && s.mic && s.listening ? s.mic.level || 0 : 0);
   wave.levels.shift();
-  drawWave(state);
+  if (!document.hidden && page === "home") drawWave(state);
 }
 function drawWave(state) {
   const c = $("wave");
@@ -213,7 +213,7 @@ async function homeStats() {
   } catch (e) { /* the state line shows the connection problem */ }
 }
 homeStats();
-setInterval(homeStats, 3000);
+setInterval(homeStats, 5000);
 
 $("sayForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();

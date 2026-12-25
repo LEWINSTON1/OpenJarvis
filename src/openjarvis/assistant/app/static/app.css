@@ -302,3 +302,11 @@ body::before {
 .card .settings { grid-template-columns: 1fr 110px; max-width: none; }
 .card .autostart { display: block; margin-top: 12px; }
 .row .acts button.ghost { border-color: transparent; }
+
+/* Light mode: no endless animations or glows (they cost frames in games). */
+.r1, .r2, .glow, .hchip.wait i, .task li.now,
+.reactor.listening .glow, .reactor.speaking .glow, .reactor.speaking .r1,
+.reactor.thinking .r2, .reactor.executing .r2 { animation: none !important; }
+.reactor.listening .glow, .reactor.speaking .glow { transform: scale(1.12); }
+.online.on, .states span.on, .hchip.ok i, .mic.on, .controls button.big,
+.task .progress i { box-shadow: none !important; }
