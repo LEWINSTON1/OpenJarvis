@@ -507,6 +507,7 @@ def apply_listening_settings(core: Any, listener: Any, config: Any) -> None:
         listener.detector.min_threshold = threshold_for(
             getattr(speech, "mic_sensitivity", 5) or 5
         )
+        listener.denoise = bool(getattr(speech, "noise_suppression", True))
 
 
 def make_ack_player(session: Any, text: str):

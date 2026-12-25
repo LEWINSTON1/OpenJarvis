@@ -1686,6 +1686,9 @@ class SpeechConfig:
     conversation_seconds: int = 15
     # 1 (only loud, close speech) .. 10 (very quiet speech counts);
     mic_sensitivity: int = 5
+    # turn steady background noise (fans, hum) down before recognition, and
+    # skip «phrases» that hold no speech at all;
+    noise_suppression: bool = True
     # hold-free push-to-talk: press, then speak the command;
     push_to_talk_hotkey: str = "ctrl+alt+j"
     # what Jarvis answers to «Джарвис» alone (said instantly from a cache).

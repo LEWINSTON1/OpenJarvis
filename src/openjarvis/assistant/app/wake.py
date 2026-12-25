@@ -23,6 +23,7 @@ import logging
 import queue
 import threading
 import time
+from collections import deque
 from typing import Any, Callable, List, Optional
 
 logger = logging.getLogger(__name__)
@@ -124,6 +125,10 @@ COMMAND_END_SILENCE = 1.2
 # No audio at all for this long while the stream is open: the microphone was
 # unplugged or switched; reopen it.
 STALL_SECONDS = 3.0
+# Noise suppression: ~2 s of quiet microphone as the noise profile; a phrase
+# with less speech than this in it is skipped.
+NOISE_BLOCKS = int(2 * SAMPLE_RATE / BLOCK)
+MIN_SPEECH_SECONDS = 0.15
 # Transcription fell this far behind: drop the oldest audio, keep the rest.
 MAX_BACKLOG_BLOCKS = int(10 * SAMPLE_RATE / BLOCK)
 KEEP_BLOCKS = int(2 * SAMPLE_RATE / BLOCK)
@@ -149,6 +154,13 @@ class WakeListener:
         self.level = 0.0
         self.restarts = 0  # how many times the microphone was reopened
         self.stt_error: Optional[str] = None  # the speech model did not load
+        # Noise suppression (the app turns it on from the settings): the last
+        # ~2 s heard while nobody spoke is the noise profile; phrases with no
+        # speech in them are not transcribed.
+        self.denoise = False
+        self.speech_check: Optional[Callable[[bytes], Optional[float]]] = None
+        self._noise: "deque[bytes]" = deque(maxlen=NOISE_BLOCKS)
+        self.skipped = 0  # «phrases» that were only noise
 
     def start(self) -> None:
         self._thread = threading.Thread(
@@ -216,12 +228,29 @@ class WakeListener:
                 WAKE_END_SILENCE if waiting_command == "wake" else COMMAND_END_SILENCE
             )
         self.level = rms(block)
+        quiet = not self.detector.in_phrase and self.level <= self.detector.threshold
         phrase = self.detector.feed(block, self.level)
+        if quiet and not self.detector.in_phrase:
+            self._noise.append(block)
         if phrase is None:
             return
         started_at = time.time() - len(phrase) * self.detector.block_seconds
+        pcm = b"".join(phrase)
+        if self.denoise:
+            from openjarvis.assistant.app import denoise
+
+            check = self.speech_check or denoise.speech_seconds
+            speech = check(pcm)
+            if speech is not None and speech < MIN_SPEECH_SECONDS:
+                self.skipped += 1  # a cough, a click, the fan: not speech
+                return
+            if len(self._noise) >= NOISE_BLOCKS // 4:
+                try:
+                    pcm = denoise.denoise_blocks([pcm], list(self._noise))
+                except Exception:  # noqa: BLE001 - never lose the phrase over it
+                    logger.debug("Noise suppression failed", exc_info=True)
         try:
-            text = self.transcribe(_frames_to_wav(phrase, SAMPLE_RATE))
+            text = self.transcribe(_frames_to_wav([pcm], SAMPLE_RATE))
         except Exception:  # noqa: BLE001 - one bad phrase, keep listening
             logger.debug("Transcription failed", exc_info=True)
             return

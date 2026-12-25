@@ -328,3 +328,56 @@ def test_telegram_is_never_matched_to_steam() -> None:
 
     assert best_match("телеграм", ["Steam", "Discord"], cutoff=0.75) is None
     assert best_match("телеграм", ["Steam", "Unigram"], cutoff=0.75) == "Unigram"
+
+
+# -- noise suppression ------------------------------------------------------------
+
+
+def test_spectral_gate_turns_a_hum_down_and_keeps_the_voice() -> None:
+    import numpy as np
+
+    from openjarvis.assistant.app.denoise import spectral_gate
+
+    rng = np.random.default_rng(1)
+    t = np.arange(32000) / 16000
+    hum = 2000 * np.sin(2 * np.pi * 100 * t) + 600 * rng.normal(0, 1, t.size)
+    voice = np.zeros_like(t)
+    voice[8000:24000] = 6000 * np.sin(2 * np.pi * 440 * t[8000:24000])
+    out = spectral_gate(voice + hum, hum[:16000] * 1.0)
+    quiet_before = np.sqrt(np.mean((voice + hum)[:6000] ** 2))
+    quiet_after = np.sqrt(np.mean(out[:6000] ** 2))
+    assert quiet_after < quiet_before / 2  # the hum alone is turned down
+    loud = np.sqrt(np.mean(out[10000:22000] ** 2))
+    assert loud > 0.7 * np.sqrt(np.mean(voice[10000:22000] ** 2))  # voice stays
+    assert len(out) == len(voice)
+
+
+def test_noise_only_phrases_are_not_transcribed() -> None:
+    import numpy as np
+
+    from openjarvis.assistant.app.wake import BLOCK, WakeListener
+
+    heard, sent = [], []
+
+    class Core:
+        def wants_audio(self):
+            return True
+
+        def ears_state(self):
+            return "wake"
+
+        def heard(self, text, started_at):
+            heard.append(text)
+
+    ears = WakeListener(Core(), lambda wav: sent.append(wav) or "джарвис")
+    ears.denoise = True
+    ears.speech_check = lambda pcm: 0.0  # Silero: no speech in it
+    quiet = (np.zeros(BLOCK, dtype=np.int16) + 5).tobytes()
+    loud = (np.ones(BLOCK, dtype=np.int16) * 9000).tobytes()
+    for block in [quiet] * 40 + [loud] * 20 + [quiet] * 40:
+        ears.process(block)
+    assert sent == [] and heard == [] and ears.skipped == 1
+    ears.speech_check = lambda pcm: 0.6  # now it is speech
+    for block in [loud] * 20 + [quiet] * 40:
+        ears.process(block)
+    assert len(sent) == 1 and heard == ["джарвис"]
