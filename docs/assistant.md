@@ -735,3 +735,24 @@ Credential Manager are kept; delete them yourself to remove everything.
 
 The payload is taken from a git commit only (never uncommitted edits); the
 result is `installer/Output/JARVIS-Setup-<version>.exe`.
+
+## Stage 13–15: buttons, OCR, noise, English
+
+- **Buttons and fields in programs** (Windows UI Automation, `ui_automation.py`,
+  `ui_commands.py`): «какие кнопки есть», «нажми …», «нажми вторую»,
+  «выбери вкладку …», «поставь галочку …», «введи … в поле …». Never presses
+  Enter, refuses password fields, risky labels (удалить, отправить, оплатить…)
+  ask first. Programs that tell Windows nothing (Steam, launchers): the label is
+  found on screen with OCR and clicked only if that window is in front and
+  nothing covers the spot.
+- **OCR** (`ocr.py`, built into Windows 10/11, free, local): scanned PDFs (up to
+  12 pages) and pictures in «перескажи документ …», «прочитай текст с картинки
+  …», «что написано на экране» (front window only, nothing saved). Searching
+  inside files never runs OCR.
+- **Noise suppression** (`app/denoise.py`): a spectral gate from the last ~2 s
+  of quiet microphone, plus Silero (shipped with faster-whisper) skipping
+  phrases with no speech. Setting: Голос → «Подавлять шум…».
+- **English commands** (`intents_en.py`): English phrasings become the Russian
+  commands they mean; Whisper picks Russian or English per phrase (Russian wins
+  close calls). Setting: Голос → «Понимать команды на английском». Jarvis
+  answers in Russian.
