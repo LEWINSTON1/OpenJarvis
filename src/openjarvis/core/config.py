@@ -1631,8 +1631,8 @@ class AssistantConfig:
     mail_allow_send: bool = False
     telegram_allow_send: bool = False
     # Announce new letters / Telegram messages (sender and subject only).
-    mail_notify: bool = True
-    telegram_notify: bool = True
+    mail_notify: bool = False  # tell about new mail unasked
+    telegram_notify: bool = False  # tell about new messages unasked
     telegram_include_bots: bool = False  # bots are mostly ads and notifications
     comms_check_minutes: int = 5
     # The app window's cross hides it and Jarvis keeps working in the tray
@@ -1640,7 +1640,9 @@ class AssistantConfig:
     close_to_tray: bool = True
     # how long the language model stays in video memory after an answer
     # ("" = Ollama's default, 5 minutes); short gives games the card back
-    model_keep_alive: str = "2m"
+    model_keep_alive: str = "30m"
+    # …and while a game is running, so the game gets the card back
+    model_keep_alive_gaming: str = "20s"
     # Stage 9: warn about overheating, full memory, low battery and disk.
     system_alerts: bool = True
 

@@ -485,10 +485,8 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
         if resolved is not None:
             engine_name, engine = resolved
             if hasattr(engine, "keep_alive"):
-                # free the graphics card two minutes after the last answer
-                engine.keep_alive = (
-                    getattr(config.assistant, "model_keep_alive", "2m") or None
-                )
+                # long in normal use (quick answers); short while a game runs
+                engine.keep_alive = _keep_alive_rule(config, router)
             from openjarvis.cli._model_switch import variant_preset_model
 
             model = (
@@ -561,6 +559,7 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
         if isinstance(value, (int, float)) and value > 0:
             setattr(settings, name, int(value))
     activity = ActivityMonitor(router.db, settings=settings, tz=tz)
+    router.activity = activity  # the model's keep-alive asks: is a game on?
     breaks_on = bool(getattr(reminders, "enabled", True))
     return {
         "router": router,
@@ -1097,6 +1096,18 @@ def _refresh_counts(router: Any, counts: dict) -> None:
             counts["telegram"] = len(router.telegram.unread(limit=50, per_chat=1))
     except Exception:  # noqa: BLE001
         logger.debug("Telegram count failed", exc_info=True)
+
+
+def _keep_alive_rule(config: Any, router: Any):
+    normal = getattr(config.assistant, "model_keep_alive", "30m") or None
+    gaming = getattr(config.assistant, "model_keep_alive_gaming", "20s") or normal
+
+    def rule() -> Optional[str]:
+        activity = getattr(router, "activity", None)
+        current = getattr(activity, "current", None)
+        return gaming if getattr(current, "game", None) else normal
+
+    return rule
 
 
 def _quick_stt(backend: Any) -> Any:

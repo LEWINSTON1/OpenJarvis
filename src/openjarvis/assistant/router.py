@@ -25,6 +25,7 @@ from openjarvis.assistant.monitor_commands import MonitorCommands
 from openjarvis.assistant.music_commands import MusicCommands
 from openjarvis.assistant.personal import DEFAULT_TZ, PersonalMemory
 from openjarvis.assistant.personal_commands import PersonalCommands
+from openjarvis.assistant.share_commands import ShareCommands
 from openjarvis.assistant.system import (
     KNOWN_FOLDERS,
     SystemControl,
@@ -112,6 +113,7 @@ class CommandRouter(
     KnowledgeCommands,
     MonitorCommands,
     UICommands,
+    ShareCommands,
 ):
     def __init__(
         self,

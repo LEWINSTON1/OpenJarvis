@@ -52,7 +52,16 @@ class NativeWindow:
 
     def run(self, *, hidden: bool) -> None:
         """Create the window and run its loop; returns when the app quits."""
+        import os
+
         import webview
+
+        # Draw the window on the CPU: it is a few panels of text, and a game
+        # needs the graphics card more (WebView2 reads this at start).
+        os.environ.setdefault(
+            "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+            "--disable-gpu --disable-gpu-compositing",
+        )
 
         self.window = webview.create_window(
             TITLE,

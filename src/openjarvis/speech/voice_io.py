@@ -145,7 +145,12 @@ def play_wav(audio: bytes, sample_rate: int = 24000, stop_event: Any = None) -> 
         )
         sr = sample_rate
 
-    sd.play(data, sr)
+    # A bigger output buffer: with a game and speech recognition on the CPU
+    # the default low latency ran dry and the voice stuttered.
+    try:
+        sd.play(data, sr, latency="high")
+    except TypeError:  # an older sounddevice
+        sd.play(data, sr)
     if stop_event is None:
         sd.wait()
         return

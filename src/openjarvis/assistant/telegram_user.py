@@ -210,6 +210,9 @@ class TelethonBackend:
         entity = await self._entity(chat_id)
         await self.client.send_message(entity, text)
 
+    async def send_saved(self, text: str) -> None:
+        await self.client.send_message("me", text)  # «Избранное»: only you
+
 
 def _forms(text: str) -> List[str]:
     from openjarvis.tools import _windows_apps as wa
@@ -397,6 +400,11 @@ class TelegramUser:
         """Send *text*. The router calls this only when sending is enabled in
         the settings and the user confirmed this very message."""
         self._call("send", chat_id, text)
+
+    def send_saved(self, text: str) -> None:
+        """Put *text* into your own «Избранное» (Saved Messages); nobody else
+        sees it. The router asks first."""
+        self._call("send_saved", text)
 
 
 __all__ = [

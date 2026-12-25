@@ -122,7 +122,8 @@ class OllamaEngine(AsyncHTTPEngineMixin, InferenceEngine):
     keep_alive = None
 
     def _keep_alive_field(self) -> Dict[str, Any]:
-        return {"keep_alive": self.keep_alive} if self.keep_alive else {}
+        value = self.keep_alive() if callable(self.keep_alive) else self.keep_alive
+        return {"keep_alive": value} if value else {}
 
     def __init__(
         self,
