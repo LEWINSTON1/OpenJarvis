@@ -125,6 +125,13 @@ assistant = [
     "winrt-Windows.Foundation>=3.0; sys_platform == 'win32'",
     "winrt-Windows.Foundation.Collections>=3.0; sys_platform == 'win32'",
     "winrt-Windows.Media.Control>=3.0; sys_platform == 'win32'",
+    # OCR of scans, pictures and the screen (built into Windows 10/11)
+    "winrt-Windows.Media.Ocr>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Globalization>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Graphics.Imaging>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Storage>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Storage.Streams>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Data.Pdf>=3.0; sys_platform == 'win32'",
     # Tokens and keys in the OS credential store (Windows Credential Manager).
     "keyring>=24",
     # Desktop notifications for reminders.

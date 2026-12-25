@@ -45,9 +45,12 @@ def original_case(text: str, lowered: str) -> str:
 
 
 class UICommands:
-    def _ui_init(self, ui: Optional[UIBackend] = None) -> None:
+    def _ui_init(self, ui: Optional[UIBackend] = None, screen=None) -> None:
         self._ui = ui
         self._ui_loaded = ui is not None
+        self._screen = screen
+        self._screen_loaded = screen is not None
+        self._screen_text = ""  # the last text read from a window
         self._ui_last: List[Element] = []  # «нажми вторую»
         self._ui_last_window: Optional[Window] = None
 
@@ -57,6 +60,15 @@ class UICommands:
             self._ui = default_backend()
             self._ui_loaded = True
         return self._ui
+
+    @property
+    def screen(self):
+        if not self._screen_loaded:
+            from openjarvis.assistant import ocr
+
+            self._screen = ocr.Screen() if ocr.available() else None
+            self._screen_loaded = True
+        return self._screen
 
     # -- which window --------------------------------------------------------------
 
@@ -152,6 +164,11 @@ class UICommands:
                     f"Не вижу окна «{app}»." if app else "Нет окна, где нажимать.",
                 )
             if not found:
+                # Not in what the program tells Windows (Steam, launchers,
+                # web pages drawn as pictures): look for the words on screen.
+                seen = self._ocr_click(text, name, win)
+                if seen is not None:
+                    return seen
                 return ActionResult(
                     False, self._ui_not_found(win, name, elements, kinds)
                 )
@@ -280,6 +297,127 @@ class UICommands:
             f"В окне «{win.title}»: "
             + "; ".join(items)
             + ". Скажите «нажми …» или номер."
+        )
+
+    # -- the screen (OCR) -----------------------------------------------------------
+
+    def _ui_front(self, win: Window) -> bool:
+        """Bring *win* in front: a click by position must land on it."""
+        if self.windows.foreground() == win.handle:  # type: ignore[attr-defined]
+            return True
+        self.windows.activate(win)  # type: ignore[attr-defined]
+        time.sleep(0.3)
+        return self.windows.foreground() == win.handle  # type: ignore[attr-defined]
+
+    def _ocr_click(self, text: str, name: str, win: Window) -> Optional[ActionResult]:
+        screen = self.screen
+        if screen is None or win.minimized:
+            return None
+        try:
+            image, (ox, oy) = screen.capture(win.handle)
+            lines = screen.lines(image) if image is not None else []
+        except Exception:  # noqa: BLE001 - OCR missing or the window went away
+            logger.debug("OCR of the window failed", exc_info=True)
+            return None
+        n = max(1, len(name.split()))
+        spans = [
+            Element(words, "Text", rect=box)
+            for line in lines
+            for size in {n, n + 1}
+            for words, box in line.spans(size)
+        ]
+        found = best(spans, name)
+        if not found:
+            return None
+        hit = found[0]
+        left, top, right, bottom = hit.rect
+        x, y = ox + (left + right) // 2, oy + (top + bottom) // 2
+        level = Level.DANGEROUS if is_risky(hit.name) else Level.SAFE
+
+        def go() -> ActionResult:
+            if not self._ui_front(win):
+                return ActionResult(
+                    False,
+                    f"Нашёл «{hit.name}» на экране, но окно «{win.title}» не удаётся "
+                    "вывести вперёд — мышью нажимать не стану.",
+                )
+            if screen.window_at(x, y) != win.handle:
+                return ActionResult(
+                    False,
+                    f"«{hit.name}» закрыто другим окном — мышью нажимать не стану.",
+                )
+            before, _ = screen.capture(win.handle)
+            screen.click(x, y)
+            time.sleep(0.7)
+            after, _ = screen.capture(win.handle)
+            if screen.changed(before, after):
+                return ActionResult(
+                    True, f"Нажал «{hit.name}» (нашёл надпись на экране)."
+                )
+            return ActionResult(
+                True,
+                f"Нажал «{hit.name}» на экране, но в окне ничего не изменилось.",
+            )
+
+        return self._run(  # type: ignore[attr-defined]
+            text,
+            "ui_click_screen",
+            level,
+            {"window": win.process, "element": hit.name, "x": x, "y": y},
+            go,
+        )
+
+    def _do_screen_text(self, text: str, app: Optional[str] = None) -> ActionResult:
+        """«что написано на экране»: OCR of the window in front, when asked."""
+        screen = self.screen
+        if screen is None:
+            return ActionResult(False, "Распознавание текста есть только в Windows.")
+        win = self._ui_window(app)
+        if win is None:
+            return ActionResult(False, f"Не вижу окна «{app}»." if app else "Нет окна.")
+        if win.minimized:
+            return ActionResult(False, f"Окно «{win.title}» свёрнуто.")
+
+        def go() -> ActionResult:
+            image, _ = screen.capture(win.handle)
+            if image is None:
+                return ActionResult(False, "Не получилось снять окно.")
+            words = " ".join(line.text for line in screen.lines(image))
+            self._screen_text = words
+            if not words.strip():
+                return ActionResult(False, f"В окне «{win.title}» не нашёл текста.")
+            short = words if len(words) <= 700 else words[:700].rsplit(" ", 1)[0] + "…"
+            return ActionResult(True, f"В окне «{win.title}»: {short}")
+
+        return self._run(  # type: ignore[attr-defined]
+            text, "screen_text", Level.SAFE, {"window": win.process}, go
+        )
+
+    def _do_image_text(self, text: str, query: str) -> ActionResult:
+        """«прочитай текст с картинки чек»: OCR of a picture file."""
+        from openjarvis.assistant import documents as docs
+
+        files = [
+            f
+            for f in self._search(query)  # type: ignore[attr-defined]
+            if f.suffix.lower() in docs.IMAGE_EXT
+        ]
+        if not files:
+            return ActionResult(False, f"Не нашёл картинки с «{query}» в названии.")
+        path = files[0]
+        self._last_files = files  # type: ignore[attr-defined]
+
+        def go() -> ActionResult:
+            try:
+                body = docs.read_document(path)
+            except docs.UnsupportedDocument as exc:
+                return ActionResult(False, f"{path.name}: {exc}.")
+            body = " ".join(body.split("]", 1)[-1].split())
+            short = body if len(body) <= 700 else body[:700].rsplit(" ", 1)[0] + "…"
+            return ActionResult(True, f"На картинке {path.name}: {short}")
+
+        return self._run(  # type: ignore[attr-defined]
+            text, "image_text", Level.SAFE, {"path": str(path)}, go
         )
 
 

@@ -128,7 +128,7 @@ class KnowledgeCommands:
                 return files[index - 1]
             return None
         files = self._search(query or "")  # type: ignore[attr-defined]
-        readable = [f for f in files if f.suffix.lower() in docs.DOC_EXT]
+        readable = [f for f in files if f.suffix.lower() in docs.READABLE_EXT]
         if readable:
             self._last_files = readable  # type: ignore[attr-defined]
             self._last_list = "files"
@@ -168,7 +168,9 @@ class KnowledgeCommands:
                 return ActionResult(
                     True, f"Модель сейчас недоступна. Начало {path.name}: {start}…"
                 )
-            return ActionResult(True, f"{path.name}: {summary}")
+            scanned = content.startswith(docs.SCAN_NOTE)
+            scan = " (скан, текст распознан)" if scanned else ""
+            return ActionResult(True, f"{path.name}{scan}: {summary}")
 
         return self._run(  # type: ignore[attr-defined]
             text, "read_document", Level.SAFE, {"path": str(path)}, go

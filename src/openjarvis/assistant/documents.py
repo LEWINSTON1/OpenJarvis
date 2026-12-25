@@ -22,6 +22,10 @@ logger = logging.getLogger(__name__)
 TEXT_EXT = {".txt", ".md", ".csv", ".log", ".json", ".ini", ".xml", ".rtf"}
 HTML_EXT = {".html", ".htm"}
 DOC_EXT = {".docx", ".pdf", ".xlsx", ".xlsm", ".pptx"} | TEXT_EXT | HTML_EXT
+# Pictures are read with Windows's OCR, only when asked (never while searching).
+IMAGE_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".gif"}
+READABLE_EXT = DOC_EXT | IMAGE_EXT
+SCAN_NOTE = "[Текст распознан со скана"
 MAX_BYTES = 30 << 20  # bigger files are not opened
 MAX_CHARS = 300_000
 PDF_PAGES = 80
@@ -36,14 +40,16 @@ def read_document(path: Path, limit: int = MAX_CHARS, quick: bool = False) -> st
     """The text of *path*; ``UnsupportedDocument`` when it is not one we read.
     *quick* (for searching): only the first PDF pages and table rows."""
     ext = path.suffix.lower()
-    if ext not in DOC_EXT:
+    if ext not in READABLE_EXT or (quick and ext in IMAGE_EXT):
         raise UnsupportedDocument(f"«{path.suffix or path.name}» я не читаю")
     if path.stat().st_size > MAX_BYTES:
         raise UnsupportedDocument("файл больше 30 МБ")
-    if ext == ".docx":
+    if ext in IMAGE_EXT:
+        text = _image(path)
+    elif ext == ".docx":
         text = _docx(path)
     elif ext == ".pdf":
-        text = _pdf(path, 15 if quick else PDF_PAGES)
+        text = _pdf(path, 15 if quick else PDF_PAGES, scans=not quick)
     elif ext in (".xlsx", ".xlsm"):
         text = _xlsx(path, 150 if quick else SHEET_ROWS)
     elif ext == ".pptx":
@@ -88,7 +94,19 @@ def _docx(path: Path) -> str:
     return "\n".join(parts)
 
 
-def _pdf(path: Path, max_pages: int = PDF_PAGES) -> str:
+def _image(path: Path) -> str:
+    from openjarvis.assistant import ocr
+
+    try:
+        text = ocr.read_image(path)
+    except ocr.OcrUnavailable as exc:
+        raise UnsupportedDocument(str(exc)) from exc
+    if not text.strip():
+        raise UnsupportedDocument("на картинке не нашёл текста")
+    return f"{SCAN_NOTE} с картинки]\n{text}"
+
+
+def _pdf(path: Path, max_pages: int = PDF_PAGES, scans: bool = False) -> str:
     try:
         from pypdf import PdfReader
     except ImportError as exc:
@@ -106,9 +124,20 @@ def _pdf(path: Path, max_pages: int = PDF_PAGES) -> str:
         except Exception:  # noqa: BLE001
             continue
     text = "\n\n".join(pages)
-    if not text.strip():
+    if text.strip():
+        return text
+    if not scans:
         raise UnsupportedDocument("в этом PDF нет текста — похоже, это скан (картинки)")
-    return text
+    from openjarvis.assistant import ocr
+
+    try:
+        text, read, total = ocr.read_scanned_pdf(path)
+    except ocr.OcrUnavailable as exc:
+        raise UnsupportedDocument(f"это скан, а {exc}") from exc
+    if not text.strip():
+        raise UnsupportedDocument("это скан, но текста на страницах не нашёл")
+    part = f": {read} из {total} страниц" if read < total else ""
+    return f"{SCAN_NOTE}{part}]\n{text}"
 
 
 def _xlsx(path: Path, rows: int = SHEET_ROWS) -> str:
