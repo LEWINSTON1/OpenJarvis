@@ -947,15 +947,18 @@ def run(
             ),
         )
 
+    window_lost = threading.Event()
+
     def open_win() -> None:
-        if native is not None:
+        if native is not None and not window_lost.is_set():
             native.show()
         else:
             open_window(port, token)
 
-    def quit_app() -> None:
+    def quit_app(reason: str = "Выход") -> None:
         if done.is_set():
             return
+        logger.info("Quitting: %s", reason)
         stop.set()
         core.shutdown()
         if listener is not None:
@@ -970,12 +973,12 @@ def run(
         if native is not None:
             native.destroy()
 
-    srv.quit = quit_app
+    srv.quit = lambda: quit_app("окно или команда")
 
     def restart_app() -> None:
         # A new Jarvis waits for this one to exit, then starts.
         start_detached(["--wait-pid", str(os.getpid())])
-        quit_app()
+        quit_app("перезапуск")
 
     srv.restart = restart_app
 
@@ -1006,8 +1009,8 @@ def run(
     srv.selftest = selftest_context
     srv.show_window = open_win
     if native is not None:
-        native.on_quit = quit_app
-        run_tray(core, open_win, quit_app, icon_ref, background=True)
+        native.on_quit = lambda: quit_app("окно")
+        run_tray(core, open_win, lambda: quit_app("трей"), icon_ref, background=True)
         try:
             # Blocks on the main thread until Выход (tray, window or API).
             native.run(hidden=not window or autostart)
@@ -1018,14 +1021,24 @@ def run(
                 open_window(port, token)
             while not done.wait(1.0):
                 pass
-        quit_app()
+        if not done.is_set():
+            # The window's loop ended without «Выход»: WebView2 crashed or
+            # was closed by Windows (seen with a game on a full graphics
+            # card). Jarvis keeps listening; the window opens in Edge.
+            logger.warning("Native window ended; Jarvis keeps running")
+            window_lost.set()
+            try:
+                while not done.wait(1.0):
+                    pass
+            except KeyboardInterrupt:
+                quit_app("Ctrl+C")
     else:
         if window and not autostart:
             open_win()
         elif window and autostart:
             # At logon the desktop is still loading: open a bit later.
             threading.Timer(8.0, open_win).start()
-        icon = run_tray(core, open_win, quit_app, icon_ref)
+        icon = run_tray(core, open_win, lambda: quit_app("трей"), icon_ref)
         if icon is None:
             try:
                 while not done.wait(1.0):
