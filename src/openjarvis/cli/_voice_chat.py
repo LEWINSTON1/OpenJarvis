@@ -20,6 +20,10 @@ VOICE_EXIT = object()
 # add a pause for little gain).
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?…])\s+")
 _MIN_SPEECH_CHUNK_CHARS = 20
+# After the first sentence, the rest goes in big pieces: every piece is one
+# request to the voice service, and a request that has not come back yet is
+# a hole in the voice.
+_REST_CHUNK_CHARS = 320
 
 # Only local backends are warmed up with a real synthesis: for API backends
 # it would be a billed request the user never asked for.
@@ -428,11 +432,17 @@ def _split_for_speech(text: str) -> list[str]:
     pending = ""
     for sentence in _SENTENCE_BREAK.split(text.strip()):
         pending = f"{pending} {sentence}".strip()
-        if len(pending) >= _MIN_SPEECH_CHUNK_CHARS:
+        # The first piece is short, so the voice starts at once; the next
+        # ones are made while it plays.
+        limit = _MIN_SPEECH_CHUNK_CHARS if not chunks else _REST_CHUNK_CHARS
+        if len(pending) >= limit:
             chunks.append(pending)
             pending = ""
     if pending:
-        chunks.append(pending)
+        if len(chunks) > 1 and len(pending) < _REST_CHUNK_CHARS // 3:
+            chunks[-1] = f"{chunks[-1]} {pending}"
+        else:
+            chunks.append(pending)
     return chunks or [text]
 
 
@@ -450,10 +460,10 @@ def _play_pipelined(
     Cancellation prevents further synthesis. An already-running synchronous
     backend call may finish, so joining it on interruption is time-bounded.
     """
-    results: queue.Queue[Any] = queue.Queue(maxsize=1)
+    results: queue.Queue[Any] = queue.Queue(maxsize=2)
     stop = threading.Event()
     finished = threading.Event()
-    slots = threading.Semaphore(1)
+    slots = threading.Semaphore(2)  # two pieces ahead: no wait between them
 
     def synthesize_rest() -> None:
         try:

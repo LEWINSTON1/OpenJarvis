@@ -116,6 +116,94 @@ def play_audio_file(path: str | Path) -> None:
         sd.stop()
 
 
+class _OneStream:
+    """One output stream kept open between the pieces of a reply.
+
+    Opening a new stream for every piece cost a pause and sometimes a click
+    each time; pieces now follow each other without a gap. The stream closes
+    itself after a few seconds of silence."""
+
+    IDLE_SECONDS = 3.0
+    BLOCK = 2048  # frames per write: ~45 ms, so «стоп» still cuts at once
+
+    def __init__(self) -> None:
+        import threading
+
+        self._lock = threading.Lock()
+        self._stream: Any = None
+        self._key: Any = None
+        self._last = 0.0
+        self._closer: Any = None
+        self.broken = False
+
+    def play(self, sd: Any, np: Any, data: Any, sr: int, stop_event: Any) -> bool:
+        """Play *data*; False if a stream could not be used (play the old way)."""
+        if self.broken:
+            return False
+        channels = 1 if data.ndim == 1 else int(data.shape[1])
+        frames = data.reshape(-1, channels).astype("float32", copy=False)
+        with self._lock:
+            try:
+                stream = self._open(sd, int(sr), channels)
+                for start in range(0, len(frames), self.BLOCK):
+                    if stop_event.is_set():
+                        self._close()  # drop what is still in the buffer
+                        return True
+                    stream.write(frames[start : start + self.BLOCK])
+            except Exception:  # noqa: BLE001 - no device, odd driver: old way
+                self.broken = True
+                self._close()
+                return False
+            self._last = time.monotonic()
+        self._schedule_close()
+        return True
+
+    def _open(self, sd: Any, sr: int, channels: int) -> Any:
+        key = (sr, channels)
+        if self._stream is not None and self._key == key:
+            return self._stream
+        self._close()
+        stream = sd.OutputStream(
+            samplerate=sr, channels=channels, dtype="float32", latency="high"
+        )
+        stream.start()
+        self._stream, self._key = stream, key
+        return stream
+
+    def _close(self) -> None:
+        stream, self._stream, self._key = self._stream, None, None
+        if stream is not None:
+            try:
+                stream.abort()
+                stream.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _schedule_close(self) -> None:
+        import threading
+
+        def later() -> None:
+            while True:
+                time.sleep(self.IDLE_SECONDS)
+                with self._lock:
+                    if time.monotonic() - self._last < self.IDLE_SECONDS - 0.05:
+                        continue  # a new piece played meanwhile: wait again
+                    if self._stream is not None:
+                        try:
+                            self._stream.stop()  # lets the buffer play out
+                        except Exception:  # noqa: BLE001
+                            pass
+                    self._close()
+                    return
+
+        if self._closer is None or not self._closer.is_alive():
+            self._closer = threading.Thread(target=later, daemon=True)
+            self._closer.start()
+
+
+_STREAM = _OneStream()
+
+
 def play_wav(audio: bytes, sample_rate: int = 24000, stop_event: Any = None) -> None:
     """Play raw WAV bytes through the default output device.
 
@@ -145,6 +233,8 @@ def play_wav(audio: bytes, sample_rate: int = 24000, stop_event: Any = None) -> 
         )
         sr = sample_rate
 
+    if stop_event is not None and _STREAM.play(sd, np, data, sr, stop_event):
+        return
     # A bigger output buffer: with a game and speech recognition on the CPU
     # the default low latency ran dry and the voice stuttered.
     try:

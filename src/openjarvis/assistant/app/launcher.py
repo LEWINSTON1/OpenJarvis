@@ -538,6 +538,9 @@ def build(config: Any, *, voice: bool = True, listen: bool = True) -> dict:
         toast=toast,
     )
     core.model_name = model
+    quiet_notices = getattr(config.assistant, "quiet_notices", None)
+    if isinstance(quiet_notices, (list, tuple)):
+        core.quiet_titles = {str(t) for t in quiet_notices}
     core.listening_enabled = listen
     apply_listening_settings(core, None, config)
     router.player.on_finish = lambda name: core.announce(

@@ -114,3 +114,49 @@ def test_the_model_never_claims_it_did_something() -> None:
     assert not claims_an_action("как дела", "Отлично, сэр, я сделал зарядку.")
     assert not claims_an_action("открой стим", "Скажите проще, сэр.")
     assert "ничего не сделал" in NOT_A_COMMAND
+
+
+def test_close_everything_except_claude() -> None:
+    assert parse("закрой то что мне не нужно кроме клода").args == {"keep": ["клода"]}
+    said = "закрой процесс всего что мне мешает и занимает память кроме клода"
+    assert parse(said).args == {"keep": ["клода"]}
+    assert parse("закрой все кроме хрома и дискорда").args == {
+        "keep": ["хрома", "дискорда"]
+    }
+    assert parse("закрой дискорд").name == "close_app"
+
+
+def test_close_extra_keeps_the_named_program(tmp_path: Path) -> None:
+    from openjarvis.assistant.db import AssistantDB
+    from openjarvis.assistant.router import CommandRouter
+
+    win = lambda h, t: types.SimpleNamespace(  # noqa: E731
+        handle=h, title=t, app=t, minimized=False
+    )
+    claude, chrome, steam = win(1, "Claude"), win(2, "Chrome"), win(3, "Steam")
+    closed = []
+    r = CommandRouter(AssistantDB(tmp_path / "t.db"), confirm=lambda q: "да")
+    r.windows = types.SimpleNamespace(
+        foreground=lambda: 99,
+        extra=lambda keep_handle: [claude, chrome, steam],
+        windows=lambda: [claude, chrome, steam],
+        close=closed.append,
+        still_open=lambda wins, wait: [],
+    )
+    r._windows_of = lambda name: [claude] if name == "клод" else []
+    reply = r.handle("закрой то что мне не нужно кроме клода")
+    assert closed == [chrome, steam]
+    assert "Claude" in reply
+    closed.clear()
+    reply = r.handle("закрой все лишнее кроме фотошопа")
+    assert closed == [] and "ничего" in reply
+
+
+def test_unasked_reels_analysis_is_not_read_aloud() -> None:
+    from openjarvis.assistant.app.core import JarvisCore
+
+    core = JarvisCore(router=types.SimpleNamespace(), toast=lambda t, x: None)
+    core.announce("Готова аналитика Reels…", title="Reels — аналитика")
+    assert core._tasks.empty()
+    core.announce("Напоминание: позвонить маме", title="Напоминание")
+    assert not core._tasks.empty()

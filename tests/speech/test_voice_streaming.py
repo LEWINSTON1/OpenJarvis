@@ -88,7 +88,7 @@ def test_speak_plays_every_chunk_in_order(monkeypatch):
     speak(text, _Console(), _session(monkeypatch, backend))
 
     chunks = _split_for_speech(text)
-    assert len(chunks) == 3
+    assert len(chunks) == 2  # a short first piece, then the rest at once
     assert played == [chunk.encode() for chunk in chunks]
     assert all(
         kwargs == {"output_format": "wav", "speed": 0.9, "voice_id": "pm_alex"}
@@ -97,7 +97,12 @@ def test_speak_plays_every_chunk_in_order(monkeypatch):
 
 
 def test_speak_stops_without_fallback_when_a_later_chunk_fails(monkeypatch):
-    backend = _Backend(fail_on="A reunião foi adiada para amanhã.")
+    backend = _Backend(
+        fail_on=(
+            "A reunião foi adiada para amanhã. "
+            "Deseja que eu avise os participantes?"
+        )
+    )
     played = _capture_playback(monkeypatch)
     console = _Console()
     session = _session(monkeypatch, backend)
@@ -191,31 +196,34 @@ def test_playback_failure_cancels_remaining_synthesis(monkeypatch, failure):
     assert [sentence for sentence, _ in backend.spoken] == chunks[:2]
 
 
-def test_prefetch_is_limited_to_one_pending_chunk(monkeypatch):
+def test_prefetch_is_limited_to_two_pending_chunks(monkeypatch):
+    filler = "word " * 70
     text = (
         "The first sentence is ready for playback. "
-        "The second sentence can be prefetched now. "
-        "The third sentence must wait for the player."
+        f"The second piece can be prefetched now {filler}. "
+        f"The third piece can be prefetched too {filler}. "
+        f"The fourth piece must wait for the player {filler}."
     )
     chunks = _split_for_speech(text)
-    second_ready = threading.Event()
-    third_started = threading.Event()
+    assert len(chunks) == 4
+    third_ready = threading.Event()
+    fourth_started = threading.Event()
     observed = []
     played = []
 
     class TrackingBackend(_Backend):
         def synthesize(self, text, **kwargs):
+            if text == chunks[3]:
+                fourth_started.set()
             result = super().synthesize(text, **kwargs)
-            if text == chunks[1]:
-                second_ready.set()
             if text == chunks[2]:
-                third_started.set()
+                third_ready.set()
             return result
 
     def play(audio, **kwargs):
         if audio == chunks[0].encode():
-            assert second_ready.wait(2)
-            observed.append(third_started.wait(0.1))
+            assert third_ready.wait(2)
+            observed.append(fourth_started.wait(0.1))
         played.append(audio)
 
     monkeypatch.setattr("openjarvis.speech.voice_io.play_wav", play)

@@ -1643,6 +1643,8 @@ class AssistantConfig:
     model_keep_alive: str = "30m"
     # …and while a game is running, so the game gets the card back
     model_keep_alive_gaming: str = "20s"
+    # Notices shown in the window but not read aloud unasked (by title)
+    quiet_notices: List[str] = field(default_factory=lambda: ["Reels — аналитика"])
     # Stage 9: warn about overheating, full memory, low battery and disk.
     system_alerts: bool = True
 

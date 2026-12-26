@@ -188,9 +188,37 @@ class WindowCommands:
             return "Открытых окон нет."
         return f"Открыто окон: {len(wins)}. {describe(wins)}."
 
-    def _do_close_extra(self, text: str) -> ActionResult:
+    def _keep_windows(self, names: List[str]) -> tuple:
+        """Windows of the programs named in «кроме …», and names not found."""
+        handles, missing = set(), []
+        for name in names:
+            wins = []
+            for form in _name_forms(name):
+                wins = self._windows_of(form)
+                if wins:
+                    break
+            if wins:
+                handles.update(w.handle for w in wins)
+            else:
+                missing.append(name)
+        return handles, missing
+
+    def _do_close_extra(
+        self, text: str, keep: Optional[List[str]] = None
+    ) -> ActionResult:
         front = self.windows.foreground()
         extra = self.windows.extra(keep_handle=front)
+        kept_names: List[str] = []
+        if keep:
+            handles, missing = self._keep_windows(keep)
+            if missing and not handles:
+                return ActionResult(
+                    False,
+                    f"Не нашёл открытого окна «{', '.join(missing)}», поэтому ничего "
+                    "не закрываю, чтобы не закрыть нужное.",
+                )
+            kept_names = [w.title for w in extra if w.handle in handles]
+            extra = [w for w in extra if w.handle not in handles]
         if not extra:
             return ActionResult(
                 True, "Лишних окон нет: открыто только то, с чем вы работаете."
@@ -204,7 +232,9 @@ class WindowCommands:
             left = self.windows.still_open(extra, wait=3.0)
             closed = len(extra) - len(left)
             msg = f"Закрыл окон: {closed}."
-            if kept and kept != "J.A.R.V.I.S.":
+            if kept_names:
+                msg += f" Оставил {describe_titles(kept_names)}."
+            elif kept and kept != "J.A.R.V.I.S.":
                 msg += f" Оставил «{kept}»."
             if left:
                 msg += (
@@ -220,7 +250,9 @@ class WindowCommands:
             {"windows": [w.title for w in extra][:20]},
             go,
             question=(
-                f"Закрыть {len(extra)} окон: {listing}? Программы с несохранёнными "
+                f"Закрыть {len(extra)} окон: {listing}?"
+                + (f" Оставлю {describe_titles(kept_names)}." if kept_names else "")
+                + " Программы с несохранёнными "
                 "данными спросят сами. Да, нет или всегда?"
             ),
         )
@@ -424,3 +456,21 @@ class WindowCommands:
 
 
 __all__ = ["WindowCommands", "SETTINGS_PAGES", "PRONOUNS"]
+
+
+def _name_forms(name: str) -> List[str]:
+    """«клода» → «клода», «клод»: names come in the genitive after «кроме»."""
+    name = name.strip().strip("«»\"'")
+    forms = [name]
+    for end in ("ого", "ого", "а", "я", "ы", "и", "у", "ю", "ов"):
+        if len(name) > len(end) + 2 and name.endswith(end):
+            forms.append(name[: -len(end)])
+    if name.endswith("ы") or name.endswith("и"):
+        forms.append(name[:-1] + "а")
+    return forms
+
+
+def describe_titles(titles: List[str]) -> str:
+    shown = [f"«{t}»" for t in titles[:3]]
+    more = len(titles) - len(shown)
+    return ", ".join(shown) + (f" и ещё {more}" if more > 0 else "")

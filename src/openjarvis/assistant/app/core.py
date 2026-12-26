@@ -157,6 +157,7 @@ class JarvisCore:
         self.interpreter = interpreter
         self._speaker = speaker
         self.system_prompt = system_prompt
+        self.quiet_titles: set = {"Reels — аналитика"}
         self.tz = ZoneInfo(tz)
         self._toast = toast
         self._clock = clock
@@ -252,7 +253,19 @@ class JarvisCore:
             self._tasks.put(("text", text, source))
 
     def announce(self, text: str, *, title: str = "Jarvis", toast: bool = True) -> None:
-        """A reminder or notice: shown at once, spoken when Jarvis is free."""
+        """A reminder or notice: shown at once, spoken when Jarvis is free.
+
+        Notices whose title is in ``quiet_titles`` (unasked news such as the
+        Reels analysis) are only shown and written in the window: Jarvis
+        does not start talking about them on his own."""
+        if title in self.quiet_titles:
+            if self._toast is not None:
+                try:
+                    self._toast(title, text)
+                except Exception:  # noqa: BLE001
+                    logger.debug("Toast failed", exc_info=True)
+            self.log("notice", text)
+            return
         if toast and self._toast is not None:
             try:
                 self._toast(title, text)

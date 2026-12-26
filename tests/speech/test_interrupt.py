@@ -123,3 +123,54 @@ def test_command_said_over_speech_runs_next(monkeypatch):
         _Console(), VoiceSession(), on_submit=lambda: submitted.append(1)
     )
     assert result == "открой стим" and SPEECH_STOP.take_command() is None
+
+
+def test_one_stream_plays_pieces_without_reopening(monkeypatch) -> None:
+    import threading
+
+    import numpy as np
+
+    from openjarvis.speech import voice_io
+
+    opened, written = [], []
+
+    class Stream:
+        def __init__(self, **kw):
+            opened.append(kw)
+
+        def start(self):
+            pass
+
+        def write(self, block):
+            written.append(len(block))
+
+        def stop(self):
+            pass
+
+        def abort(self):
+            pass
+
+        def close(self):
+            pass
+
+    sd = type("sd", (), {"OutputStream": Stream})
+    player = voice_io._OneStream()
+    player.IDLE_SECONDS = 0.05
+    stop = threading.Event()
+    piece = np.zeros(5000, dtype="float32")
+    assert player.play(sd, np, piece, 44100, stop)
+    assert player.play(sd, np, piece, 44100, stop)
+    assert len(opened) == 1  # the second piece reused the stream
+    assert sum(written) == 10000
+    stop.set()
+    assert player.play(sd, np, piece, 44100, stop)
+    assert sum(written) == 10000  # «стоп»: nothing more written
+
+
+def test_rest_of_reply_goes_in_big_pieces() -> None:
+    from openjarvis.cli._voice_chat import _split_for_speech
+
+    text = " ".join(f"Это предложение номер {i}, довольно обычное." for i in range(12))
+    chunks = _split_for_speech(text)
+    assert len(chunks[0]) < 60  # the voice starts quickly
+    assert len(chunks) <= 3  # few requests, so few chances of a hole
