@@ -1640,7 +1640,7 @@ class AssistantConfig:
     close_to_tray: bool = True
     # how long the language model stays in video memory after an answer
     # ("" = Ollama's default, 5 minutes); short gives games the card back
-    model_keep_alive: str = "30m"
+    model_keep_alive: str = "5m"  # then the model leaves memory
     # …and while a game is running, so the game gets the card back
     model_keep_alive_gaming: str = "20s"
     # Notices shown in the window but not read aloud unasked (by title)

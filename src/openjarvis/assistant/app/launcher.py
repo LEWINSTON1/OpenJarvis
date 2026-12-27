@@ -1124,6 +1124,11 @@ def _quick_stt(backend: Any) -> Any:
             return None
         if getattr(backend, "_model_size", "") in ("tiny", "base"):
             return None
+        if getattr(backend, "_device", "cpu") == "cpu":
+            # The main model is on the CPU already: it glances at the first
+            # seconds itself. A second model would only take memory and
+            # hear the name worse (base missed «Джарвис» where small did not).
+            return None
         quick = FasterWhisperBackend(
             model_size="base", device="cpu", compute_type="int8"
         )

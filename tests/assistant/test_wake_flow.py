@@ -432,3 +432,32 @@ def test_background_talk_is_only_glanced_at() -> None:
     for block in long_phrase:
         ears.process(block)
     assert [q for q, _ in calls] == [False]
+
+
+def test_phrase_begun_in_the_window_counts_even_if_recognised_late(
+    tmp_path: Path,
+) -> None:
+    """A game slows recognition on the CPU: the phrase began inside the
+    conversation window but was ready only after it closed."""
+    core, env, _, _, clock = core_with_ack(tmp_path)
+    core.conversation_seconds = 15
+    core.heard("Джарвис, громкость 20")
+    drain(core)
+    began = clock.t + 13  # said near the end of the window
+    clock.t += 19  # …recognised after it
+    core.heard("громкость 60", started_at=began)
+    drain(core)
+    assert env.system.volume.level == 60
+    assert core.heard_stats.get("разговор") == 1
+
+
+def test_phrase_begun_after_the_window_still_needs_the_name(tmp_path: Path) -> None:
+    core, env, _, _, clock = core_with_ack(tmp_path)
+    core.conversation_seconds = 15
+    core.heard("Джарвис, громкость 20")
+    drain(core)
+    clock.t += 20
+    core.heard("громкость 60", started_at=clock.t - 1)
+    drain(core)
+    assert env.system.volume.level == 20
+    assert core.heard_stats.get("без «Джарвис»") == 1

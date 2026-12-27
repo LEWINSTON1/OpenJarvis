@@ -182,6 +182,7 @@ class JarvisCore:
         self._question_id = 0
         self._follow_up_until = 0.0
         self._spoke_at = 0.0  # when Jarvis last stopped talking
+        self.heard_stats: Dict[str, int] = {}  # outcome → count (no words)
         # Listening without «Джарвис»: set the moment the wake word is heard
         # (not after Jarvis has answered it), so a command said right away is
         # never lost.
@@ -281,11 +282,13 @@ class JarvisCore:
         speakers, so it only counts if it is «стоп» or «Джарвис, …»."""
         text = (text or "").strip()
         if not text or _HALLUCINATIONS.search(text):
+            self._trace("пусто или шум")
             return
         if SPEECH_STOP.speaking.is_set():
             stop, command = classify(text)
             if stop:
                 SPEECH_STOP.request("voice", command)
+            self._trace("стоп" if stop else "пока Jarvis говорил")
             return
         addressed, rest = split_wake(text)
         if not addressed:
@@ -297,19 +300,25 @@ class JarvisCore:
             question.answer = rest if addressed else text
             question.done.set()
             return
-        capturing = self._clock() < self._follow_up_until
+        # The window counts from when the phrase *began*: recognising it on
+        # a busy CPU (a game) can take longer than the rest of the window.
+        began = started_at if started_at is not None else self._clock()
+        capturing = min(began, self._clock()) < self._follow_up_until
         # A phrase that began while Jarvis was speaking a reply is his own
         # voice. (The cached «Слушаю» is not a reply: a command said over it
         # counts, and its echo was stripped above.)
         echo = started_at is not None and started_at < self._spoke_at + _ECHO_SECONDS
         if echo and not addressed:
+            self._trace("эхо ответа")
             return
         if addressed:
+            self._trace("команда" if rest else "имя")
             if rest:
                 self._start_command(rest)
             else:
                 self.wake()
             return
+        self._trace("разговор" if capturing else "без «Джарвис»")
         if capturing:
             if _GOODBYE.match(rest):
                 self._follow_up_until = 0.0
@@ -318,6 +327,11 @@ class JarvisCore:
                 self.log("jarvis", "Хорошо, сэр.")
                 return
             self._start_command(rest)
+
+    def _trace(self, outcome: str) -> None:
+        """What became of a heard phrase — never its words (privacy)."""
+        self.heard_stats[outcome] = self.heard_stats.get(outcome, 0) + 1
+        logger.info("Phrase: %s (ears: %s)", outcome, self.ears_state())
 
     def wake(self, source: str = "voice") -> None:
         """«Джарвис» alone, the push-to-talk hotkey or the window's mic
